@@ -1,54 +1,46 @@
 import { MantineProvider } from "@mantine/core";
-import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
-import reactLogo from "./assets/react.svg";
+import { FloatingTabs } from "./components/FloatingTabs";
+import { type ScreenId } from "./config/navigation";
+import { FileScreen } from "./screens/FileScreen";
+import { PlaceholderScreen } from "./screens/PlaceholderScreen";
+import { SettingsScreen } from "./screens/SettingsScreen";
 
 import "@mantine/core/styles.css";
 import "./App.css";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
-
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
+function renderScreen(screen: ScreenId) {
+  switch (screen) {
+    case "home":
+      return (
+        <PlaceholderScreen
+          title="Editor"
+          description="Waveform and subtitle editor will live here."
+        />
+      );
+    case "file":
+      return <FileScreen />;
+    case "styles":
+      return (
+        <PlaceholderScreen
+          title="Styles"
+          description="Manage .ass styles: font, size, colors."
+        />
+      );
+    case "settings":
+      return <SettingsScreen />;
   }
+}
+
+function App() {
+  const [screen, setScreen] = useState<ScreenId>("home");
 
   return (
-    <MantineProvider>
-      <main className="container">
-        <h1>Welcome to Tauri + React</h1>
-
-        <div className="row">
-          <a href="https://vite.dev" target="_blank">
-            <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-          </a>
-          <a href="https://tauri.app" target="_blank">
-            <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-          </a>
-          <a href="https://react.dev" target="_blank">
-            <img src={reactLogo} className="logo react" alt="React logo" />
-          </a>
-        </div>
-        <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-        <form
-          className="row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            greet();
-          }}
-        >
-          <input
-            id="greet-input"
-            onChange={(e) => setName(e.currentTarget.value)}
-            placeholder="Enter a name..."
-          />
-          <button type="submit">Greet</button>
-        </form>
-        <p>{greetMsg}</p>
-      </main>
+    <MantineProvider defaultColorScheme="auto">
+      <div className="app">
+        <main className="app-content">{renderScreen(screen)}</main>
+        <FloatingTabs active={screen} onChange={setScreen} />
+      </div>
     </MantineProvider>
   );
 }

@@ -1,0 +1,197 @@
+import type { AssScript, AssStyle, SubtitleItem } from "./types";
+
+export const DEFAULT_STYLE_FORMAT = [
+  "Name", "Fontname", "Fontsize", "PrimaryColour", "SecondaryColour", "OutlineColour",
+  "BackColour", "Bold", "Italic", "Underline", "StrikeOut", "ScaleX", "ScaleY", "Spacing",
+  "Angle", "BorderStyle", "Outline", "Shadow", "Alignment", "MarginL", "MarginR", "MarginV",
+  "Encoding",
+];
+
+const EVENT_FORMAT = [
+  "Layer", "Start", "End", "Style", "Name", "MarginL", "MarginR", "MarginV", "Effect", "Text",
+];
+
+export function createEmptyScript(): AssScript {
+  return {
+    info: { ScriptType: "v4.00+", PlayResX: "1920", PlayResY: "1080" },
+    styleFormat: DEFAULT_STYLE_FORMAT,
+    styles: [
+      {
+        Name: "Default", Fontname: "Arial", Fontsize: "48",
+        PrimaryColour: "&H00FFFFFF", SecondaryColour: "&H000000FF",
+        OutlineColour: "&H00000000", BackColour: "&H00000000",
+        Bold: "0", Italic: "0", Underline: "0", StrikeOut: "0",
+        ScaleX: "100", ScaleY: "100", Spacing: "0", Angle: "0",
+        BorderStyle: "1", Outline: "2", Shadow: "2", Alignment: "2",
+        MarginL: "10", MarginR: "10", MarginV: "10", Encoding: "1",
+      },
+    ],
+    events: [],
+  };
+}
+
+/** Parses "H:MM:SS.cc" into milliseconds. */
+export function parseAssTime(value: string): number {
+  const match = /^(\d+):(\d{1,2}):(\d{1,2})(?:\.(\d+))?$/.exec(value.trim());
+  if (!match) throw new Error(`Invalid ASS time: "${value}"`);
+  const [, h, m, s, frac = ""] = match;
+  const centiseconds = Number(frac.padEnd(2, "0").slice(0, 2));
+  return (Number(h) * 3600 + Number(m) * 60 + Number(s)) * 1000 + centiseconds * 10;
+}
+
+/** Formats milliseconds as "H:MM:SS.cc". */
+export function formatAssTime(ms: number): string {
+  const totalCs = Math.max(0, Math.round(ms / 10));
+  const cs = totalCs % 100;
+  const totalSeconds = Math.floor(totalCs / 100);
+  const s = totalSeconds % 60;
+  const m = Math.floor(totalSeconds / 60) % 60;
+  const h = Math.floor(totalSeconds / 3600);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${h}:${pad(m)}:${pad(s)}.${pad(cs)}`;
+}
+
+/** Splits into at most `count` fields; the last field keeps any commas. */
+function splitFields(value: string, count: number): string[] {
+  const parts = value.split(",");
+  if (parts.length <= count) return parts;
+  return [...parts.slice(0, count - 1), parts.slice(count - 1).join(",")];
+}
+
+function toInt(value: string | undefined, fallback = 0): number {
+  const n = Number.parseInt(value ?? "", 10);
+  return Number.isNaN(n) ? fallback : n;
+}
+
+function parseFormatLine(value: string): string[] {
+  return value.split(",").map((name) => name.trim());
+}
+
+export function parseAss(content: string): AssScript {
+  const script = createEmptyScript();
+  script.info = {};
+  script.styles = [];
+  script.events = [];
+
+  let section = "";
+  let eventFormat = EVENT_FORMAT;
+
+  const lines = content.replace(/^\uFEFF/, "").split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (line === "" || line.startsWith(";")) continue;
+
+    const sectionMatch = /^\[(.+)\]$/.exec(line);
+    if (sectionMatch) {
+      section = sectionMatch[1].trim().toLowerCase();
+      continue;
+    }
+
+    const colon = line.indexOf(":");
+    if (colon === -1) continue;
+    const key = line.slice(0, colon).trim();
+    const keyLower = key.toLowerCase();
+    const value = line.slice(colon + 1).trim();
+
+    if (section === "script info") {
+      script.info[key] = value;
+    } else if (section === "v4+ styles" || section === "v4 styles") {
+      if (keyLower === "format") {
+        script.styleFormat = parseFormatLine(value);
+      } else if (keyLower === "style") {
+        const values = splitFields(value, script.styleFormat.length);
+        const style: AssStyle = {};
+        script.styleFormat.forEach((name, i) => {
+          style[name] = values[i]?.trim() ?? "";
+        });
+        script.styles.push(style);
+      }
+    } else if (section === "events") {
+      if (keyLower === "format") {
+        eventFormat = parseFormatLine(value);
+      } else if (keyLower === "dialogue") {
+        const values = splitFields(value, eventFormat.length);
+        const field = (name: string) => {
+          const index = eventFormat.findIndex((f) => f.toLowerCase() === name.toLowerCase());
+          return index === -1 ? undefined : values[index]?.trim();
+        };
+        script.events.push({
+          id: crypto.randomUUID(),
+          layer: toInt(field("Layer")),
+          start: parseAssTime(field("Start") ?? "0:00:00.00"),
+          end: parseAssTime(field("End") ?? "0:00:00.00"),
+          style: field("Style") || "Default",
+          name: field("Name") ?? "",
+          marginL: toInt(field("MarginL")),
+          marginR: toInt(field("MarginR")),
+          marginV: toInt(field("MarginV")),
+          effect: field("Effect") ?? "",
+          text: field("Text") ?? "",
+        });
+      }
+    }
+  }
+
+  if (script.styles.length === 0) {
+    script.styleFormat = DEFAULT_STYLE_FORMAT;
+    script.styles = createEmptyScript().styles;
+  }
+  return script;
+}
+
+export function serializeAss(script: AssScript): string {
+  const out: string[] = [];
+
+  out.push("[Script Info]");
+  const info = { ScriptType: "v4.00+", ...script.info };
+  for (const [key, value] of Object.entries(info)) {
+    out.push(`${key}: ${value}`);
+  }
+  out.push("");
+
+  out.push("[V4+ Styles]");
+  out.push(`Format: ${script.styleFormat.join(", ")}`);
+  for (const style of script.styles) {
+    const values = script.styleFormat.map((name) => style[name] ?? "");
+    out.push(`Style: ${values.join(",")}`);
+  }
+  out.push("");
+
+  out.push("[Events]");
+  out.push(`Format: ${EVENT_FORMAT.join(", ")}`);
+  for (const event of script.events) {
+    const values = [
+      event.layer,
+      formatAssTime(event.start),
+      formatAssTime(event.end),
+      event.style,
+      event.name,
+      event.marginL,
+      event.marginR,
+      event.marginV,
+      event.effect,
+      // A raw newline would break the line; ASS encodes line breaks as \N.
+      event.text.replace(/\r?\n/g, "\\N"),
+    ];
+    out.push(`Dialogue: ${values.join(",")}`);
+  }
+
+  return out.join("\n") + "\n";
+}
+
+export function createSubtitleItem(
+  overrides: Partial<SubtitleItem> & Pick<SubtitleItem, "start" | "end">,
+): SubtitleItem {
+  return {
+    id: crypto.randomUUID(),
+    layer: 0,
+    style: "Default",
+    name: "",
+    marginL: 0,
+    marginR: 0,
+    marginV: 0,
+    effect: "",
+    text: "",
+    ...overrides,
+  };
+}
