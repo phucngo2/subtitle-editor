@@ -122,96 +122,98 @@ export const SubtitlePanel = ({
 
   return (
     <Stack className="subtitle-panel" gap="sm">
-      <Group align="flex-end" gap="md" wrap="wrap">
-        <Group
-          className="subtitle-fields"
-          align="flex-start"
-          gap="xs"
-          wrap="wrap"
-        >
-          <TimeField
-            label="Start"
-            ms={item?.start ?? 0}
-            max={item?.end}
+      <Stack className="subtitle-box" gap="sm">
+        <Group align="flex-end" gap="md" wrap="wrap">
+          <Group
+            className="subtitle-fields"
+            align="flex-start"
+            gap="xs"
+            wrap="nowrap"
+          >
+            <TimeField
+              label="Start"
+              ms={item?.start ?? 0}
+              max={item?.end}
+              disabled={!item}
+              onCommit={(start) => onChange({ start })}
+            />
+            <TimeField
+              label="End"
+              ms={item?.end ?? 0}
+              min={item?.start}
+              disabled={!item}
+              onCommit={(end) => onChange({ end })}
+            />
+            <TextInput
+              label="Duration"
+              size="xs"
+              w={TIME_FIELD_WIDTH}
+              disabled={!item}
+              readOnly
+              value={formatAssTimeMs(
+                Math.max(0, (item?.end ?? 0) - (item?.start ?? 0)),
+              )}
+            />
+            <Select
+              label="Style"
+              size="xs"
+              w={STYLE_FIELD_WIDTH}
+              disabled={!item}
+              data={styleNames}
+              value={selectedStyle}
+              placeholder="Mixed styles"
+              allowDeselect={false}
+              onChange={(style) => {
+                if (style) onStyleChange(style);
+              }}
+            />
+          </Group>
+          <Group gap="xs" wrap="nowrap">
+            <IconButton
+              label="Bold"
+              icon={Bold}
+              disabled={!item}
+              onClick={() => applyWrap("{\\b1}", "{\\b0}")}
+            />
+            <IconButton
+              label="Italic"
+              icon={Italic}
+              disabled={!item}
+              onClick={() => applyWrap("{\\i1}", "{\\i0}")}
+            />
+            <IconButton
+              label="Underline"
+              icon={Underline}
+              disabled={!item}
+              onClick={() => applyWrap("{\\u1}", "{\\u0}")}
+            />
+            <IconButton
+              label="Strikethrough"
+              icon={Strikethrough}
+              disabled={!item}
+              onClick={() => applyWrap("{\\s1}", "{\\s0}")}
+            />
+          </Group>
+        </Group>
+        <div className="subtitle-text-field">
+          <Textarea
+            ref={textRef}
+            autosize
+            minRows={3}
+            maxRows={3}
             disabled={!item}
-            onCommit={(start) => onChange({ start })}
-          />
-          <TimeField
-            label="End"
-            ms={item?.end ?? 0}
-            min={item?.start}
-            disabled={!item}
-            onCommit={(end) => onChange({ end })}
-          />
-          <TextInput
-            label="Duration"
-            size="xs"
-            w={TIME_FIELD_WIDTH}
-            disabled={!item}
-            readOnly
-            value={formatAssTimeMs(
-              Math.max(0, (item?.end ?? 0) - (item?.start ?? 0)),
-            )}
-          />
-          <Select
-            label="Style"
-            size="xs"
-            w={STYLE_FIELD_WIDTH}
-            disabled={!item}
-            data={styleNames}
-            value={selectedStyle}
-            placeholder="Mixed styles"
-            allowDeselect={false}
-            onChange={(style) => {
-              if (style) onStyleChange(style);
+            placeholder="Select a subtitle to edit its text and timing."
+            value={toDisplayText(item?.text ?? "")}
+            onFocus={() => {
+              sessionRef.current += 1;
             }}
+            onChange={(e) => changeText(e.currentTarget.value)}
           />
-        </Group>
-        <Group gap="xs" wrap="nowrap">
-          <IconButton
-            label="Bold"
-            icon={Bold}
-            disabled={!item}
-            onClick={() => applyWrap("{\\b1}", "{\\b0}")}
-          />
-          <IconButton
-            label="Italic"
-            icon={Italic}
-            disabled={!item}
-            onClick={() => applyWrap("{\\i1}", "{\\i0}")}
-          />
-          <IconButton
-            label="Underline"
-            icon={Underline}
-            disabled={!item}
-            onClick={() => applyWrap("{\\u1}", "{\\u0}")}
-          />
-          <IconButton
-            label="Strikethrough"
-            icon={Strikethrough}
-            disabled={!item}
-            onClick={() => applyWrap("{\\s1}", "{\\s0}")}
-          />
-        </Group>
-      </Group>
-      <div className="subtitle-text-field">
-        <Textarea
-          ref={textRef}
-          autosize
-          minRows={3}
-          maxRows={3}
-          disabled={!item}
-          placeholder="Select a subtitle to edit its text and timing."
-          value={toDisplayText(item?.text ?? "")}
-          onFocus={() => {
-            sessionRef.current += 1;
-          }}
-          onChange={(e) => changeText(e.currentTarget.value)}
-        />
-        <Text className="subtitle-text-total" size="xs" c="dimmed">
-          Total characters: {totalCharacters.toLocaleString()}
-        </Text>
-      </div>
+          <Text className="subtitle-text-total" size="xs" c="dimmed">
+            Total characters: {totalCharacters.toLocaleString()}
+          </Text>
+        </div>
+      </Stack>
     </Stack>
   );
 };

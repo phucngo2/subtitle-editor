@@ -1,0 +1,239 @@
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Select,
+  Slider,
+  Text,
+  Tooltip,
+} from "@mantine/core";
+import {
+  Pause,
+  Play,
+  StepBack,
+  StepForward,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { formatAssTimeMs } from "../../utils/ass/ass";
+
+const PLAYBACK_RATES = ["0.5", "0.75", "1", "1.25", "1.5", "2"];
+
+/** Wraps a control in a tooltip; the span keeps the tooltip anchor from breaking flex layout. */
+const Hint = ({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) => (
+  <Tooltip
+    label={label}
+    withArrow
+    events={{ hover: true, focus: true, touch: false }}
+  >
+    <span className={`icon-button-tooltip ${className ?? ""}`}>{children}</span>
+  </Tooltip>
+);
+
+type MediaControlsProps = {
+  videoRef: RefObject<HTMLVideoElement | null>;
+  /** Object URL of the loaded media; a new value means a new file was loaded. */
+  source: string;
+  currentMs: number;
+  durationMs: number;
+  canPlayCurrent: boolean;
+  canPlayNext: boolean;
+  onSeek: (ms: number) => void;
+  onTogglePlay: () => void;
+  onStepFrame: (direction: 1 | -1) => void;
+  onPlayCurrent: () => void;
+  onPlayNext: () => void;
+  onInsertHere: () => void;
+};
+
+export const MediaControls = ({
+  videoRef,
+  source,
+  currentMs,
+  durationMs,
+  canPlayCurrent,
+  canPlayNext,
+  onSeek,
+  onTogglePlay,
+  onStepFrame,
+  onPlayCurrent,
+  onPlayNext,
+  onInsertHere,
+}: MediaControlsProps) => {
+  const [playing, setPlaying] = useState(false);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
+  const [rate, setRate] = useState(1);
+  // The seek slider shows the drag position until release, so the thumb follows the pointer.
+  const [scrubMs, setScrubMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const onPlay = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
+    setPlaying(!video.paused);
+    video.addEventListener("play", onPlay);
+    video.addEventListener("pause", onPause);
+    return () => {
+      video.removeEventListener("play", onPlay);
+      video.removeEventListener("pause", onPause);
+    };
+  }, [videoRef, source]);
+
+  // A new source resets playbackRate, so the chosen values are applied again after each load.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const apply = () => {
+      video.volume = volume;
+      video.muted = muted;
+      video.playbackRate = rate;
+    };
+    apply();
+    video.addEventListener("loadedmetadata", apply);
+    return () => video.removeEventListener("loadedmetadata", apply);
+  }, [videoRef, source, volume, muted, rate]);
+
+  const shownMs = scrubMs ?? currentMs;
+
+  return (
+    <>
+      <div className="media-controls" role="group" aria-label="Media controls">
+        <Group gap={4} wrap="nowrap">
+          <Hint label="Previous frame (Left arrow)">
+            <ActionIcon
+              variant="subtle"
+              aria-label="Previous frame"
+              onClick={() => onStepFrame(-1)}
+            >
+              <StepBack size={18} />
+            </ActionIcon>
+          </Hint>
+          <Hint label="Play / pause (Space)">
+            <ActionIcon
+              variant="subtle"
+              aria-label={playing ? "Pause" : "Play"}
+              onClick={onTogglePlay}
+            >
+              {playing ? <Pause size={18} /> : <Play size={18} />}
+            </ActionIcon>
+          </Hint>
+          <Hint label="Next frame (Right arrow)">
+            <ActionIcon
+              variant="subtle"
+              aria-label="Next frame"
+              onClick={() => onStepFrame(1)}
+            >
+              <StepForward size={18} />
+            </ActionIcon>
+          </Hint>
+        </Group>
+
+        <Text size="xs" ff="monospace" className="media-controls-time">
+          {formatAssTimeMs(shownMs)} / {formatAssTimeMs(durationMs)}
+        </Text>
+
+        <Hint label="Seek" className="media-controls-seek">
+          <Slider
+            aria-label="Seek"
+            min={0}
+            max={Math.max(durationMs, 1)}
+            value={Math.min(shownMs, Math.max(durationMs, 1))}
+            onChange={setScrubMs}
+            onChangeEnd={(ms) => {
+              onSeek(ms);
+              setScrubMs(null);
+            }}
+            label={null}
+            disabled={durationMs <= 0}
+          />
+        </Hint>
+
+        <Group gap={4} wrap="nowrap">
+          <Hint label={muted ? "Unmute" : "Mute"}>
+            <ActionIcon
+              variant="subtle"
+              aria-label={muted ? "Unmute" : "Mute"}
+              onClick={() => setMuted((value) => !value)}
+            >
+              {muted || volume === 0 ? (
+                <VolumeX size={18} />
+              ) : (
+                <Volume2 size={18} />
+              )}
+            </ActionIcon>
+          </Hint>
+          <Hint label="Volume" className="media-controls-volume">
+            <Slider
+              aria-label="Volume"
+              min={0}
+              max={1}
+              step={0.05}
+              value={muted ? 0 : volume}
+              onChange={(value) => {
+                setVolume(value);
+                setMuted(false);
+              }}
+              label={null}
+            />
+          </Hint>
+        </Group>
+
+        <Hint label="Playback speed">
+          <Select
+            aria-label="Playback speed"
+            size="xs"
+            w={84}
+            allowDeselect={false}
+            data={PLAYBACK_RATES.map((value) => ({
+              value,
+              label: `${value}x`,
+            }))}
+            value={String(rate)}
+            onChange={(value) => {
+              if (value) setRate(Number(value));
+            }}
+          />
+        </Hint>
+      </div>
+
+      <Group className="media-actions" gap="xs" wrap="nowrap">
+        <Hint label="Play the selected subtitle, then pause at its end">
+          <Button
+            variant="default"
+            size="xs"
+            disabled={!canPlayCurrent}
+            onClick={onPlayCurrent}
+          >
+            Play Current
+          </Button>
+        </Hint>
+        <Hint label="Select the next subtitle and play it">
+          <Button
+            variant="default"
+            size="xs"
+            disabled={!canPlayNext}
+            onClick={onPlayNext}
+          >
+            Play Next
+          </Button>
+        </Hint>
+        <Hint label="Insert a new subtitle at the current time">
+          <Button variant="default" size="xs" onClick={onInsertHere}>
+            Insert Here
+          </Button>
+        </Hint>
+      </Group>
+    </>
+  );
+};

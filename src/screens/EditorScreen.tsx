@@ -21,6 +21,7 @@ import { SubtitlePreview } from "../components/editor/SubtitlePreview";
 import { Waveform } from "../components/editor/Waveform";
 import { IconButton } from "../components/IconButton";
 import { NumberField } from "../components/NumberField";
+import { MediaControls } from "../components/editor/MediaControls";
 import { frameRateAtom } from "../state/frameRate";
 import { pendingMediaFileAtom } from "../state/media";
 import { dialogAtom, revealAtom, selectedIdsAtom } from "../state/ui";
@@ -90,6 +91,8 @@ export const EditorScreen = () => {
   const [pendingMedia, setPendingMedia] = useAtom(pendingMediaFileAtom);
   const { save, saveAs } = useSaveDocument(notify);
   const mediaRef = useRef<HTMLVideoElement>(null);
+  /** Set by "Play Current" / "Play Next"; playback pauses once the video reaches this time. */
+  const playUntilMs = useRef<number | null>(null);
   const loadId = useRef(0);
   const waveWrapRef = useRef<HTMLDivElement>(null);
 
@@ -165,6 +168,7 @@ export const EditorScreen = () => {
   const seek = (ms: number) => {
     const video = mediaRef.current;
     if (video && mediaUrl) video.currentTime = ms / 1000;
+    playUntilMs.current = null;
     setCurrentMs(ms);
   };
 
@@ -229,8 +233,31 @@ export const EditorScreen = () => {
   const togglePlayback = () => {
     const video = mediaRef.current;
     if (!video || !mediaUrl) return;
+    playUntilMs.current = null;
     if (video.paused) void video.play();
     else video.pause();
+  };
+
+  /** Seeks to a subtitle, plays it, and pauses when its end time is reached. */
+  const playSubtitle = (item: SubtitleItem) => {
+    const video = mediaRef.current;
+    if (!video || !mediaUrl) return;
+    seek(item.start);
+    playUntilMs.current = item.end;
+    void video.play();
+  };
+
+  const playCurrent = () => {
+    if (activeItem) playSubtitle(activeItem);
+  };
+
+  const playNext = () => {
+    const index = events.findIndex((event) => event.id === activeId);
+    const next = events[index + 1];
+    if (index === -1 || !next) return;
+    setSelectedIds([next.id]);
+    setReveal({ id: next.id });
+    playSubtitle(next);
   };
 
   /** Pauses playback and moves the cursor one frame forward or back, like Aegisub's Left/Right keys. */
@@ -348,6 +375,11 @@ export const EditorScreen = () => {
         ) {
           e.preventDefault();
           insertFollowingSubtitle();
+        } else if (e.key === " " && !e.altKey && !e.shiftKey) {
+          // A focused button would also click on Space, so drop focus first to toggle only once.
+          if (e.target instanceof HTMLElement) e.target.blur();
+          e.preventDefault();
+          togglePlayback();
         }
         return;
       }
@@ -365,7 +397,6 @@ export const EditorScreen = () => {
       else if (key === "a") setSelectedIds(events.map((event) => event.id));
       else if (key === "d" && !e.shiftKey) duplicateSelection();
       else if (key === "f") setDialog("find");
-      else if (key === "p") togglePlayback();
       else if (key === "1" && activeItem) seek(activeItem.start);
       else if (key === "2" && activeItem) seek(activeItem.end);
       // Cmd on macOS sends Backspace for the Delete key, so both keys are accepted with the modifier.
@@ -473,33 +504,64 @@ export const EditorScreen = () => {
 
       <div className="editor-layout">
         <div className="editor-layout-video">
-          {mediaUrl ? (
-            <video
-              ref={mediaRef}
-              className="editor-media"
-              src={mediaUrl}
-              controls
-              playsInline
-              onLoadedMetadata={(e) => {
-                const seconds = e.currentTarget.duration;
-                if (Number.isFinite(seconds))
-                  setMediaDurationMs(seconds * 1000);
-              }}
-              onTimeUpdate={(e) =>
-                setCurrentMs(e.currentTarget.currentTime * 1000)
-              }
-            />
-          ) : (
-            <div className="editor-media-placeholder">
-              Open a video or audio file to preview it here.
-            </div>
-          )}
+          {/* The subtitle canvas is positioned against the video's offset, so both share this frame. */}
+          <div className="editor-media-frame">
+            {mediaUrl ? (
+              <video
+                ref={mediaRef}
+                className="editor-media"
+                src={mediaUrl}
+                playsInline
+                onClick={togglePlayback}
+                onLoadedMetadata={(e) => {
+                  const seconds = e.currentTarget.duration;
+                  if (Number.isFinite(seconds))
+                    setMediaDurationMs(seconds * 1000);
+                }}
+                onTimeUpdate={(e) => {
+                  const ms = e.currentTarget.currentTime * 1000;
+                  setCurrentMs(ms);
+                  if (
+                    playUntilMs.current !== null &&
+                    ms >= playUntilMs.current
+                  ) {
+                    playUntilMs.current = null;
+                    e.currentTarget.pause();
+                  }
+                }}
+              />
+            ) : (
+              <div className="editor-media-placeholder">
+                Open a video or audio file to preview it here.
+              </div>
+            )}
+            {mediaUrl && (
+              <SubtitlePreview
+                videoRef={mediaRef}
+                source={mediaUrl}
+                script={script}
+                currentMs={currentMs}
+              />
+            )}
+          </div>
           {mediaUrl && (
-            <SubtitlePreview
+            <MediaControls
               videoRef={mediaRef}
               source={mediaUrl}
-              script={script}
               currentMs={currentMs}
+              durationMs={mediaDurationMs}
+              canPlayCurrent={activeItem !== null}
+              canPlayNext={
+                activeId !== null &&
+                events.findIndex((event) => event.id === activeId) <
+                  events.length - 1
+              }
+              onSeek={seek}
+              onTogglePlay={togglePlayback}
+              onStepFrame={stepFrameBy}
+              onPlayCurrent={playCurrent}
+              onPlayNext={playNext}
+              onInsertHere={addSubtitle}
             />
           )}
         </div>

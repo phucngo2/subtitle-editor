@@ -185,12 +185,49 @@ button:disabled,
   gap: var(--mantine-spacing-md);
 }
 
-/* Video spans the waveform and text panel rows, as in the layout mockup. */
+/* Video and its control bar sit in one bordered box, as a single media panel. */
 .editor-layout-video {
   grid-column: 1;
   grid-row: 1 / span 2;
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
   min-height: 240px;
+  padding: var(--mantine-spacing-xs);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+/* Holds the video and subtitle canvas; the control bar sits below it. */
+.editor-media-frame {
+  position: relative;
+  flex: 1;
+  min-height: 200px;
+}
+
+.media-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+
+.media-controls-time {
+  white-space: nowrap;
+}
+
+.media-controls-seek {
+  flex: 1;
+  min-width: 120px;
+}
+
+.media-controls-volume {
+  width: 80px;
+}
+
+.media-controls-seek > *,
+.media-controls-volume > * {
+  width: 100%;
 }
 
 .editor-layout-wave {
@@ -505,12 +542,19 @@ button:disabled,
 }
 
 /* The timing and style fields keep a fixed basis so they sit on one row with the formatting buttons when there is room, and share the row width when it shrinks. */
+.subtitle-box {
+  padding: var(--mantine-spacing-xs);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
 .subtitle-fields {
   flex: 0 1 560px;
   min-width: 0;
 }
 
+/* Start, End, Duration and Style share one row, so each field takes an equal share of its width. */
 .subtitle-fields > * {
-  flex: 1 1 136px;
-  min-width: 136px;
+  flex: 1 1 0;
+  min-width: 0;
 }
