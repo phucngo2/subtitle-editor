@@ -1,9 +1,14 @@
-import { Button, FileButton, Group, NumberInput, Stack, Text, Title } from "@mantine/core";
+import { Button, FileButton, Group, Stack, Text } from "@mantine/core";
+import { ClipboardPaste, Copy, FolderOpen, Plus, Redo2, Scissors, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SubtitleList } from "../components/editor/SubtitleList";
 import { SubtitlePanel } from "../components/editor/SubtitlePanel";
+import { SubtitlePreview } from "../components/editor/SubtitlePreview";
 import { Waveform } from "../components/editor/Waveform";
+import { AssFileActions } from "../components/AssFileActions";
+import { IconButton } from "../components/IconButton";
+import { NumberField } from "../components/NumberField";
 import { frameRateAtom } from "../state/frameRate";
 import { canRedoAtom, canUndoAtom, editScriptAtom, redoAtom, scriptAtom, undoAtom } from "../state/script";
 import { createSubtitleItem } from "../utils/ass/ass";
@@ -12,9 +17,11 @@ import { decodeWaveform } from "../utils/editor/media";
 import {
   duplicateShift,
   insertAfter,
+  createFollowingSubtitle,
   mergeMissingStyles,
   moveItem,
   removeEvents,
+  setSubtitleStyle,
   subtitlesFromClipboard,
   subtitlesToClipboard,
   updateEvent,
@@ -24,6 +31,7 @@ import { clampZoom, DEFAULT_PX_PER_SECOND, fitZoom, stepFrame } from "../utils/e
 /** Timeline length when no media is loaded. */
 const DEFAULT_TIMELINE_MS = 60_000;
 const NEW_SUBTITLE_MS = 2000;
+const FOLLOWING_SUBTITLE_MS = 5000;
 
 const isEditableTarget = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) return false;
@@ -54,6 +62,8 @@ export const EditorScreen = () => {
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const activeId = selectedIds[selectedIds.length - 1] ?? null;
   const activeItem = events.find((event) => event.id === activeId) ?? null;
+  const selectedStyles = new Set(events.filter((event) => selectedSet.has(event.id)).map((event) => event.style));
+  const selectedStyle = selectedStyles.size === 1 ? activeItem?.style ?? null : null;
 
   const lastEnd = events.reduce((max, event) => Math.max(max, event.end), 0);
   const baseDuration = mediaUrl && mediaDurationMs > 0 ? mediaDurationMs : Math.max(DEFAULT_TIMELINE_MS, lastEnd + 10_000);
@@ -176,6 +186,14 @@ export const EditorScreen = () => {
     setSelectedIds([item.id]);
   };
 
+  const insertFollowingSubtitle = () => {
+    if (activeId === null) return;
+    const item = createFollowingSubtitle(events, activeId, script.styles[0]?.Name ?? "Default", FOLLOWING_SUBTITLE_MS);
+    if (!item) return;
+    setScript((s) => ({ ...s, events: insertAfter(s.events, activeId, [item]) }));
+    setSelectedIds([item.id]);
+  };
+
   const deleteSelection = () => {
     if (selectedSet.size === 0) return;
     setScript((s) => ({ ...s, events: removeEvents(s.events, selectedSet) }));
@@ -239,6 +257,9 @@ export const EditorScreen = () => {
         } else if (e.key === "Delete" || e.key === "Backspace") {
           e.preventDefault();
           deleteSelection();
+        } else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
+          e.preventDefault();
+          insertFollowingSubtitle();
         }
         return;
       }
@@ -267,31 +288,23 @@ export const EditorScreen = () => {
 
   return (
     <Stack className="screen editor-screen" p="lg" gap="md">
-      <Group justify="space-between" wrap="wrap">
-        <Title order={2}>Editor</Title>
+      <Group gap="xs" wrap="wrap" aria-label="Media and subtitle files">
         <FileButton onChange={handleMediaChange} accept="video/*,audio/*">
           {(props) => (
-            <Button {...props} size="xs">
+            <Button {...props} size="xs" leftSection={<FolderOpen size={16} aria-hidden="true" />}>
               Open media
             </Button>
           )}
         </FileButton>
+        <AssFileActions size="xs" onStatus={setMessage} />
       </Group>
 
-      <Group gap="xs" wrap="wrap">
-        <Button size="xs" variant="default" disabled={!canUndo} onClick={() => undo()}>
-          Undo
-        </Button>
-        <Button size="xs" variant="default" disabled={!canRedo} onClick={() => redo()}>
-          Redo
-        </Button>
-        <Button size="xs" variant="default" onClick={() => zoomBy(1 / 1.25)}>
-          Zoom −
-        </Button>
-        <Button size="xs" variant="default" onClick={() => zoomBy(1.25)}>
-          Zoom +
-        </Button>
-        <NumberInput
+      <Group gap="xs" wrap="wrap" role="group" aria-label="Editor controls">
+        <IconButton label="Undo" icon={Undo2} disabled={!canUndo} onClick={() => undo()} />
+        <IconButton label="Redo" icon={Redo2} disabled={!canRedo} onClick={() => redo()} />
+        <IconButton label="Zoom out" icon={ZoomOut} onClick={() => zoomBy(1 / 1.25)} />
+        <IconButton label="Zoom in" icon={ZoomIn} onClick={() => zoomBy(1.25)} />
+        <NumberField
           size="xs"
           w={130}
           min={1}
@@ -305,17 +318,11 @@ export const EditorScreen = () => {
             if (typeof value === "number" && value > 0) setFrameRate(value);
           }}
         />
-        <Button size="xs" onClick={addSubtitle}>Add</Button>
-        <Button size="xs" variant="default" disabled={selectedIds.length === 0} onClick={() => void copySelection()}>
-          Copy
-        </Button>
-        <Button size="xs" variant="default" disabled={selectedIds.length === 0} onClick={() => void cutSelection()}>
-          Cut
-        </Button>
-        <Button size="xs" variant="default" onClick={() => void pasteFromClipboard()}>Paste</Button>
-        <Button size="xs" variant="default" color="red" disabled={selectedIds.length === 0} onClick={deleteSelection}>
-          Delete
-        </Button>
+        <IconButton label="Add subtitle" icon={Plus} variant="filled" onClick={addSubtitle} />
+        <IconButton label="Copy" icon={Copy} disabled={selectedIds.length === 0} onClick={() => void copySelection()} />
+        <IconButton label="Cut" icon={Scissors} disabled={selectedIds.length === 0} onClick={() => void cutSelection()} />
+        <IconButton label="Paste" icon={ClipboardPaste} onClick={() => void pasteFromClipboard()} />
+        <IconButton label="Delete" icon={Trash2} color="red" disabled={selectedIds.length === 0} onClick={deleteSelection} />
       </Group>
 
       {message && <Text size="sm" c="dimmed">{message}</Text>}
@@ -328,6 +335,7 @@ export const EditorScreen = () => {
               className="editor-media"
               src={mediaUrl}
               controls
+              playsInline
               onLoadedMetadata={(e) => {
                 const seconds = e.currentTarget.duration;
                 if (Number.isFinite(seconds)) setMediaDurationMs(seconds * 1000);
@@ -337,6 +345,7 @@ export const EditorScreen = () => {
           ) : (
             <div className="editor-media-placeholder">Open a video or audio file to preview it here.</div>
           )}
+          {mediaUrl && <SubtitlePreview videoRef={mediaRef} source={mediaUrl} script={script} currentMs={currentMs} />}
         </div>
 
         <div className="editor-layout-wave" ref={waveWrapRef}>
@@ -360,6 +369,11 @@ export const EditorScreen = () => {
           <SubtitlePanel
             item={activeItem}
             styleNames={script.styles.map((style) => style.Name)}
+            selectedCount={selectedIds.length}
+            selectedStyle={selectedStyle}
+            onStyleChange={(style) => setScript((s) => ({
+              ...s, events: setSubtitleStyle(s.events, selectedSet, style),
+            }))}
             onChange={(patch, coalesceKey) => activeId && patchSubtitle(activeId, patch, coalesceKey ?? null)}
           />
         </div>
@@ -368,7 +382,7 @@ export const EditorScreen = () => {
           <SubtitleList
             events={events}
             selectedIds={selectedSet}
-            onSelect={selectSubtitle}
+            onSelectionChange={setSelectedIds}
             onMove={moveSubtitle}
             revealRequest={reveal}
           />

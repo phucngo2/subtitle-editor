@@ -6,6 +6,20 @@ export type DecodedMedia = {
   durationMs: number;
 };
 
+/** Matches object-fit: contain so subtitles stay inside the picture, not its black bars. */
+export const getVideoViewport = (width: number, height: number, videoWidth: number, videoHeight: number) => {
+  if (width <= 0 || height <= 0 || videoWidth <= 0 || videoHeight <= 0) return null;
+  const scale = Math.min(width / videoWidth, height / videoHeight);
+  const pictureWidth = videoWidth * scale;
+  const pictureHeight = videoHeight * scale;
+  return {
+    width: pictureWidth,
+    height: pictureHeight,
+    left: (width - pictureWidth) / 2,
+    top: (height - pictureHeight) / 2,
+  };
+};
+
 /** Decodes the audio track of a video or audio file with Web Audio. */
 export const decodeWaveform = async (file: File): Promise<DecodedMedia> => {
   const context = new AudioContext();

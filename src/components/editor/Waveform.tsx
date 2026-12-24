@@ -3,11 +3,14 @@ import WaveSurfer from "wavesurfer.js";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
   applyDrag,
+  clampScrollLeft,
+  edgeScrollSpeed,
   formatRulerLabel,
   msToPx,
   PEAKS_PER_SECOND,
   pxToMs,
   rulerStepMs,
+  scrubTimeMs,
   type DragMode,
 } from "../../utils/editor/timeline";
 import { plainSubtitleText } from "../../utils/editor/subtitles";
@@ -150,6 +153,40 @@ export const Waveform = ({
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
+  /**
+   * Re-runs `apply` every frame while the pointer is held. Near either edge of the scroll
+   * viewport it also scrolls, so the timeline keeps moving even when the pointer is still.
+   */
+  const followPointer = (startClientX: number, apply: (clientX: number) => void) => {
+    let pointerX = startClientX;
+    let frame = 0;
+    let active = true;
+    const tick = () => {
+      if (!active) return;
+      const el = scrollRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        const speed = edgeScrollSpeed(pointerX, rect.left, rect.width);
+        if (speed !== 0) {
+          el.scrollLeft = clampScrollLeft(el.scrollLeft + speed, el.scrollWidth, el.clientWidth);
+        }
+      }
+      apply(pointerX);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return {
+      move: (clientX: number) => {
+        pointerX = clientX;
+        apply(clientX);
+      },
+      stop: () => {
+        active = false;
+        cancelAnimationFrame(frame);
+      },
+    };
+  };
+
   const beginDrag = (e: ReactPointerEvent, item: SubtitleItem, mode: DragMode) => {
     e.stopPropagation();
     e.preventDefault();
@@ -159,6 +196,7 @@ export const Waveform = ({
       return;
     }
     gestureCount.current += 1;
+    const startScrollLeft = scrollRef.current?.scrollLeft ?? 0;
     drag.current = {
       id: item.id,
       mode,
@@ -168,15 +206,20 @@ export const Waveform = ({
       gestureKey: `timing:${gestureCount.current}`,
     };
 
-    const onMove = (event: PointerEvent) => {
+    // Scrolling moves the content under the pointer, so the delta includes the scroll change.
+    const apply = (clientX: number) => {
       const state = drag.current;
       if (!state) return;
       const { pxPerSecond: pps, durationMs: duration, onTimingChange: change } = latest.current;
-      const delta = pxToMs(event.clientX - state.startX, pps);
+      const scrolled = (scrollRef.current?.scrollLeft ?? startScrollLeft) - startScrollLeft;
+      const delta = pxToMs(clientX - state.startX + scrolled, pps);
       const next = applyDrag(state, state.mode, delta, duration);
       change(state.id, next.start, next.end, state.gestureKey);
     };
+    const follower = followPointer(e.clientX, apply);
+    const onMove = (event: PointerEvent) => follower.move(event.clientX);
     const onUp = () => {
+      follower.stop();
       drag.current = null;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -215,10 +258,12 @@ export const Waveform = ({
     if (!track) return;
     e.preventDefault();
     const toMs = (clientX: number) =>
-      Math.max(0, pxToMs(clientX - track.getBoundingClientRect().left, latest.current.pxPerSecond));
+      scrubTimeMs(clientX - track.getBoundingClientRect().left, latest.current.pxPerSecond, latest.current.durationMs);
     latest.current.onSeek(toMs(e.clientX));
-    const onMove = (event: PointerEvent) => latest.current.onSeek(toMs(event.clientX));
+    const follower = followPointer(e.clientX, (clientX) => latest.current.onSeek(toMs(clientX)));
+    const onMove = (event: PointerEvent) => follower.move(event.clientX);
     const onUp = () => {
+      follower.stop();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -248,6 +293,7 @@ export const Waveform = ({
           className="waveform-wave"
           style={{ top: RULER_HEIGHT, width: trackWidth, height: WAVE_HEIGHT }}
         />
+        <div className="waveform-center-line" aria-hidden="true" style={{ top: RULER_HEIGHT + WAVE_HEIGHT / 2 }} />
         <div className="waveform-ruler" style={{ width: trackWidth, height: RULER_HEIGHT }}>
           {rulerTicks.map((tick) => (
             <span key={tick.ms} className="waveform-ruler-tick" style={{ left: tick.left }}>

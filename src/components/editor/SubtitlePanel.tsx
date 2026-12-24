@@ -1,12 +1,17 @@
-import { Button, Group, Select, Stack, Text, Textarea, TextInput } from "@mantine/core";
+import { Group, Select, Stack, Text, Textarea, TextInput } from "@mantine/core";
+import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatAssTime, parseAssTime } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { wrapSelection } from "../../utils/editor/subtitles";
+import { IconButton } from "../IconButton";
 
 type SubtitlePanelProps = {
   item: SubtitleItem | null;
   styleNames: string[];
+  selectedCount: number;
+  selectedStyle: string | null;
+  onStyleChange: (style: string) => void;
   /** `coalesceKey` merges consecutive text edits from one editing session into one undo step. */
   onChange: (patch: Partial<SubtitleItem>, coalesceKey?: string) => void;
 };
@@ -15,7 +20,9 @@ type SubtitlePanelProps = {
 const toDisplayText = (text: string) => text.replace(/\\[Nn]/g, "\n");
 const toAssText = (text: string) => text.replace(/\r?\n/g, "\\N");
 
-const TimeField = ({ label, ms, onCommit }: { label: string; ms: number; onCommit: (ms: number) => void }) => {
+const TimeField = ({ label, ms, disabled, onCommit }: {
+  label: string; ms: number; disabled: boolean; onCommit: (ms: number) => void;
+}) => {
   const formatted = formatAssTime(ms);
   const [draft, setDraft] = useState(formatted);
   const [error, setError] = useState(false);
@@ -40,6 +47,7 @@ const TimeField = ({ label, ms, onCommit }: { label: string; ms: number; onCommi
     <TextInput
       label={label}
       size="xs"
+      disabled={disabled}
       value={draft}
       error={error ? "Use H:MM:SS.cc" : undefined}
       onChange={(e) => setDraft(e.currentTarget.value)}
@@ -51,20 +59,12 @@ const TimeField = ({ label, ms, onCommit }: { label: string; ms: number; onCommi
   );
 };
 
-export const SubtitlePanel = ({ item, styleNames, onChange }: SubtitlePanelProps) => {
+export const SubtitlePanel = ({ item, styleNames, selectedCount, selectedStyle, onStyleChange, onChange }: SubtitlePanelProps) => {
   const textRef = useRef<HTMLTextAreaElement>(null);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
   const sessionRef = useRef(0);
 
-  if (!item) {
-    return (
-      <Stack className="subtitle-panel" gap="xs">
-        <Text c="dimmed" size="sm">Select a subtitle to edit its text and timing.</Text>
-      </Stack>
-    );
-  }
-
-  const itemId = item.id;
+  const itemId = item?.id;
 
   const changeText = (text: string) => {
     onChange({ text: toAssText(text) }, `text:${itemId}:${sessionRef.current}`);
@@ -86,35 +86,38 @@ export const SubtitlePanel = ({ item, styleNames, onChange }: SubtitlePanelProps
 
   return (
     <Stack className="subtitle-panel" gap="sm">
-      <Group grow align="flex-end">
-        <TimeField label="Start" ms={item.start} onCommit={(start) => onChange({ start })} />
-        <TimeField label="End" ms={item.end} onCommit={(end) => onChange({ end })} />
+      <Text size="xs" c="dimmed">
+        {selectedCount} subtitle(s) selected. Style applies to all; text and timing edit the active subtitle only.
+      </Text>
+      <Group grow align="flex-end" wrap="nowrap">
+        <TimeField label="Start" ms={item?.start ?? 0} disabled={!item} onCommit={(start) => onChange({ start })} />
+        <TimeField label="End" ms={item?.end ?? 0} disabled={!item} onCommit={(end) => onChange({ end })} />
+        <Select
+          label="Style"
+          size="xs"
+          disabled={!item}
+          data={styleNames}
+          value={selectedStyle}
+          placeholder="Mixed styles"
+          allowDeselect={false}
+          onChange={(style) => { if (style) onStyleChange(style); }}
+        />
       </Group>
-      <Select
-        label="Style"
-        size="xs"
-        data={styleNames}
-        value={item.style}
-        allowDeselect={false}
-        onChange={(style) => style && onChange({ style })}
-      />
       <Group gap="xs">
-        <Button size="compact-sm" variant="default" onClick={() => applyWrap("{\\b1}", "{\\b0}")}>
-          <b>B</b>
-        </Button>
-        <Button size="compact-sm" variant="default" onClick={() => applyWrap("{\\i1}", "{\\i0}")}>
-          <i>I</i>
-        </Button>
-        <Button size="compact-sm" variant="default" onClick={() => applyWrap("{\\u1}", "{\\u0}")}>
-          <u>U</u>
-        </Button>
+        <IconButton label="Bold" icon={Bold} disabled={!item} onClick={() => applyWrap("{\\b1}", "{\\b0}")} />
+        <IconButton label="Italic" icon={Italic} disabled={!item} onClick={() => applyWrap("{\\i1}", "{\\i0}")} />
+        <IconButton label="Underline" icon={Underline} disabled={!item} onClick={() => applyWrap("{\\u1}", "{\\u0}")} />
+        <IconButton label="Strikethrough" icon={Strikethrough} disabled={!item} onClick={() => applyWrap("{\\s1}", "{\\s0}")} />
       </Group>
       <Textarea
         ref={textRef}
         label="Text"
         autosize
         minRows={3}
-        value={toDisplayText(item.text)}
+        maxRows={3}
+        disabled={!item}
+        placeholder="Select a subtitle to edit its text and timing."
+        value={toDisplayText(item?.text ?? "")}
         onFocus={() => {
           sessionRef.current += 1;
         }}

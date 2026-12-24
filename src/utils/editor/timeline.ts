@@ -89,6 +89,39 @@ export const applyDrag = (
  * Reduces audio to one max-amplitude value (0..1) per window of `peaksPerSecond`.
  * Multiple channels are merged by taking the loudest sample.
  */
+/** Width of the band at each scroll edge where the pointer starts auto-scrolling the timeline. */
+export const EDGE_SCROLL_MARGIN_PX = 48;
+export const EDGE_SCROLL_MAX_PX = 24;
+
+/**
+ * Scroll step per frame for a pointer held near the timeline edge.
+ * Negative scrolls left, positive scrolls right, 0 means no scroll. Speed grows as the pointer nears the edge.
+ */
+export const edgeScrollSpeed = (
+  pointerX: number,
+  viewportLeft: number,
+  viewportWidth: number,
+  margin = EDGE_SCROLL_MARGIN_PX,
+  maxSpeed = EDGE_SCROLL_MAX_PX,
+): number => {
+  const fromLeft = pointerX - viewportLeft;
+  if (fromLeft < margin) return -maxSpeed * (1 - Math.max(0, fromLeft) / margin);
+  const fromRight = viewportLeft + viewportWidth - pointerX;
+  if (fromRight < margin) return maxSpeed * (1 - Math.max(0, fromRight) / margin);
+  return 0;
+};
+
+/**
+ * Time under the pointer during a scrub, kept inside the timeline so the cursor and the
+ * scroll cannot run past the media end.
+ */
+export const scrubTimeMs = (offsetPx: number, pxPerSecond: number, durationMs: number): number =>
+  Math.min(durationMs, Math.max(0, pxToMs(offsetPx, pxPerSecond)));
+
+/** Scroll position clamped to the track, so edge auto-scroll stops at the end. */
+export const clampScrollLeft = (scrollLeft: number, scrollWidth: number, clientWidth: number): number =>
+  Math.min(Math.max(0, scrollWidth - clientWidth), Math.max(0, scrollLeft));
+
 export const computePeaks = (
   channels: ArrayLike<number>[],
   sampleRate: number,

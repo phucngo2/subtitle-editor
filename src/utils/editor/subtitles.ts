@@ -9,6 +9,26 @@ export const updateEvent = (
   return events.map((event) => (event.id === id ? { ...event, ...patch } : event));
 };
 
+export const setSubtitleStyle = (events: SubtitleItem[], ids: Set<string>, style: string): SubtitleItem[] =>
+  events.map((event) => ids.has(event.id) ? { ...event, style } : event);
+
+/** Keeps the range endpoint last so it remains the active subtitle. */
+export const selectSubtitleRange = (
+  events: SubtitleItem[],
+  anchorId: string,
+  targetId: string,
+  existingIds: string[] = [],
+): string[] => {
+  const target = events.findIndex((event) => event.id === targetId);
+  if (target === -1) throw new Error("The subtitle selection target no longer exists.");
+  const foundAnchor = events.findIndex((event) => event.id === anchorId);
+  const anchor = foundAnchor === -1 ? target : foundAnchor;
+  const range = events.slice(Math.min(anchor, target), Math.max(anchor, target) + 1).map((event) => event.id);
+  if (target < anchor) range.reverse();
+  const rangeIds = new Set(range);
+  return [...existingIds.filter((id) => !rangeIds.has(id)), ...range];
+};
+
 export const removeEvents = (events: SubtitleItem[], ids: Set<string>): SubtitleItem[] => {
   return events.filter((event) => !ids.has(event.id));
 };
@@ -33,6 +53,24 @@ export const insertAfter = (
   const index = afterId === null ? -1 : events.findIndex((event) => event.id === afterId);
   if (index === -1) return [...events, ...items];
   return [...events.slice(0, index + 1), ...items, ...events.slice(index + 1)];
+};
+
+/**
+ * Creates a subtitle to follow the one with `afterId`: it starts where that subtitle ends and ends where the
+ * next subtitle starts, or `fallbackDurationMs` later when it is the last one. Returns null if `afterId` is unknown.
+ */
+export const createFollowingSubtitle = (
+  events: SubtitleItem[],
+  afterId: string,
+  style: string,
+  fallbackDurationMs: number,
+): SubtitleItem | null => {
+  const index = events.findIndex((event) => event.id === afterId);
+  if (index === -1) return null;
+  const start = events[index].end;
+  const next = events[index + 1];
+  const end = next ? next.start : start + fallbackDurationMs;
+  return createSubtitleItem({ start, end, style });
 };
 
 /** Adds incoming styles whose names aren't already defined. */

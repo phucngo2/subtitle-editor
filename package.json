@@ -12,6 +12,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@fontsource/noto-sans": "^5.2.0",
     "@mantine/core": "^9.8.3",
     "@mantine/dates": "^9.8.3",
     "@mantine/dropzone": "^9.8.3",
@@ -26,6 +27,8 @@
     "@tiptap/starter-kit": "^3.35.1",
     "dayjs": "^1.11.23",
     "jotai": "^3.1.1",
+    "libass-wasm": "^4.1.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-hook-form": "^7.92.0",
