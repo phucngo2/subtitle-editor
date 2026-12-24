@@ -3,6 +3,7 @@ import { ClipboardPaste, Copy, FolderOpen, Plus, Redo2, Scissors, Trash2, Undo2,
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SubtitleList } from "../components/editor/SubtitleList";
+import { useSaveDocument } from "../hooks/useSaveDocument";
 import { SubtitlePanel } from "../components/editor/SubtitlePanel";
 import { SubtitlePreview } from "../components/editor/SubtitlePreview";
 import { Waveform } from "../components/editor/Waveform";
@@ -54,6 +55,7 @@ export const EditorScreen = () => {
   const [pxPerSecond, setPxPerSecond] = useState(DEFAULT_PX_PER_SECOND);
   const [currentMs, setCurrentMs] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
+  const { save, saveAs } = useSaveDocument(setMessage);
   const mediaRef = useRef<HTMLVideoElement>(null);
   const loadId = useRef(0);
   const waveWrapRef = useRef<HTMLDivElement>(null);
@@ -243,6 +245,13 @@ export const EditorScreen = () => {
   // focus is not in a text field, so native text editing still works there.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // Save is handled before the text-field check so it also works while a subtitle is being edited.
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (e.shiftKey) void saveAs();
+        else void save();
+        return;
+      }
       if (isEditableTarget(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();

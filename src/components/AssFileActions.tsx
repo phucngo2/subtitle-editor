@@ -1,8 +1,9 @@
-import { Button, FileButton, type ButtonProps } from "@mantine/core";
-import { useAtom, useSetAtom } from "jotai";
-import { FileDown, FileUp } from "lucide-react";
-import { importScriptAtom, scriptAtom } from "../state/script";
-import { parseAss, serializeAss } from "../utils/ass/ass";
+import { Button, FileButton, Text, type ButtonProps } from "@mantine/core";
+import { useAtomValue, useSetAtom } from "jotai";
+import { FileDown, FileUp, Save } from "lucide-react";
+import { useSaveDocument } from "../hooks/useSaveDocument";
+import { importScriptAtom, isDirtyAtom } from "../state/script";
+import { parseAss } from "../utils/ass/ass";
 
 type AssFileActionsProps = {
   onStatus: (message: string) => void;
@@ -10,8 +11,9 @@ type AssFileActionsProps = {
 };
 
 export const AssFileActions = ({ onStatus, size }: AssFileActionsProps) => {
-  const [script] = useAtom(scriptAtom);
+  const isDirty = useAtomValue(isDirtyAtom);
   const importScript = useSetAtom(importScriptAtom);
+  const { save, saveAs } = useSaveDocument(onStatus);
   const handleImport = async (file: File | null) => {
     if (!file) return;
     try {
@@ -22,25 +24,19 @@ export const AssFileActions = ({ onStatus, size }: AssFileActionsProps) => {
       onStatus(`Import failed: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
-  const handleExport = () => {
-    const blob = new Blob([serializeAss(script)], { type: "text/x-ass" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "subtitles.ass";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-    onStatus(`Exported ${script.events.length} subtitles`);
-  };
-
   return (
     <>
       <FileButton onChange={handleImport} accept=".ass">
         {(props) => <Button {...props} size={size} variant="default" leftSection={<FileUp size={16} aria-hidden="true" />}>Import .ass</Button>}
       </FileButton>
-      <Button size={size} variant="default" leftSection={<FileDown size={16} aria-hidden="true" />} onClick={handleExport}>
-        Export .ass
+      <Button size={size} variant="default" leftSection={<FileDown size={16} aria-hidden="true" />} onClick={() => void saveAs()}>
+        Save As
       </Button>
+      <Button size={size} variant={isDirty ? "filled" : "default"} leftSection={<Save size={16} aria-hidden="true" />} onClick={() => void save()}>
+        Save
+      </Button>
+      {isDirty && <Text size="sm" c="yellow.7" fw={500}>Unsaved changes</Text>}
     </>
   );
 };
+

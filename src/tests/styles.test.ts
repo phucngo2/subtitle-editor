@@ -1,7 +1,9 @@
 import { createStore } from "jotai";
 import { describe, expect, it } from "vitest";
-import { redoAtom, scriptAtom, undoAtom } from "../state/script";
+import { isDirtyAtom, redoAtom, saveProjectAtom, scriptAtom, undoAtom } from "../state/script";
 import { createEmptyScript, createSubtitleItem, parseAss, serializeAss } from "../utils/ass/ass";
+import { loadProject, PROJECT_KEY, saveProject } from "../utils/ass/projectStorage";
+import { targetName } from "../utils/ass/fileTargetStorage";
 import { loadStyleLibrary, saveStyleLibrary, STYLE_LIBRARY_KEY } from "../utils/ass/styleLibrary";
 import { assColorToHex, createStyle, deleteStyle, hexToAssColor, saveStyle, uniqueStyleName } from "../utils/ass/styles";
 
@@ -90,5 +92,60 @@ describe("style library persistence", () => {
     expect(loadStyleLibrary(storage)).toBeNull();
     storage.setItem(STYLE_LIBRARY_KEY, "[]");
     expect(loadStyleLibrary(storage)).toBeNull();
+  });
+});
+
+describe("project save", () => {
+  const memoryStorage = () => {
+    const data = new Map<string, string>();
+    return {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => void data.set(key, value),
+    };
+  };
+
+  it("round-trips the project and ignores missing or corrupt data", () => {
+    const storage = memoryStorage();
+    expect(loadProject(storage)).toBeNull();
+
+    const script = createEmptyScript();
+    script.events = [createSubtitleItem({ start: 1000, end: 2500 })];
+    expect(saveProject(script, storage)).toBe(true);
+    expect(loadProject(storage)?.events.map((event) => [event.start, event.end])).toEqual([[1000, 2500]]);
+
+    storage.setItem(PROJECT_KEY, "garbage with no events");
+    expect(loadProject(storage)?.events).toEqual([]);
+  });
+
+  it("reports a failed save when storage throws", () => {
+    const full = { getItem: () => null, setItem: () => { throw new Error("quota"); } };
+    expect(saveProject(createEmptyScript(), full)).toBe(false);
+  });
+
+  it("is dirty after an edit and clean after saving or undoing back to the saved script", () => {
+    const store = createStore();
+    expect(store.get(isDirtyAtom)).toBe(false);
+
+    const base = store.get(scriptAtom);
+    store.set(scriptAtom, { ...base, events: [createSubtitleItem({ start: 0, end: 1000 })] });
+    expect(store.get(isDirtyAtom)).toBe(true);
+
+    store.set(saveProjectAtom);
+    expect(store.get(isDirtyAtom)).toBe(false);
+
+    store.set(scriptAtom, { ...store.get(scriptAtom), events: [] });
+    expect(store.get(isDirtyAtom)).toBe(true);
+    store.set(undoAtom);
+    expect(store.get(isDirtyAtom)).toBe(false);
+  });
+});
+
+describe("linked file name", () => {
+  it("shows the last segment of Windows, POSIX, and Android content paths", () => {
+    expect(targetName({ kind: "path", path: "C:\\Users\\me\\Subs\\episode 1.ass" })).toBe("episode 1.ass");
+    expect(targetName({ kind: "path", path: "/home/me/subtitles.ass" })).toBe("subtitles.ass");
+    expect(targetName({ kind: "path", path: "content://com.android.providers/document/raw%3A%2Fsdcard%2Fmovie.ass" })).toBe(
+      "raw:/sdcard/movie.ass",
+    );
   });
 });

@@ -1,17 +1,34 @@
 import { atom } from "jotai";
 import { createEmptyScript } from "../utils/ass/ass";
+import { loadProject, saveProject } from "../utils/ass/projectStorage";
 import { loadStyleLibrary, saveStyleLibrary } from "../utils/ass/styleLibrary";
 import type { AssScript } from "../utils/ass/types";
 import { commit, createHistory, redo, undo, type History } from "../utils/editor/history";
 
 type ScriptUpdate = AssScript | ((script: AssScript) => AssScript);
 
+// The style library is the source of truth for styles, so it overrides the styles stored with the project.
 const createInitialScript = (): AssScript => {
-  const script = createEmptyScript();
+  const script = loadProject() ?? createEmptyScript();
   return { ...script, styles: loadStyleLibrary() ?? script.styles };
 };
 
-const historyAtom = atom<History<AssScript>>(createHistory(createInitialScript()));
+const initialScript = createInitialScript();
+const historyAtom = atom<History<AssScript>>(createHistory(initialScript));
+
+/** The script object last written by Save. Edits create new objects, so identity shows whether anything changed. */
+const savedScriptAtom = atom<AssScript>(initialScript);
+
+/** True when the present script differs from the last saved one. Undoing back to the saved state clears it. */
+export const isDirtyAtom = atom((get) => get(historyAtom).present !== get(savedScriptAtom));
+
+/** Saves the project to local storage. Returns `false` when the save failed. */
+export const saveProjectAtom = atom(null, (get, set) => {
+  const script = get(historyAtom).present;
+  if (!saveProject(script)) return false;
+  set(savedScriptAtom, script);
+  return true;
+});
 
 /** Keeps the saved style library in sync whenever the styles of the present script change. */
 const persistStyles = (previous: AssScript, next: AssScript) => {

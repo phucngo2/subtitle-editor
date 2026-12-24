@@ -111,7 +111,6 @@ export const SubtitlePanel = ({ item, styleNames, selectedCount, selectedStyle, 
       </Group>
       <Textarea
         ref={textRef}
-        label="Text"
         autosize
         minRows={3}
         maxRows={3}
