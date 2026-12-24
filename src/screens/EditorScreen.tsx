@@ -7,10 +7,10 @@ import { useSaveDocument } from "../hooks/useSaveDocument";
 import { SubtitlePanel } from "../components/editor/SubtitlePanel";
 import { SubtitlePreview } from "../components/editor/SubtitlePreview";
 import { Waveform } from "../components/editor/Waveform";
-import { AssFileActions } from "../components/AssFileActions";
 import { IconButton } from "../components/IconButton";
 import { NumberField } from "../components/NumberField";
 import { frameRateAtom } from "../state/frameRate";
+import { pendingMediaFileAtom } from "../state/media";
 import { canRedoAtom, canUndoAtom, editScriptAtom, redoAtom, scriptAtom, undoAtom } from "../state/script";
 import { createSubtitleItem } from "../utils/ass/ass";
 import type { SubtitleItem } from "../utils/ass/types";
@@ -36,6 +36,8 @@ const FOLLOWING_SUBTITLE_MS = 5000;
 
 const isEditableTarget = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) return false;
+  // Dialogs own their keyboard shortcuts, so editor shortcuts stay off while one is focused.
+  if (target.closest('[role="dialog"]')) return true;
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 };
 
@@ -55,6 +57,7 @@ export const EditorScreen = () => {
   const [pxPerSecond, setPxPerSecond] = useState(DEFAULT_PX_PER_SECOND);
   const [currentMs, setCurrentMs] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
+  const [pendingMedia, setPendingMedia] = useAtom(pendingMediaFileAtom);
   const { save, saveAs } = useSaveDocument(setMessage);
   const mediaRef = useRef<HTMLVideoElement>(null);
   const loadId = useRef(0);
@@ -295,20 +298,24 @@ export const EditorScreen = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
+  // Loads media picked in the File dialog.
+  useEffect(() => {
+    if (!pendingMedia) return;
+    setPendingMedia(null);
+    void handleMediaChange(pendingMedia);
+  });
+
   return (
-    <Stack className="screen editor-screen" p="lg" gap="md">
-      <Group gap="xs" wrap="wrap" aria-label="Media and subtitle files">
-        <FileButton onChange={handleMediaChange} accept="video/*,audio/*">
+    <Stack className="screen editor-screen" px="md" py="lg" gap="md">
+
+      <Group gap="xs" wrap="wrap" role="group" aria-label="Editor controls">
+        <FileButton onChange={(file) => void handleMediaChange(file)} accept="video/*,audio/*">
           {(props) => (
-            <Button {...props} size="xs" leftSection={<FolderOpen size={16} aria-hidden="true" />}>
+            <Button {...props} leftSection={<FolderOpen size={16} aria-hidden="true" />}>
               Open media
             </Button>
           )}
         </FileButton>
-        <AssFileActions size="xs" onStatus={setMessage} />
-      </Group>
-
-      <Group gap="xs" wrap="wrap" role="group" aria-label="Editor controls">
         <IconButton label="Undo" icon={Undo2} disabled={!canUndo} onClick={() => undo()} />
         <IconButton label="Redo" icon={Redo2} disabled={!canRedo} onClick={() => redo()} />
         <IconButton label="Zoom out" icon={ZoomOut} onClick={() => zoomBy(1 / 1.25)} />

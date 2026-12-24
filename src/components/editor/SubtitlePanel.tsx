@@ -20,8 +20,11 @@ type SubtitlePanelProps = {
 const toDisplayText = (text: string) => text.replace(/\\[Nn]/g, "\n");
 const toAssText = (text: string) => text.replace(/\r?\n/g, "\\N");
 
-const TimeField = ({ label, ms, disabled, onCommit }: {
-  label: string; ms: number; disabled: boolean; onCommit: (ms: number) => void;
+const TIME_FIELD_WIDTH = 112;
+const STYLE_FIELD_WIDTH = 120;
+
+const TimeField = ({ label, ms, min, max, disabled, onCommit }: {
+  label: string; ms: number; min?: number; max?: number; disabled: boolean; onCommit: (ms: number) => void;
 }) => {
   const formatted = formatAssTime(ms);
   const [draft, setDraft] = useState(formatted);
@@ -35,7 +38,12 @@ const TimeField = ({ label, ms, disabled, onCommit }: {
 
   const commit = () => {
     try {
-      onCommit(parseAssTime(draft));
+      // Out-of-range values are clamped so Start never passes End and End never precedes Start.
+      let value = parseAssTime(draft);
+      if (max !== undefined) value = Math.min(value, max);
+      if (min !== undefined) value = Math.max(value, min);
+      onCommit(value);
+      setDraft(formatAssTime(value));
       setError(false);
     } catch {
       setError(true);
@@ -47,10 +55,12 @@ const TimeField = ({ label, ms, disabled, onCommit }: {
     <TextInput
       label={label}
       size="xs"
+      w={TIME_FIELD_WIDTH}
       disabled={disabled}
       value={draft}
       error={error ? "Use H:MM:SS.cc" : undefined}
-      onChange={(e) => setDraft(e.currentTarget.value)}
+      // Only digits, ":" and "." can be typed; full validation still happens on commit.
+      onChange={(e) => setDraft(e.currentTarget.value.replace(/[^0-9:.]/g, ""))}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") commit();
@@ -89,25 +99,36 @@ export const SubtitlePanel = ({ item, styleNames, selectedCount, selectedStyle, 
       <Text size="xs" c="dimmed">
         {selectedCount} subtitle(s) selected. Style applies to all; text and timing edit the active subtitle only.
       </Text>
-      <Group grow align="flex-end" wrap="nowrap">
-        <TimeField label="Start" ms={item?.start ?? 0} disabled={!item} onCommit={(start) => onChange({ start })} />
-        <TimeField label="End" ms={item?.end ?? 0} disabled={!item} onCommit={(end) => onChange({ end })} />
-        <Select
-          label="Style"
-          size="xs"
-          disabled={!item}
-          data={styleNames}
-          value={selectedStyle}
-          placeholder="Mixed styles"
-          allowDeselect={false}
-          onChange={(style) => { if (style) onStyleChange(style); }}
-        />
-      </Group>
-      <Group gap="xs">
-        <IconButton label="Bold" icon={Bold} disabled={!item} onClick={() => applyWrap("{\\b1}", "{\\b0}")} />
-        <IconButton label="Italic" icon={Italic} disabled={!item} onClick={() => applyWrap("{\\i1}", "{\\i0}")} />
-        <IconButton label="Underline" icon={Underline} disabled={!item} onClick={() => applyWrap("{\\u1}", "{\\u0}")} />
-        <IconButton label="Strikethrough" icon={Strikethrough} disabled={!item} onClick={() => applyWrap("{\\s1}", "{\\s0}")} />
+      <Group align="flex-end" gap="md" wrap="wrap">
+        <Group className="subtitle-fields" align="flex-start" gap="xs" wrap="nowrap">
+          <TimeField label="Start" ms={item?.start ?? 0} max={item?.end} disabled={!item} onCommit={(start) => onChange({ start })} />
+          <TimeField label="End" ms={item?.end ?? 0} min={item?.start} disabled={!item} onCommit={(end) => onChange({ end })} />
+          <TextInput
+            label="Duration"
+            size="xs"
+            w={TIME_FIELD_WIDTH}
+            disabled={!item}
+            readOnly
+            value={formatAssTime(Math.max(0, (item?.end ?? 0) - (item?.start ?? 0)))}
+          />
+          <Select
+            label="Style"
+            size="xs"
+            w={STYLE_FIELD_WIDTH}
+            disabled={!item}
+            data={styleNames}
+            value={selectedStyle}
+            placeholder="Mixed styles"
+            allowDeselect={false}
+            onChange={(style) => { if (style) onStyleChange(style); }}
+          />
+        </Group>
+        <Group gap="xs" wrap="nowrap">
+          <IconButton label="Bold" icon={Bold} disabled={!item} onClick={() => applyWrap("{\\b1}", "{\\b0}")} />
+          <IconButton label="Italic" icon={Italic} disabled={!item} onClick={() => applyWrap("{\\i1}", "{\\i0}")} />
+          <IconButton label="Underline" icon={Underline} disabled={!item} onClick={() => applyWrap("{\\u1}", "{\\u0}")} />
+          <IconButton label="Strikethrough" icon={Strikethrough} disabled={!item} onClick={() => applyWrap("{\\s1}", "{\\s0}")} />
+        </Group>
       </Group>
       <Textarea
         ref={textRef}

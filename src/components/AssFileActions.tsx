@@ -1,4 +1,4 @@
-import { Button, FileButton, Text, type ButtonProps } from "@mantine/core";
+import { Button, FileButton } from "@mantine/core";
 import { useAtomValue, useSetAtom } from "jotai";
 import { FileDown, FileUp, Save } from "lucide-react";
 import { useSaveDocument } from "../hooks/useSaveDocument";
@@ -7,10 +7,9 @@ import { parseAss } from "../utils/ass/ass";
 
 type AssFileActionsProps = {
   onStatus: (message: string) => void;
-  size?: ButtonProps["size"];
 };
 
-export const AssFileActions = ({ onStatus, size }: AssFileActionsProps) => {
+export const AssFileActions = ({ onStatus }: AssFileActionsProps) => {
   const isDirty = useAtomValue(isDirtyAtom);
   const importScript = useSetAtom(importScriptAtom);
   const { save, saveAs } = useSaveDocument(onStatus);
@@ -27,15 +26,14 @@ export const AssFileActions = ({ onStatus, size }: AssFileActionsProps) => {
   return (
     <>
       <FileButton onChange={handleImport} accept=".ass">
-        {(props) => <Button {...props} size={size} variant="default" leftSection={<FileUp size={16} aria-hidden="true" />}>Import .ass</Button>}
+        {(props) => <Button {...props} variant="default" leftSection={<FileUp size={16} aria-hidden="true" />}>Import .ass</Button>}
       </FileButton>
-      <Button size={size} variant="default" leftSection={<FileDown size={16} aria-hidden="true" />} onClick={() => void saveAs()}>
+      <Button variant="default" leftSection={<FileDown size={16} aria-hidden="true" />} onClick={() => void saveAs()}>
         Save As
       </Button>
-      <Button size={size} variant={isDirty ? "filled" : "default"} leftSection={<Save size={16} aria-hidden="true" />} onClick={() => void save()}>
+      <Button variant={isDirty ? "filled" : "default"} leftSection={<Save size={16} aria-hidden="true" />} onClick={() => void save()}>
         Save
       </Button>
-      {isDirty && <Text size="sm" c="yellow.7" fw={500}>Unsaved changes</Text>}
     </>
   );
 };

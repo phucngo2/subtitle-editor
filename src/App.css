@@ -28,8 +28,50 @@ button:disabled,
   flex: 1;
   display: flex;
   flex-direction: column;
-  /* Leave room so content isn't hidden behind the floating tabs. */
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* Frosted-glass bar surface shared by the top nav and dialog header/footer, themed via Mantine's color scheme attribute.
+   Border widths/styles are set per element; the colour comes from here. */
+.glass-bar {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+}
+
+[data-mantine-color-scheme="dark"] .glass-bar {
+  background: rgba(30, 30, 30, 0.55);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* Sticky top bar. */
+.top-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding: 8px 16px;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  padding-top: calc(8px + env(safe-area-inset-top));
+}
+
+/* Nav buttons: icon with an optional label, tinted with the primary colour on hover. */
+/* Nav buttons use Mantine's neutral hover instead of the subtle variant's primary tint. */
+.top-nav .mantine-Button-root:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.top-nav-label {
+  margin-left: 6px;
+}
+
+/* Small screens show only the nav icons; each button keeps an aria-label. */
+@media (max-width: 768px) {
+  .top-nav-label {
+    display: none;
+  }
 }
 
 .screen {
@@ -43,57 +85,64 @@ button:disabled,
   overflow-wrap: anywhere;
 }
 
-/* Frosted-glass floating tab bar, themed via Mantine's color scheme attribute. */
-.floating-tabs {
-  position: fixed;
-  left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
+/* Styles dialog: the form scrolls while the undo/redo and save/cancel footer stays visible. */
+.styles-dialog {
   display: flex;
-  gap: 4px;
-  padding: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-  z-index: 100;
+  flex-direction: column;
+  /* Leaves room for the modal header and margins so only the body scrolls, not the modal. */
+  max-height: min(calc(90dvh - 140px), 760px);
 }
 
-.floating-tab {
+/* Script style row: stays pinned under the header while the form below scrolls. The bottom border matches the footer divider. */
+.styles-dialog-sticky {
+  flex-shrink: 0;
+  margin-inline: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
+  padding: var(--mantine-spacing-md)
+    var(--mb-padding, var(--mantine-spacing-md)) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* Script style controls on the left, text preview on the right; they stack on narrow screens. */
+.styles-dialog-top {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: inherit;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-md);
 }
 
-.floating-tab:hover {
-  background: rgba(0, 0, 0, 0.05);
+.styles-dialog-controls {
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
-.floating-tab[data-active="true"] {
-  background: rgba(0, 0, 0, 0.12);
+.styles-dialog-top .style-preview {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-height: 140px;
+  overflow: hidden;
 }
 
-[data-mantine-color-scheme="dark"] .floating-tabs {
-  background: rgba(30, 30, 30, 0.55);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+.styles-dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Extends to the modal edges so the scrollbar sits on the right edge; padding keeps content aligned. */
+  margin-inline: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
+  padding: var(--mantine-spacing-md)
+    var(--mb-padding, var(--mantine-spacing-md));
 }
 
-[data-mantine-color-scheme="dark"] .floating-tab:hover {
-  background: rgba(255, 255, 255, 0.08);
+/* Vertical padding matching the Styles dialog body; Mantine already supplies the side padding. */
+.dialog-content {
+  padding-block: var(--mantine-spacing-md);
 }
 
-[data-mantine-color-scheme="dark"] .floating-tab[data-active="true"] {
-  background: rgba(255, 255, 255, 0.16);
+/* Extends the divider to the modal edges by cancelling the modal body padding. */
+.styles-dialog-footer {
+  flex-shrink: 0;
+  margin-inline: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
+  padding: 12px var(--mb-padding, var(--mantine-spacing-md)) 0;
+  border-top: 1px solid var(--mantine-color-default-border);
 }
 
 /* Editor screen */
@@ -412,4 +461,15 @@ button:disabled,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The timing and style fields keep a fixed basis so they sit on one row with the formatting buttons when there is room, and share the row width when it shrinks. */
+.subtitle-fields {
+  flex: 0 1 432px;
+  min-width: 0;
+}
+
+.subtitle-fields > * {
+  flex: 1 1 0;
+  min-width: 0;
 }

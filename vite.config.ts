@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import packageJson from "./package.json";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 const host = process.env.TAURI_DEV_HOST;
@@ -10,6 +11,9 @@ export default defineConfig(() => ({
   plugins: [react(), tailwindcss()],
   resolve: {
     tsconfigPaths: true,
+  },
+  define: {
+    __APP_VERSION__: JSON.stringify(packageJson.version),
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`

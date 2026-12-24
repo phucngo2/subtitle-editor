@@ -1,10 +1,11 @@
 import { Captions, Files, Palette, Settings, type LucideIcon } from "lucide-react";
 
-export type ScreenId = "home" | "file" | "styles" | "settings";
+export type DialogId = "file" | "styles" | "settings";
 
-export const SCREENS: { id: ScreenId; label: string; icon: LucideIcon }[] = [
-  { id: "home", label: "Editor", icon: Captions },
+export const NAV_ITEMS: { id: DialogId; label: string; icon: LucideIcon }[] = [
   { id: "file", label: "File", icon: Files },
   { id: "styles", label: "Styles", icon: Palette },
   { id: "settings", label: "Settings", icon: Settings },
 ];
+
+export const APP_ICON = Captions;
