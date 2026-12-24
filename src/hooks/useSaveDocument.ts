@@ -168,5 +168,5 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
     }
   };
 
-  return { save, saveAs };
+  return { save, saveAs, unlinkTarget };
 };

@@ -86,6 +86,31 @@ export const createFollowingSubtitle = (
   return createSubtitleItem({ start, end, style });
 };
 
+/**
+ * Moves the start and/or end of the given subtitles (all when `ids` is null) by `offsetMs`.
+ * Times never go below zero, and a moved start is kept at or before its end.
+ */
+export const shiftSubtitles = (
+  events: SubtitleItem[],
+  ids: Set<string> | null,
+  offsetMs: number,
+  fields: { start: boolean; end: boolean },
+): SubtitleItem[] =>
+  events.map((event) => {
+    if (ids && !ids.has(event.id)) return event;
+    let start = fields.start
+      ? Math.max(0, event.start + offsetMs)
+      : event.start;
+    let end = fields.end ? Math.max(0, event.end + offsetMs) : event.end;
+    if (start > end) {
+      if (fields.start && !fields.end) start = end;
+      else end = start;
+    }
+    return start === event.start && end === event.end
+      ? event
+      : { ...event, start, end };
+  });
+
 /** Adds incoming styles whose names aren't already defined. */
 export const mergeMissingStyles = (
   styles: AssStyle[],

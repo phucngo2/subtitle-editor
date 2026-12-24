@@ -27,8 +27,14 @@ import {
   subtitlesFromClipboard,
   totalCharCount,
   subtitlesToClipboard,
+  shiftSubtitles,
   wrapSelection,
 } from "../utils/editor/subtitles";
+import {
+  countMatches,
+  findNextMatchId,
+  replaceInSubtitles,
+} from "../utils/editor/findReplace";
 
 describe("video subtitle viewport", () => {
   it("fits wide and portrait videos without drawing subtitles in letterbox bars", () => {
@@ -381,5 +387,78 @@ describe("edge auto-scroll", () => {
     expect(scrubTimeMs(5000, 60, 20000)).toBe(20000);
     expect(scrubTimeMs(-50, 60, 20000)).toBe(0);
     expect(scrubTimeMs(600, 60, 20000)).toBe(10000);
+  });
+});
+
+describe("subtitle time shift", () => {
+  const events = [
+    createSubtitleItem({ id: "a", start: 1000, end: 2000 }),
+    createSubtitleItem({ id: "b", start: 3000, end: 4000 }),
+  ];
+  const both = { start: true, end: true };
+
+  it("moves start and end of selected subtitles only", () => {
+    const shifted = shiftSubtitles(events, new Set(["b"]), 500, both);
+    expect(shifted[0]).toBe(events[0]);
+    expect(shifted[1]).toMatchObject({ start: 3500, end: 4500 });
+  });
+
+  it("clamps times at zero when shifting backwards", () => {
+    const shifted = shiftSubtitles(events, null, -1500, both);
+    expect(shifted[0]).toMatchObject({ start: 0, end: 500 });
+    expect(shifted[1]).toMatchObject({ start: 1500, end: 2500 });
+  });
+
+  it("keeps a moved start at or before its end", () => {
+    const shifted = shiftSubtitles(events, null, 5000, {
+      start: true,
+      end: false,
+    });
+    expect(shifted[0]).toMatchObject({ start: 2000, end: 2000 });
+  });
+});
+
+describe("find and replace", () => {
+  const events = [
+    createSubtitleItem({ id: "a", text: "Hello world", start: 0, end: 1000 }),
+    createSubtitleItem({
+      id: "b",
+      text: "hello again, HELLO",
+      start: 1000,
+      end: 2000,
+    }),
+    createSubtitleItem({ id: "c", text: "no match", start: 2000, end: 3000 }),
+  ];
+
+  it("counts matches ignoring case unless match case is on", () => {
+    expect(countMatches("hello again, HELLO", "hello", false)).toBe(2);
+    expect(countMatches("hello again, HELLO", "hello", true)).toBe(1);
+    expect(countMatches("a.b", ".", true)).toBe(1);
+  });
+
+  it("finds the next matching subtitle and wraps around", () => {
+    expect(findNextMatchId(events, "hello", false, null, "a")).toBe("b");
+    expect(findNextMatchId(events, "hello", false, null, "b")).toBe("a");
+    expect(
+      findNextMatchId(events, "hello", false, new Set(["c"]), "a"),
+    ).toBeNull();
+  });
+
+  it("replaces only within scope and reports the count", () => {
+    const result = replaceInSubtitles(
+      events,
+      "hello",
+      "Hi",
+      false,
+      new Set(["b"]),
+    );
+    expect(result.count).toBe(2);
+    expect(result.events[0]).toBe(events[0]);
+    expect(result.events[1].text).toBe("Hi again, Hi");
+  });
+
+  it("does not treat the replacement text as a pattern", () => {
+    const result = replaceInSubtitles(events, "world", "$&$1", true, null);
+    expect(result.events[0].text).toBe("Hello $&$1");
   });
 });

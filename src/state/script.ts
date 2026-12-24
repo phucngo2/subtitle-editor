@@ -69,6 +69,15 @@ export const importScriptAtom = atom(null, (get, set, script: AssScript) => {
   set(historyAtom, commit(get(historyAtom), script, null));
 });
 
+/** Starts a blank script. The style library is kept, and the change can be undone. */
+export const newScriptAtom = atom(null, (get, set) => {
+  const { styles } = get(historyAtom).present;
+  set(
+    historyAtom,
+    commit(get(historyAtom), { ...createEmptyScript(), styles }, null),
+  );
+});
+
 export const canUndoAtom = atom((get) => get(historyAtom).past.length > 0);
 export const canRedoAtom = atom((get) => get(historyAtom).future.length > 0);
 export const undoAtom = atom(null, (get, set) => {

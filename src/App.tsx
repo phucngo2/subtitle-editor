@@ -1,27 +1,34 @@
 import { Group, MantineProvider, Modal } from "@mantine/core";
-import { useAtomValue } from "jotai";
+import { Notifications } from "@mantine/notifications";
+import { useAtom, useAtomValue } from "jotai";
 import { useEffect, useState, type ReactNode } from "react";
 import { TopNav } from "./components/TopNav";
-import { NAV_ITEMS, type DialogId } from "./config/navigation";
+import { EDIT_ITEMS, NAV_ITEMS, type DialogId } from "./config/navigation";
 import { theme } from "./config/theme";
 import { useDraggableModal } from "./hooks/useDraggableModal";
 import { EditorScreen } from "./screens/EditorScreen";
-import { FileDialog } from "./dialogs/FileDialog";
+import { FindReplaceDialog } from "./dialogs/FindReplaceDialog";
+import { ShiftTimesDialog } from "./dialogs/ShiftTimesDialog";
 import { StylesDialog } from "./dialogs/StylesDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 import { isDirtyAtom } from "./state/script";
+import { dialogAtom } from "./state/ui";
 
 import "@mantine/core/styles.css";
+import "@mantine/notifications/styles.css";
 import "./App.css";
 
 const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
-  file: <FileDialog />,
   styles: <StylesDialog />,
   settings: <SettingsDialog />,
+  find: <FindReplaceDialog />,
+  shift: <ShiftTimesDialog />,
 };
 
+const ALL_ITEMS = [...NAV_ITEMS, ...EDIT_ITEMS];
+
 const App = () => {
-  const [dialog, setDialog] = useState<DialogId | null>(null);
+  const [dialog, setDialog] = useAtom(dialogAtom);
   // Keeps the last opened dialog rendered while the modal animates closed, so its content doesn't shrink or vanish.
   const [shownDialog, setShownDialog] = useState<DialogId | null>(null);
   if (dialog && dialog !== shownDialog) setShownDialog(dialog);
@@ -40,7 +47,7 @@ const App = () => {
   }, [isDirty]);
 
   const activeItem = shownDialog
-    ? NAV_ITEMS.find((item) => item.id === shownDialog)
+    ? ALL_ITEMS.find((item) => item.id === shownDialog)
     : undefined;
   const ActiveIcon = activeItem?.icon;
   const title = activeItem && ActiveIcon && (
@@ -53,7 +60,8 @@ const App = () => {
   return (
     <MantineProvider defaultColorScheme="auto" theme={theme}>
       <div className="app">
-        <TopNav onOpen={setDialog} />
+        <TopNav />
+        <Notifications position="bottom-right" />
         <main className="app-content">
           <EditorScreen />
         </main>

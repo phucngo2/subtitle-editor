@@ -1,15 +1,36 @@
-import { Button, Group, Text } from "@mantine/core";
-import { useAtomValue } from "jotai";
-import { APP_ICON, NAV_ITEMS, type DialogId } from "../config/navigation";
+import { Button, Group, Menu, Text } from "@mantine/core";
+import { useAtomValue, useSetAtom } from "jotai";
+import { Pencil } from "lucide-react";
+import { APP_ICON, EDIT_ITEMS, NAV_ITEMS } from "../config/navigation";
 import { isDirtyAtom } from "../state/script";
+import { FileMenu } from "./FileMenu";
+import { dialogAtom } from "../state/ui";
 
-type TopNavProps = {
-  onOpen: (dialog: DialogId) => void;
-};
-
-export const TopNav = ({ onOpen }: TopNavProps) => {
+export const TopNav = () => {
   const AppIcon = APP_ICON;
   const isDirty = useAtomValue(isDirtyAtom);
+  const setDialog = useSetAtom(dialogAtom);
+  const editMenu = (
+    <Menu trigger="click-hover" position="bottom" withinPortal>
+      <Menu.Target>
+        <Button variant="subtle" size="compact-md" aria-label="Edit">
+          <Pencil size={18} aria-hidden="true" />
+          <span className="top-nav-label">Edit</span>
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {EDIT_ITEMS.map(({ id, label, icon: Icon }) => (
+          <Menu.Item
+            key={id}
+            leftSection={<Icon size={16} aria-hidden="true" />}
+            onClick={() => setDialog(id)}
+          >
+            {label}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
+  );
   return (
     <header className="top-nav glass-bar">
       <Group
@@ -35,13 +56,15 @@ export const TopNav = ({ onOpen }: TopNavProps) => {
               Unsaved changes
             </Text>
           )}
+          <FileMenu />
+          {editMenu}
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
             <Button
               key={id}
               variant="subtle"
               size="compact-md"
               aria-label={label}
-              onClick={() => onOpen(id)}
+              onClick={() => setDialog(id)}
             >
               <Icon size={18} aria-hidden="true" />
               <span className="top-nav-label">{label}</span>

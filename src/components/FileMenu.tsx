@@ -1,0 +1,98 @@
+import { Button, FileButton, Menu } from "@mantine/core";
+import { useAtomValue, useSetAtom } from "jotai";
+import {
+  FileDown,
+  FilePlus,
+  FileUp,
+  Files,
+  FolderOpen,
+  Save,
+} from "lucide-react";
+import { useSaveDocument } from "../hooks/useSaveDocument";
+import { pendingMediaFileAtom } from "../state/media";
+import { importScriptAtom, isDirtyAtom, newScriptAtom } from "../state/script";
+import { parseAss } from "../utils/ass/ass";
+import { notify } from "../utils/notify";
+
+/** The File menu: New, Open media, Import .ass, Save As and Save. It reports through toasts. */
+export const FileMenu = () => {
+  const isDirty = useAtomValue(isDirtyAtom);
+  const setPendingMedia = useSetAtom(pendingMediaFileAtom);
+  const importScript = useSetAtom(importScriptAtom);
+  const newScript = useSetAtom(newScriptAtom);
+  const { save, saveAs, unlinkTarget } = useSaveDocument(notify);
+
+  // A new script has no file yet, so the next Save asks where to write it instead of overwriting the old file.
+  const handleNew = () => {
+    newScript();
+    unlinkTarget();
+  };
+
+  const handleImport = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const parsed = parseAss(await file.text());
+      importScript(parsed);
+      notify(`Imported ${file.name} (${parsed.events.length} subtitles)`);
+    } catch (error) {
+      notify(
+        `Import failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  };
+
+  return (
+    <Menu trigger="click-hover" position="bottom" withinPortal>
+      <Menu.Target>
+        <Button variant="subtle" size="compact-md" aria-label="File">
+          <Files size={18} aria-hidden="true" />
+          <span className="top-nav-label">File</span>
+        </Button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item
+          leftSection={<FilePlus size={16} aria-hidden="true" />}
+          onClick={handleNew}
+        >
+          New
+        </Menu.Item>
+        <FileButton
+          onChange={(file) => file && setPendingMedia(file)}
+          accept="video/*,audio/*"
+        >
+          {(props) => (
+            <Menu.Item
+              {...props}
+              leftSection={<FolderOpen size={16} aria-hidden="true" />}
+            >
+              Open media
+            </Menu.Item>
+          )}
+        </FileButton>
+        <FileButton onChange={handleImport} accept=".ass">
+          {(props) => (
+            <Menu.Item
+              {...props}
+              leftSection={<FileUp size={16} aria-hidden="true" />}
+            >
+              Import .ass
+            </Menu.Item>
+          )}
+        </FileButton>
+        <Menu.Item
+          leftSection={<FileDown size={16} aria-hidden="true" />}
+          onClick={() => void saveAs()}
+        >
+          Save As
+        </Menu.Item>
+        <Menu.Item
+          fw={isDirty ? 700 : undefined}
+          leftSection={<Save size={16} aria-hidden="true" />}
+          onClick={() => void save()}
+        >
+          Save
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+};

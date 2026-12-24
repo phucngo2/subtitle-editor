@@ -1,4 +1,5 @@
 import { Button, FileButton, Group, Stack, Text } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import {
   ClipboardPaste,
   Copy,
@@ -22,6 +23,7 @@ import { IconButton } from "../components/IconButton";
 import { NumberField } from "../components/NumberField";
 import { frameRateAtom } from "../state/frameRate";
 import { pendingMediaFileAtom } from "../state/media";
+import { dialogAtom, revealAtom, selectedIdsAtom } from "../state/ui";
 import {
   canRedoAtom,
   canUndoAtom,
@@ -33,6 +35,7 @@ import {
 import { createSubtitleItem } from "../utils/ass/ass";
 import type { SubtitleItem } from "../utils/ass/types";
 import { decodeWaveform } from "../utils/editor/media";
+import { notify } from "../utils/notify";
 import {
   duplicateShift,
   insertAfter,
@@ -79,13 +82,13 @@ export const EditorScreen = () => {
   const [frameRate, setFrameRate] = useAtom(frameRateAtom);
   const [mediaDurationMs, setMediaDurationMs] = useState(0);
   const [peaks, setPeaks] = useState<Float32Array | null>(null);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [reveal, setReveal] = useState<{ id: string } | null>(null);
+  const [selectedIds, setSelectedIds] = useAtom(selectedIdsAtom);
+  const [reveal, setReveal] = useAtom(revealAtom);
   const [pxPerSecond, setPxPerSecond] = useState(DEFAULT_PX_PER_SECOND);
   const [currentMs, setCurrentMs] = useState(0);
-  const [message, setMessage] = useState<string | null>(null);
+  const setDialog = useSetAtom(dialogAtom);
   const [pendingMedia, setPendingMedia] = useAtom(pendingMediaFileAtom);
-  const { save, saveAs } = useSaveDocument(setMessage);
+  const { save, saveAs } = useSaveDocument(notify);
   const mediaRef = useRef<HTMLVideoElement>(null);
   const loadId = useRef(0);
   const waveWrapRef = useRef<HTMLDivElement>(null);
@@ -136,17 +139,26 @@ export const EditorScreen = () => {
     setMediaDurationMs(0);
     setPeaks(null);
     setCurrentMs(0);
-    setMessage("Decoding waveform…");
+    notifications.show({
+      id: "waveform",
+      message: "Decoding waveform…",
+      loading: true,
+      autoClose: false,
+    });
     try {
       const decoded = await decodeWaveform(file);
       if (id !== loadId.current) return;
       setPeaks(decoded.peaks);
-      setMessage(null);
+      notifications.hide("waveform");
     } catch {
       if (id !== loadId.current) return;
-      setMessage(
-        "Waveform unavailable for this file. Playback and editing still work.",
-      );
+      notifications.update({
+        id: "waveform",
+        message:
+          "Waveform unavailable for this file. Playback and editing still work.",
+        loading: false,
+        autoClose: true,
+      });
     }
   };
 
@@ -270,10 +282,10 @@ export const EditorScreen = () => {
     if (items.length === 0) return false;
     try {
       await navigator.clipboard.writeText(subtitlesToClipboard(items, script));
-      setMessage(`Copied ${items.length} subtitle(s)`);
+      notify(`Copied ${items.length} subtitle(s)`);
       return true;
     } catch {
-      setMessage("Could not write to the clipboard.");
+      notify("Could not write to the clipboard.");
       return false;
     }
   };
@@ -287,12 +299,12 @@ export const EditorScreen = () => {
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      setMessage("Could not read the clipboard.");
+      notify("Could not read the clipboard.");
       return;
     }
     const parsed = subtitlesFromClipboard(text);
     if (parsed.events.length === 0) {
-      setMessage("Clipboard has no .ass subtitles.");
+      notify("Clipboard has no .ass subtitles.");
       return;
     }
     setScript((s) => ({
@@ -301,7 +313,7 @@ export const EditorScreen = () => {
       events: insertAfter(s.events, activeId, parsed.events),
     }));
     setSelectedIds(parsed.events.map((event) => event.id));
-    setMessage(`Pasted ${parsed.events.length} subtitle(s)`);
+    notify(`Pasted ${parsed.events.length} subtitle(s)`);
   };
 
   // Keyboard shortcuts follow Aegisub's defaults where this editor has the feature. They apply only when
@@ -330,9 +342,6 @@ export const EditorScreen = () => {
         ) {
           e.preventDefault();
           stepFrameBy(e.key === "ArrowRight" ? 1 : -1);
-        } else if (e.key === "Delete" || e.key === "Backspace") {
-          e.preventDefault();
-          deleteSelection();
         } else if (
           e.key === "Enter" &&
           !(e.target instanceof HTMLButtonElement)
@@ -355,10 +364,12 @@ export const EditorScreen = () => {
       else if (key === "v") void pasteFromClipboard();
       else if (key === "a") setSelectedIds(events.map((event) => event.id));
       else if (key === "d" && !e.shiftKey) duplicateSelection();
+      else if (key === "f") setDialog("find");
       else if (key === "p") togglePlayback();
       else if (key === "1" && activeItem) seek(activeItem.start);
       else if (key === "2" && activeItem) seek(activeItem.end);
-      else if (e.key === "Delete") deleteSelection();
+      // Cmd on macOS sends Backspace for the Delete key, so both keys are accepted with the modifier.
+      else if (e.key === "Delete" || e.key === "Backspace") deleteSelection();
       else return;
       e.preventDefault();
     };
@@ -449,7 +460,7 @@ export const EditorScreen = () => {
           onClick={() => void pasteFromClipboard()}
         />
         <IconButton
-          label="Delete"
+          label="Delete (Ctrl/Cmd + Delete)"
           icon={Trash2}
           color="red"
           disabled={selectedIds.length === 0}
@@ -459,12 +470,6 @@ export const EditorScreen = () => {
           {selectedIds.length} subtitle(s) selected.
         </Text>
       </Group>
-
-      {message && (
-        <Text size="sm" c="dimmed">
-          {message}
-        </Text>
-      )}
 
       <div className="editor-layout">
         <div className="editor-layout-video">
