@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import WaveSurfer from "wavesurfer.js";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
@@ -36,7 +42,12 @@ type WaveformProps = {
   onSeek: (ms: number) => void;
   onSelect: (id: string, additive: boolean) => void;
   /** `gestureKey` groups every move of one drag into a single undo step. */
-  onTimingChange: (id: string, start: number, end: number, gestureKey: string) => void;
+  onTimingChange: (
+    id: string,
+    start: number,
+    end: number,
+    gestureKey: string,
+  ) => void;
   onZoomBy: (factor: number) => void;
 };
 
@@ -73,8 +84,20 @@ export const Waveform = ({
   const gestureCount = useRef(0);
 
   // Keep the latest props in refs so window-level drag listeners never read stale values.
-  const latest = useRef({ pxPerSecond, durationMs, onSeek, onTimingChange, onZoomBy });
-  latest.current = { pxPerSecond, durationMs, onSeek, onTimingChange, onZoomBy };
+  const latest = useRef({
+    pxPerSecond,
+    durationMs,
+    onSeek,
+    onTimingChange,
+    onZoomBy,
+  });
+  latest.current = {
+    pxPerSecond,
+    durationMs,
+    onSeek,
+    onTimingChange,
+    onZoomBy,
+  };
 
   const trackWidth = msToPx(durationMs, pxPerSecond);
   const trackHeight = TRACK_HEIGHT;
@@ -157,7 +180,10 @@ export const Waveform = ({
    * Re-runs `apply` every frame while the pointer is held. Near either edge of the scroll
    * viewport it also scrolls, so the timeline keeps moving even when the pointer is still.
    */
-  const followPointer = (startClientX: number, apply: (clientX: number) => void) => {
+  const followPointer = (
+    startClientX: number,
+    apply: (clientX: number) => void,
+  ) => {
     let pointerX = startClientX;
     let frame = 0;
     let active = true;
@@ -168,7 +194,11 @@ export const Waveform = ({
         const rect = el.getBoundingClientRect();
         const speed = edgeScrollSpeed(pointerX, rect.left, rect.width);
         if (speed !== 0) {
-          el.scrollLeft = clampScrollLeft(el.scrollLeft + speed, el.scrollWidth, el.clientWidth);
+          el.scrollLeft = clampScrollLeft(
+            el.scrollLeft + speed,
+            el.scrollWidth,
+            el.clientWidth,
+          );
         }
       }
       apply(pointerX);
@@ -187,7 +217,11 @@ export const Waveform = ({
     };
   };
 
-  const beginDrag = (e: ReactPointerEvent, item: SubtitleItem, mode: DragMode) => {
+  const beginDrag = (
+    e: ReactPointerEvent,
+    item: SubtitleItem,
+    mode: DragMode,
+  ) => {
     e.stopPropagation();
     e.preventDefault();
     if (item.id !== draggableId) {
@@ -210,8 +244,13 @@ export const Waveform = ({
     const apply = (clientX: number) => {
       const state = drag.current;
       if (!state) return;
-      const { pxPerSecond: pps, durationMs: duration, onTimingChange: change } = latest.current;
-      const scrolled = (scrollRef.current?.scrollLeft ?? startScrollLeft) - startScrollLeft;
+      const {
+        pxPerSecond: pps,
+        durationMs: duration,
+        onTimingChange: change,
+      } = latest.current;
+      const scrolled =
+        (scrollRef.current?.scrollLeft ?? startScrollLeft) - startScrollLeft;
       const delta = pxToMs(clientX - state.startX + scrolled, pps);
       const next = applyDrag(state, state.mode, delta, duration);
       change(state.id, next.start, next.end, state.gestureKey);
@@ -236,7 +275,8 @@ export const Waveform = ({
     const to = scrollLeft + viewportWidth + BLOCK_OVERSCAN_PX;
     return events.filter((item) => {
       const left = msToPx(item.start, pxPerSecond);
-      const right = left + Math.max(6, msToPx(item.end - item.start, pxPerSecond));
+      const right =
+        left + Math.max(6, msToPx(item.end - item.start, pxPerSecond));
       return right >= from && left <= to;
     });
   }, [events, pxPerSecond, scrollLeft, viewportWidth]);
@@ -244,11 +284,25 @@ export const Waveform = ({
   /** Ruler ticks for the visible range only, so long media does not create thousands of labels. */
   const rulerTicks = useMemo(() => {
     const stepMs = rulerStepMs(pxPerSecond);
-    const fromMs = Math.max(0, pxToMs(scrollLeft - BLOCK_OVERSCAN_PX, pxPerSecond));
-    const toMs = Math.min(durationMs, pxToMs(scrollLeft + viewportWidth + BLOCK_OVERSCAN_PX, pxPerSecond));
+    const fromMs = Math.max(
+      0,
+      pxToMs(scrollLeft - BLOCK_OVERSCAN_PX, pxPerSecond),
+    );
+    const toMs = Math.min(
+      durationMs,
+      pxToMs(scrollLeft + viewportWidth + BLOCK_OVERSCAN_PX, pxPerSecond),
+    );
     const ticks: { ms: number; left: number; label: string }[] = [];
-    for (let ms = Math.floor(fromMs / stepMs) * stepMs; ms <= toMs; ms += stepMs) {
-      ticks.push({ ms, left: msToPx(ms, pxPerSecond), label: formatRulerLabel(ms, stepMs) });
+    for (
+      let ms = Math.floor(fromMs / stepMs) * stepMs;
+      ms <= toMs;
+      ms += stepMs
+    ) {
+      ticks.push({
+        ms,
+        left: msToPx(ms, pxPerSecond),
+        label: formatRulerLabel(ms, stepMs),
+      });
     }
     return ticks;
   }, [durationMs, pxPerSecond, scrollLeft, viewportWidth]);
@@ -258,9 +312,15 @@ export const Waveform = ({
     if (!track) return;
     e.preventDefault();
     const toMs = (clientX: number) =>
-      scrubTimeMs(clientX - track.getBoundingClientRect().left, latest.current.pxPerSecond, latest.current.durationMs);
+      scrubTimeMs(
+        clientX - track.getBoundingClientRect().left,
+        latest.current.pxPerSecond,
+        latest.current.durationMs,
+      );
     latest.current.onSeek(toMs(e.clientX));
-    const follower = followPointer(e.clientX, (clientX) => latest.current.onSeek(toMs(clientX)));
+    const follower = followPointer(e.clientX, (clientX) =>
+      latest.current.onSeek(toMs(clientX)),
+    );
     const onMove = (event: PointerEvent) => follower.move(event.clientX);
     const onUp = () => {
       follower.stop();
@@ -275,60 +335,97 @@ export const Waveform = ({
 
   return (
     <>
-    {!hasMedia && <div className="waveform-empty">Open media to see its waveform.</div>}
-    <div
-      ref={scrollRef}
-      className="waveform"
-      hidden={!hasMedia}
-      onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
-    >
+      {!hasMedia && (
+        <div className="waveform-empty">Open media to see its waveform.</div>
+      )}
       <div
-        ref={trackRef}
-        className="waveform-track"
-        style={{ width: trackWidth, height: trackHeight }}
-        onPointerDown={startScrub}
+        ref={scrollRef}
+        className="waveform"
+        hidden={!hasMedia}
+        onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
       >
         <div
-          ref={waveRef}
-          className="waveform-wave"
-          style={{ top: RULER_HEIGHT, width: trackWidth, height: WAVE_HEIGHT }}
-        />
-        <div className="waveform-center-line" aria-hidden="true" style={{ top: RULER_HEIGHT + WAVE_HEIGHT / 2 }} />
-        <div className="waveform-ruler" style={{ width: trackWidth, height: RULER_HEIGHT }}>
-          {rulerTicks.map((tick) => (
-            <span key={tick.ms} className="waveform-ruler-tick" style={{ left: tick.left }}>
-              {tick.label}
-            </span>
-          ))}
+          ref={trackRef}
+          className="waveform-track"
+          style={{ width: trackWidth, height: trackHeight }}
+          onPointerDown={startScrub}
+        >
+          <div
+            ref={waveRef}
+            className="waveform-wave"
+            style={{
+              top: RULER_HEIGHT,
+              width: trackWidth,
+              height: WAVE_HEIGHT,
+            }}
+          />
+          <div
+            className="waveform-center-line"
+            aria-hidden="true"
+            style={{ top: RULER_HEIGHT + WAVE_HEIGHT / 2 }}
+          />
+          <div
+            className="waveform-ruler"
+            style={{ width: trackWidth, height: RULER_HEIGHT }}
+          >
+            {rulerTicks.map((tick) => (
+              <span
+                key={tick.ms}
+                className="waveform-ruler-tick"
+                style={{ left: tick.left }}
+              >
+                {tick.label}
+              </span>
+            ))}
+          </div>
+          {visibleEvents.map((item) => {
+            const left = msToPx(item.start, pxPerSecond);
+            const width = Math.max(
+              6,
+              msToPx(item.end - item.start, pxPerSecond),
+            );
+            const selected = selectedIds.has(item.id);
+            const draggable = item.id === draggableId;
+            return (
+              <div
+                key={item.id}
+                className={`subtitle-block${selected ? " selected" : ""}`}
+                title={plainSubtitleText(item.text)}
+                style={{
+                  left,
+                  width,
+                  top:
+                    RULER_HEIGHT +
+                    (TRACK_HEIGHT - RULER_HEIGHT - BLOCK_HEIGHT) / 2,
+                  height: BLOCK_HEIGHT,
+                  zIndex: selected ? 2 : 1,
+                }}
+                onPointerDown={(e) => beginDrag(e, item, "move")}
+              >
+                {draggable && (
+                  <div
+                    className="subtitle-handle start"
+                    onPointerDown={(e) => beginDrag(e, item, "start")}
+                  />
+                )}
+                <span className="subtitle-block-label">
+                  {plainSubtitleText(item.text) || "\u00a0"}
+                </span>
+                {draggable && (
+                  <div
+                    className="subtitle-handle end"
+                    onPointerDown={(e) => beginDrag(e, item, "end")}
+                  />
+                )}
+              </div>
+            );
+          })}
+          <div
+            className="playhead"
+            style={{ left: msToPx(currentMs, pxPerSecond) }}
+          />
         </div>
-        {visibleEvents.map((item) => {
-          const left = msToPx(item.start, pxPerSecond);
-          const width = Math.max(6, msToPx(item.end - item.start, pxPerSecond));
-          const selected = selectedIds.has(item.id);
-          const draggable = item.id === draggableId;
-          return (
-            <div
-              key={item.id}
-              className={`subtitle-block${selected ? " selected" : ""}`}
-              title={plainSubtitleText(item.text)}
-              style={{
-                left,
-                width,
-                top: RULER_HEIGHT + (TRACK_HEIGHT - RULER_HEIGHT - BLOCK_HEIGHT) / 2,
-                height: BLOCK_HEIGHT,
-                zIndex: selected ? 2 : 1,
-              }}
-              onPointerDown={(e) => beginDrag(e, item, "move")}
-            >
-              {draggable && <div className="subtitle-handle start" onPointerDown={(e) => beginDrag(e, item, "start")} />}
-              <span className="subtitle-block-label">{plainSubtitleText(item.text) || "\u00a0"}</span>
-              {draggable && <div className="subtitle-handle end" onPointerDown={(e) => beginDrag(e, item, "end")} />}
-            </div>
-          );
-        })}
-        <div className="playhead" style={{ left: msToPx(currentMs, pxPerSecond) }} />
       </div>
-    </div>
     </>
   );
 };

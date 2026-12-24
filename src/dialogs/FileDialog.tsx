@@ -15,9 +15,15 @@ export const FileDialog = () => {
     <Stack gap="md" className="dialog-content">
       <Text c="dimmed">{script.events.length} subtitles loaded</Text>
       <Group gap="xs" wrap="wrap" aria-label="Media and subtitle files">
-        <FileButton onChange={(file) => file && setPendingMedia(file)} accept="video/*,audio/*">
+        <FileButton
+          onChange={(file) => file && setPendingMedia(file)}
+          accept="video/*,audio/*"
+        >
           {(props) => (
-            <Button {...props} leftSection={<FolderOpen size={16} aria-hidden="true" />}>
+            <Button
+              {...props}
+              leftSection={<FolderOpen size={16} aria-hidden="true" />}
+            >
               Open media
             </Button>
           )}

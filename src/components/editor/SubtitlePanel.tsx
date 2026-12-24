@@ -23,8 +23,20 @@ const toAssText = (text: string) => text.replace(/\r?\n/g, "\\N");
 const TIME_FIELD_WIDTH = 112;
 const STYLE_FIELD_WIDTH = 120;
 
-const TimeField = ({ label, ms, min, max, disabled, onCommit }: {
-  label: string; ms: number; min?: number; max?: number; disabled: boolean; onCommit: (ms: number) => void;
+const TimeField = ({
+  label,
+  ms,
+  min,
+  max,
+  disabled,
+  onCommit,
+}: {
+  label: string;
+  ms: number;
+  min?: number;
+  max?: number;
+  disabled: boolean;
+  onCommit: (ms: number) => void;
 }) => {
   const formatted = formatAssTime(ms);
   const [draft, setDraft] = useState(formatted);
@@ -69,7 +81,14 @@ const TimeField = ({ label, ms, min, max, disabled, onCommit }: {
   );
 };
 
-export const SubtitlePanel = ({ item, styleNames, selectedCount, selectedStyle, onStyleChange, onChange }: SubtitlePanelProps) => {
+export const SubtitlePanel = ({
+  item,
+  styleNames,
+  selectedCount,
+  selectedStyle,
+  onStyleChange,
+  onChange,
+}: SubtitlePanelProps) => {
   const textRef = useRef<HTMLTextAreaElement>(null);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
   const sessionRef = useRef(0);
@@ -85,7 +104,13 @@ export const SubtitlePanel = ({ item, styleNames, selectedCount, selectedStyle, 
     if (!el || !item) return;
     sessionRef.current += 1;
     const display = toDisplayText(item.text);
-    const wrapped = wrapSelection(display, el.selectionStart, el.selectionEnd, open, close);
+    const wrapped = wrapSelection(
+      display,
+      el.selectionStart,
+      el.selectionEnd,
+      open,
+      close,
+    );
     changeText(wrapped.text);
     // Restore the selection after React re-renders the textarea.
     requestAnimationFrame(() => {
@@ -97,19 +122,39 @@ export const SubtitlePanel = ({ item, styleNames, selectedCount, selectedStyle, 
   return (
     <Stack className="subtitle-panel" gap="sm">
       <Text size="xs" c="dimmed">
-        {selectedCount} subtitle(s) selected. Style applies to all; text and timing edit the active subtitle only.
+        {selectedCount} subtitle(s) selected. Style applies to all; text and
+        timing edit the active subtitle only.
       </Text>
       <Group align="flex-end" gap="md" wrap="wrap">
-        <Group className="subtitle-fields" align="flex-start" gap="xs" wrap="nowrap">
-          <TimeField label="Start" ms={item?.start ?? 0} max={item?.end} disabled={!item} onCommit={(start) => onChange({ start })} />
-          <TimeField label="End" ms={item?.end ?? 0} min={item?.start} disabled={!item} onCommit={(end) => onChange({ end })} />
+        <Group
+          className="subtitle-fields"
+          align="flex-start"
+          gap="xs"
+          wrap="nowrap"
+        >
+          <TimeField
+            label="Start"
+            ms={item?.start ?? 0}
+            max={item?.end}
+            disabled={!item}
+            onCommit={(start) => onChange({ start })}
+          />
+          <TimeField
+            label="End"
+            ms={item?.end ?? 0}
+            min={item?.start}
+            disabled={!item}
+            onCommit={(end) => onChange({ end })}
+          />
           <TextInput
             label="Duration"
             size="xs"
             w={TIME_FIELD_WIDTH}
             disabled={!item}
             readOnly
-            value={formatAssTime(Math.max(0, (item?.end ?? 0) - (item?.start ?? 0)))}
+            value={formatAssTime(
+              Math.max(0, (item?.end ?? 0) - (item?.start ?? 0)),
+            )}
           />
           <Select
             label="Style"
@@ -120,14 +165,36 @@ export const SubtitlePanel = ({ item, styleNames, selectedCount, selectedStyle, 
             value={selectedStyle}
             placeholder="Mixed styles"
             allowDeselect={false}
-            onChange={(style) => { if (style) onStyleChange(style); }}
+            onChange={(style) => {
+              if (style) onStyleChange(style);
+            }}
           />
         </Group>
         <Group gap="xs" wrap="nowrap">
-          <IconButton label="Bold" icon={Bold} disabled={!item} onClick={() => applyWrap("{\\b1}", "{\\b0}")} />
-          <IconButton label="Italic" icon={Italic} disabled={!item} onClick={() => applyWrap("{\\i1}", "{\\i0}")} />
-          <IconButton label="Underline" icon={Underline} disabled={!item} onClick={() => applyWrap("{\\u1}", "{\\u0}")} />
-          <IconButton label="Strikethrough" icon={Strikethrough} disabled={!item} onClick={() => applyWrap("{\\s1}", "{\\s0}")} />
+          <IconButton
+            label="Bold"
+            icon={Bold}
+            disabled={!item}
+            onClick={() => applyWrap("{\\b1}", "{\\b0}")}
+          />
+          <IconButton
+            label="Italic"
+            icon={Italic}
+            disabled={!item}
+            onClick={() => applyWrap("{\\i1}", "{\\i0}")}
+          />
+          <IconButton
+            label="Underline"
+            icon={Underline}
+            disabled={!item}
+            onClick={() => applyWrap("{\\u1}", "{\\u0}")}
+          />
+          <IconButton
+            label="Strikethrough"
+            icon={Strikethrough}
+            disabled={!item}
+            onClick={() => applyWrap("{\\s1}", "{\\s0}")}
+          />
         </Group>
       </Group>
       <Textarea

@@ -52,7 +52,12 @@ describe("parseAss", () => {
 
     const script = parseAss(content);
 
-    expect(script.styleFormat).toEqual(["Name", "Fontname", "Fontsize", "Outline"]);
+    expect(script.styleFormat).toEqual([
+      "Name",
+      "Fontname",
+      "Fontsize",
+      "Outline",
+    ]);
     expect(script.styles[0]).toEqual({
       Name: "Main",
       Fontname: "Noto Sans",
@@ -105,6 +110,8 @@ describe("parseAss", () => {
       },
     ];
 
-    expect(serializeAss(script)).toContain("Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,first\\Nsecond");
+    expect(serializeAss(script)).toContain(
+      "Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,first\\Nsecond",
+    );
   });
 });

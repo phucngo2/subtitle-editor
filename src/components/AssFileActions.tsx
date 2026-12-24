@@ -20,21 +20,38 @@ export const AssFileActions = ({ onStatus }: AssFileActionsProps) => {
       importScript(parsed);
       onStatus(`Imported ${file.name} (${parsed.events.length} subtitles)`);
     } catch (error) {
-      onStatus(`Import failed: ${error instanceof Error ? error.message : String(error)}`);
+      onStatus(
+        `Import failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   };
   return (
     <>
       <FileButton onChange={handleImport} accept=".ass">
-        {(props) => <Button {...props} variant="default" leftSection={<FileUp size={16} aria-hidden="true" />}>Import .ass</Button>}
+        {(props) => (
+          <Button
+            {...props}
+            variant="default"
+            leftSection={<FileUp size={16} aria-hidden="true" />}
+          >
+            Import .ass
+          </Button>
+        )}
       </FileButton>
-      <Button variant="default" leftSection={<FileDown size={16} aria-hidden="true" />} onClick={() => void saveAs()}>
+      <Button
+        variant="default"
+        leftSection={<FileDown size={16} aria-hidden="true" />}
+        onClick={() => void saveAs()}
+      >
         Save As
       </Button>
-      <Button variant={isDirty ? "filled" : "default"} leftSection={<Save size={16} aria-hidden="true" />} onClick={() => void save()}>
+      <Button
+        variant={isDirty ? "filled" : "default"}
+        leftSection={<Save size={16} aria-hidden="true" />}
+        onClick={() => void save()}
+      >
         Save
       </Button>
     </>
   );
 };
-

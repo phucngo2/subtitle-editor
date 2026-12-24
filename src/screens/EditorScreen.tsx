@@ -1,5 +1,16 @@
 import { Button, FileButton, Group, Stack, Text } from "@mantine/core";
-import { ClipboardPaste, Copy, FolderOpen, Plus, Redo2, Scissors, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  ClipboardPaste,
+  Copy,
+  FolderOpen,
+  Plus,
+  Redo2,
+  Scissors,
+  Trash2,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SubtitleList } from "../components/editor/SubtitleList";
@@ -11,7 +22,14 @@ import { IconButton } from "../components/IconButton";
 import { NumberField } from "../components/NumberField";
 import { frameRateAtom } from "../state/frameRate";
 import { pendingMediaFileAtom } from "../state/media";
-import { canRedoAtom, canUndoAtom, editScriptAtom, redoAtom, scriptAtom, undoAtom } from "../state/script";
+import {
+  canRedoAtom,
+  canUndoAtom,
+  editScriptAtom,
+  redoAtom,
+  scriptAtom,
+  undoAtom,
+} from "../state/script";
 import { createSubtitleItem } from "../utils/ass/ass";
 import type { SubtitleItem } from "../utils/ass/types";
 import { decodeWaveform } from "../utils/editor/media";
@@ -27,7 +45,12 @@ import {
   subtitlesToClipboard,
   updateEvent,
 } from "../utils/editor/subtitles";
-import { clampZoom, DEFAULT_PX_PER_SECOND, fitZoom, stepFrame } from "../utils/editor/timeline";
+import {
+  clampZoom,
+  DEFAULT_PX_PER_SECOND,
+  fitZoom,
+  stepFrame,
+} from "../utils/editor/timeline";
 
 /** Timeline length when no media is loaded. */
 const DEFAULT_TIMELINE_MS = 60_000;
@@ -38,7 +61,10 @@ const isEditableTarget = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) return false;
   // Dialogs own their keyboard shortcuts, so editor shortcuts stay off while one is focused.
   if (target.closest('[role="dialog"]')) return true;
-  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+  return (
+    target.isContentEditable ||
+    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)
+  );
 };
 
 export const EditorScreen = () => {
@@ -67,11 +93,19 @@ export const EditorScreen = () => {
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const activeId = selectedIds[selectedIds.length - 1] ?? null;
   const activeItem = events.find((event) => event.id === activeId) ?? null;
-  const selectedStyles = new Set(events.filter((event) => selectedSet.has(event.id)).map((event) => event.style));
-  const selectedStyle = selectedStyles.size === 1 ? activeItem?.style ?? null : null;
+  const selectedStyles = new Set(
+    events
+      .filter((event) => selectedSet.has(event.id))
+      .map((event) => event.style),
+  );
+  const selectedStyle =
+    selectedStyles.size === 1 ? (activeItem?.style ?? null) : null;
 
   const lastEnd = events.reduce((max, event) => Math.max(max, event.end), 0);
-  const baseDuration = mediaUrl && mediaDurationMs > 0 ? mediaDurationMs : Math.max(DEFAULT_TIMELINE_MS, lastEnd + 10_000);
+  const baseDuration =
+    mediaUrl && mediaDurationMs > 0
+      ? mediaDurationMs
+      : Math.max(DEFAULT_TIMELINE_MS, lastEnd + 10_000);
   const timelineMs = Math.max(baseDuration, lastEnd);
 
   // The zoom floor is the width that fits the whole timeline, so zooming out never shows empty space.
@@ -108,7 +142,9 @@ export const EditorScreen = () => {
       setMessage(null);
     } catch {
       if (id !== loadId.current) return;
-      setMessage("Waveform unavailable for this file. Playback and editing still work.");
+      setMessage(
+        "Waveform unavailable for this file. Playback and editing still work.",
+      );
     }
   };
 
@@ -136,13 +172,21 @@ export const EditorScreen = () => {
 
   // Stable identity lets the virtualized list skip re-rendering rows when unrelated state changes.
   const moveSubtitle = useCallback(
-    (from: number, to: number) => setScript((s) => ({ ...s, events: moveItem(s.events, from, to) })),
+    (from: number, to: number) =>
+      setScript((s) => ({ ...s, events: moveItem(s.events, from, to) })),
     [setScript],
   );
 
   /** `coalesceKey` merges consecutive edits (one drag, one typing session) into a single undo step. */
-  const patchSubtitle = (id: string, patch: Partial<SubtitleItem>, coalesceKey: string | null = null) => {
-    editScript((s) => ({ ...s, events: updateEvent(s.events, id, patch) }), coalesceKey);
+  const patchSubtitle = (
+    id: string,
+    patch: Partial<SubtitleItem>,
+    coalesceKey: string | null = null,
+  ) => {
+    editScript(
+      (s) => ({ ...s, events: updateEvent(s.events, id, patch) }),
+      coalesceKey,
+    );
   };
 
   const zoomBy = (factor: number) => {
@@ -153,7 +197,10 @@ export const EditorScreen = () => {
   const stepSelection = (step: number) => {
     if (events.length === 0) return;
     const index = events.findIndex((event) => event.id === activeId);
-    const next = Math.min(events.length - 1, Math.max(0, index === -1 ? 0 : index + step));
+    const next = Math.min(
+      events.length - 1,
+      Math.max(0, index === -1 ? 0 : index + step),
+    );
     setSelectedIds([events[next].id]);
     setReveal({ id: events[next].id });
   };
@@ -187,15 +234,26 @@ export const EditorScreen = () => {
       end: Math.round(currentMs) + NEW_SUBTITLE_MS,
       style: script.styles[0]?.Name ?? "Default",
     });
-    setScript((s) => ({ ...s, events: insertAfter(s.events, activeId, [item]) }));
+    setScript((s) => ({
+      ...s,
+      events: insertAfter(s.events, activeId, [item]),
+    }));
     setSelectedIds([item.id]);
   };
 
   const insertFollowingSubtitle = () => {
     if (activeId === null) return;
-    const item = createFollowingSubtitle(events, activeId, script.styles[0]?.Name ?? "Default", FOLLOWING_SUBTITLE_MS);
+    const item = createFollowingSubtitle(
+      events,
+      activeId,
+      script.styles[0]?.Name ?? "Default",
+      FOLLOWING_SUBTITLE_MS,
+    );
     if (!item) return;
-    setScript((s) => ({ ...s, events: insertAfter(s.events, activeId, [item]) }));
+    setScript((s) => ({
+      ...s,
+      events: insertAfter(s.events, activeId, [item]),
+    }));
     setSelectedIds([item.id]);
   };
 
@@ -263,13 +321,20 @@ export const EditorScreen = () => {
         if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
           e.preventDefault();
           stepSelection(e.key === "ArrowUp" ? -1 : 1);
-        } else if (!e.altKey && !e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        } else if (
+          !e.altKey &&
+          !e.shiftKey &&
+          (e.key === "ArrowLeft" || e.key === "ArrowRight")
+        ) {
           e.preventDefault();
           stepFrameBy(e.key === "ArrowRight" ? 1 : -1);
         } else if (e.key === "Delete" || e.key === "Backspace") {
           e.preventDefault();
           deleteSelection();
-        } else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
+        } else if (
+          e.key === "Enter" &&
+          !(e.target instanceof HTMLButtonElement)
+        ) {
           e.preventDefault();
           insertFollowingSubtitle();
         }
@@ -277,7 +342,8 @@ export const EditorScreen = () => {
       }
 
       // Keypad keys are matched by physical code so Ctrl+Numpad works regardless of NumLock.
-      if (e.code === "Numpad8" || e.code === "Numpad2") stepSelection(e.code === "Numpad8" ? -1 : 1);
+      if (e.code === "Numpad8" || e.code === "Numpad2")
+        stepSelection(e.code === "Numpad8" ? -1 : 1);
       else if (e.code === "NumpadAdd") zoomBy(1.25);
       else if (e.code === "NumpadSubtract") zoomBy(1 / 1.25);
       else if (key === "z" && !e.shiftKey) undo();
@@ -307,19 +373,42 @@ export const EditorScreen = () => {
 
   return (
     <Stack className="screen editor-screen" px="md" py="lg" gap="md">
-
       <Group gap="xs" wrap="wrap" role="group" aria-label="Editor controls">
-        <FileButton onChange={(file) => void handleMediaChange(file)} accept="video/*,audio/*">
+        <FileButton
+          onChange={(file) => void handleMediaChange(file)}
+          accept="video/*,audio/*"
+        >
           {(props) => (
-            <Button {...props} leftSection={<FolderOpen size={16} aria-hidden="true" />}>
+            <Button
+              {...props}
+              leftSection={<FolderOpen size={16} aria-hidden="true" />}
+            >
               Open media
             </Button>
           )}
         </FileButton>
-        <IconButton label="Undo" icon={Undo2} disabled={!canUndo} onClick={() => undo()} />
-        <IconButton label="Redo" icon={Redo2} disabled={!canRedo} onClick={() => redo()} />
-        <IconButton label="Zoom out" icon={ZoomOut} onClick={() => zoomBy(1 / 1.25)} />
-        <IconButton label="Zoom in" icon={ZoomIn} onClick={() => zoomBy(1.25)} />
+        <IconButton
+          label="Undo"
+          icon={Undo2}
+          disabled={!canUndo}
+          onClick={() => undo()}
+        />
+        <IconButton
+          label="Redo"
+          icon={Redo2}
+          disabled={!canRedo}
+          onClick={() => redo()}
+        />
+        <IconButton
+          label="Zoom out"
+          icon={ZoomOut}
+          onClick={() => zoomBy(1 / 1.25)}
+        />
+        <IconButton
+          label="Zoom in"
+          icon={ZoomIn}
+          onClick={() => zoomBy(1.25)}
+        />
         <NumberField
           size="xs"
           w={130}
@@ -334,14 +423,43 @@ export const EditorScreen = () => {
             if (typeof value === "number" && value > 0) setFrameRate(value);
           }}
         />
-        <IconButton label="Add subtitle" icon={Plus} variant="filled" onClick={addSubtitle} />
-        <IconButton label="Copy" icon={Copy} disabled={selectedIds.length === 0} onClick={() => void copySelection()} />
-        <IconButton label="Cut" icon={Scissors} disabled={selectedIds.length === 0} onClick={() => void cutSelection()} />
-        <IconButton label="Paste" icon={ClipboardPaste} onClick={() => void pasteFromClipboard()} />
-        <IconButton label="Delete" icon={Trash2} color="red" disabled={selectedIds.length === 0} onClick={deleteSelection} />
+        <IconButton
+          label="Add subtitle"
+          icon={Plus}
+          variant="filled"
+          onClick={addSubtitle}
+        />
+        <IconButton
+          label="Copy"
+          icon={Copy}
+          disabled={selectedIds.length === 0}
+          onClick={() => void copySelection()}
+        />
+        <IconButton
+          label="Cut"
+          icon={Scissors}
+          disabled={selectedIds.length === 0}
+          onClick={() => void cutSelection()}
+        />
+        <IconButton
+          label="Paste"
+          icon={ClipboardPaste}
+          onClick={() => void pasteFromClipboard()}
+        />
+        <IconButton
+          label="Delete"
+          icon={Trash2}
+          color="red"
+          disabled={selectedIds.length === 0}
+          onClick={deleteSelection}
+        />
       </Group>
 
-      {message && <Text size="sm" c="dimmed">{message}</Text>}
+      {message && (
+        <Text size="sm" c="dimmed">
+          {message}
+        </Text>
+      )}
 
       <div className="editor-layout">
         <div className="editor-layout-video">
@@ -354,14 +472,26 @@ export const EditorScreen = () => {
               playsInline
               onLoadedMetadata={(e) => {
                 const seconds = e.currentTarget.duration;
-                if (Number.isFinite(seconds)) setMediaDurationMs(seconds * 1000);
+                if (Number.isFinite(seconds))
+                  setMediaDurationMs(seconds * 1000);
               }}
-              onTimeUpdate={(e) => setCurrentMs(e.currentTarget.currentTime * 1000)}
+              onTimeUpdate={(e) =>
+                setCurrentMs(e.currentTarget.currentTime * 1000)
+              }
             />
           ) : (
-            <div className="editor-media-placeholder">Open a video or audio file to preview it here.</div>
+            <div className="editor-media-placeholder">
+              Open a video or audio file to preview it here.
+            </div>
           )}
-          {mediaUrl && <SubtitlePreview videoRef={mediaRef} source={mediaUrl} script={script} currentMs={currentMs} />}
+          {mediaUrl && (
+            <SubtitlePreview
+              videoRef={mediaRef}
+              source={mediaUrl}
+              script={script}
+              currentMs={currentMs}
+            />
+          )}
         </div>
 
         <div className="editor-layout-wave" ref={waveWrapRef}>
@@ -376,7 +506,9 @@ export const EditorScreen = () => {
             currentMs={currentMs}
             onSeek={seek}
             onSelect={selectSubtitle}
-            onTimingChange={(id, start, end, gestureKey) => patchSubtitle(id, { start, end }, gestureKey)}
+            onTimingChange={(id, start, end, gestureKey) =>
+              patchSubtitle(id, { start, end }, gestureKey)
+            }
             onZoomBy={zoomBy}
           />
         </div>
@@ -387,10 +519,15 @@ export const EditorScreen = () => {
             styleNames={script.styles.map((style) => style.Name)}
             selectedCount={selectedIds.length}
             selectedStyle={selectedStyle}
-            onStyleChange={(style) => setScript((s) => ({
-              ...s, events: setSubtitleStyle(s.events, selectedSet, style),
-            }))}
-            onChange={(patch, coalesceKey) => activeId && patchSubtitle(activeId, patch, coalesceKey ?? null)}
+            onStyleChange={(style) =>
+              setScript((s) => ({
+                ...s,
+                events: setSubtitleStyle(s.events, selectedSet, style),
+              }))
+            }
+            onChange={(patch, coalesceKey) =>
+              activeId && patchSubtitle(activeId, patch, coalesceKey ?? null)
+            }
           />
         </div>
 

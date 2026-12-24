@@ -2,7 +2,9 @@
  * The `.ass` file that Save writes to. Browsers store a file handle, and Tauri stores a path.
  * Both survive a reload because they are kept in IndexedDB.
  */
-export type AssFileTarget = { kind: "handle"; handle: FileSystemFileHandle } | { kind: "path"; path: string };
+export type AssFileTarget =
+  | { kind: "handle"; handle: FileSystemFileHandle }
+  | { kind: "path"; path: string };
 
 const DB_NAME = "subtitle-editor";
 const STORE_NAME = "files";
@@ -11,12 +13,16 @@ const TARGET_KEY = "assFile";
 const openDatabase = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
+    request.onupgradeneeded = () =>
+      request.result.createObjectStore(STORE_NAME);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 
-const runRequest = async <T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>) => {
+const runRequest = async <T>(
+  mode: IDBTransactionMode,
+  operation: (store: IDBObjectStore) => IDBRequest<T>,
+) => {
   const db = await openDatabase();
   return new Promise<T>((resolve, reject) => {
     const transaction = db.transaction(STORE_NAME, mode);
@@ -39,7 +45,11 @@ const runRequest = async <T>(mode: IDBTransactionMode, operation: (store: IDBObj
 /** Returns the stored target, or null when none is stored or IndexedDB is unavailable. */
 export const loadFileTarget = async (): Promise<AssFileTarget | null> => {
   try {
-    return (await runRequest<AssFileTarget | undefined>("readonly", (store) => store.get(TARGET_KEY))) ?? null;
+    return (
+      (await runRequest<AssFileTarget | undefined>("readonly", (store) =>
+        store.get(TARGET_KEY),
+      )) ?? null
+    );
   } catch {
     return null;
   }

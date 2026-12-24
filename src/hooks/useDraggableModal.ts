@@ -9,7 +9,11 @@ const CONTROL_SELECTOR = "button";
 export const useDraggableModal = (opened: boolean) => {
   const [offset, setOffset] = useState<Offset>(ORIGIN);
   const [wasOpened, setWasOpened] = useState(opened);
-  const drag = useRef<{ pointerX: number; pointerY: number; origin: Offset } | null>(null);
+  const drag = useRef<{
+    pointerX: number;
+    pointerY: number;
+    origin: Offset;
+  } | null>(null);
 
   if (opened !== wasOpened) {
     setWasOpened(opened);
@@ -19,7 +23,11 @@ export const useDraggableModal = (opened: boolean) => {
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     // Let the close button and other header controls keep their own clicks.
     if ((event.target as HTMLElement).closest(CONTROL_SELECTOR)) return;
-    drag.current = { pointerX: event.clientX, pointerY: event.clientY, origin: offset };
+    drag.current = {
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      origin: offset,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
@@ -44,7 +52,11 @@ export const useDraggableModal = (opened: boolean) => {
       onPointerMove,
       onPointerUp: endDrag,
       onPointerCancel: endDrag,
-      style: { cursor: "grab", touchAction: "none", userSelect: "none" as const },
+      style: {
+        cursor: "grab",
+        touchAction: "none",
+        userSelect: "none" as const,
+      },
     },
   };
 };

@@ -5,7 +5,13 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { assFileAtom } from "../state/assFile";
 import { saveProjectAtom, scriptAtom } from "../state/script";
 import { serializeAss } from "../utils/ass/ass";
-import { type AssFileTarget, clearFileTarget, loadFileTarget, storeFileTarget, targetName } from "../utils/ass/fileTargetStorage";
+import {
+  type AssFileTarget,
+  clearFileTarget,
+  loadFileTarget,
+  storeFileTarget,
+  targetName,
+} from "../utils/ass/fileTargetStorage";
 
 /** The File System Access save picker. Browsers without it, such as Firefox, fall back to a download. */
 type SaveFilePicker = (options: {
@@ -15,19 +21,29 @@ type SaveFilePicker = (options: {
 
 /** Browsers can revoke or re-prompt write permission on a stored handle. These methods are missing from the TypeScript DOM types. */
 type PermissionedHandle = FileSystemFileHandle & {
-  queryPermission?: (descriptor: { mode: "readwrite" }) => Promise<PermissionState>;
-  requestPermission?: (descriptor: { mode: "readwrite" }) => Promise<PermissionState>;
+  queryPermission?: (descriptor: {
+    mode: "readwrite";
+  }) => Promise<PermissionState>;
+  requestPermission?: (descriptor: {
+    mode: "readwrite";
+  }) => Promise<PermissionState>;
 };
 
-const ASS_FILE_TYPES = [{ description: "ASS subtitles", accept: { "text/x-ass": [".ass"] } }];
+const ASS_FILE_TYPES = [
+  { description: "ASS subtitles", accept: { "text/x-ass": [".ass"] } },
+];
 
 const ASS_FILTERS = [{ name: "ASS subtitles", extensions: ["ass"] }];
 
-const isAbortError = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
+const isAbortError = (error: unknown) =>
+  error instanceof DOMException && error.name === "AbortError";
 
-const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
 
-const pickerOf = () => (window as Window & { showSaveFilePicker?: SaveFilePicker }).showSaveFilePicker;
+const pickerOf = () =>
+  (window as Window & { showSaveFilePicker?: SaveFilePicker })
+    .showSaveFilePicker;
 
 /** Tauri always has a native save dialog, including on Android and iOS. */
 const canPick = () => isTauri() || pickerOf() !== undefined;
@@ -35,12 +51,18 @@ const canPick = () => isTauri() || pickerOf() !== undefined;
 /** Opens the platform's save dialog. Returns null when the user cancels. */
 const pickTarget = async (): Promise<AssFileTarget | null> => {
   if (isTauri()) {
-    const path = await save({ defaultPath: "subtitles.ass", filters: ASS_FILTERS });
+    const path = await save({
+      defaultPath: "subtitles.ass",
+      filters: ASS_FILTERS,
+    });
     return path ? { kind: "path", path } : null;
   }
   const pickSaveFile = pickerOf();
   if (!pickSaveFile) return null;
-  const handle = await pickSaveFile({ suggestedName: "subtitles.ass", types: ASS_FILE_TYPES });
+  const handle = await pickSaveFile({
+    suggestedName: "subtitles.ass",
+    types: ASS_FILE_TYPES,
+  });
   return { kind: "handle", handle };
 };
 
@@ -59,8 +81,11 @@ const hasWritePermission = async (target: AssFileTarget) => {
   if (target.kind === "path") return true;
   const handle = target.handle as PermissionedHandle;
   if (!handle.queryPermission) return true;
-  if ((await handle.queryPermission({ mode: "readwrite" })) === "granted") return true;
-  return (await handle.requestPermission?.({ mode: "readwrite" })) === "granted";
+  if ((await handle.queryPermission({ mode: "readwrite" })) === "granted")
+    return true;
+  return (
+    (await handle.requestPermission?.({ mode: "readwrite" })) === "granted"
+  );
 };
 
 const downloadFile = (content: string) => {
@@ -83,7 +108,11 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
   const [fileTarget, setFileTarget] = useAtom(assFileAtom);
 
   const report = (message: string) => {
-    onStatus(saveProjectState() ? message : "The file was saved, but the project could not be stored in browser storage");
+    onStatus(
+      saveProjectState()
+        ? message
+        : "The file was saved, but the project could not be stored in browser storage",
+    );
   };
 
   const linkTarget = (target: AssFileTarget) => {
@@ -120,7 +149,11 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
     if (!target) {
       // With no linked file, Save asks where to save, or stores only the project where no picker is available.
       if (canPick()) return saveAs();
-      onStatus(saveProjectState() ? "Project saved. Use Save As to download .ass" : "Save failed: browser storage is full or unavailable");
+      onStatus(
+        saveProjectState()
+          ? "Project saved. Use Save As to download .ass"
+          : "Save failed: browser storage is full or unavailable",
+      );
       return;
     }
     if (!fileTarget) setFileTarget(target);

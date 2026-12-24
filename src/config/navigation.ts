@@ -1,4 +1,10 @@
-import { Captions, Files, Palette, Settings, type LucideIcon } from "lucide-react";
+import {
+  Captions,
+  Files,
+  Palette,
+  Settings,
+  type LucideIcon,
+} from "lucide-react";
 
 export type DialogId = "file" | "styles" | "settings";
 

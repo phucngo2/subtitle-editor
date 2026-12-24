@@ -1,4 +1,9 @@
-import { SegmentedControl, Stack, Text, useMantineColorScheme } from "@mantine/core";
+import {
+  SegmentedControl,
+  Stack,
+  Text,
+  useMantineColorScheme,
+} from "@mantine/core";
 
 type ColorSchemeOption = "light" | "dark" | "auto";
 

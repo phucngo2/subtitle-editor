@@ -12,14 +12,21 @@ const clamp = (value: number, min: number, max: number): number => {
   return Math.min(max, Math.max(min, value));
 };
 
-export const clampZoom = (pxPerSecond: number, minPxPerSecond = MIN_PX_PER_SECOND): number => {
+export const clampZoom = (
+  pxPerSecond: number,
+  minPxPerSecond = MIN_PX_PER_SECOND,
+): number => {
   return clamp(pxPerSecond, minPxPerSecond, MAX_PX_PER_SECOND);
 };
 
 /** The zoom at which the whole timeline just fits the viewport. Zooming out further would show empty space. */
 export const fitZoom = (viewportPx: number, durationMs: number): number => {
   if (viewportPx <= 0 || durationMs <= 0) return MIN_PX_PER_SECOND;
-  return clamp(viewportPx / (durationMs / 1000), MIN_PX_PER_SECOND, MAX_PX_PER_SECOND);
+  return clamp(
+    viewportPx / (durationMs / 1000),
+    MIN_PX_PER_SECOND,
+    MAX_PX_PER_SECOND,
+  );
 };
 
 export const msToPx = (ms: number, pxPerSecond: number): number => {
@@ -33,23 +40,32 @@ export const pxToMs = (px: number, pxPerSecond: number): number => {
 const FRAME_EPSILON = 1e-6;
 
 /** Returns the time of the next or previous frame boundary from `ms`, never before 0. */
-export const stepFrame = (ms: number, fps: number, direction: 1 | -1): number => {
+export const stepFrame = (
+  ms: number,
+  fps: number,
+  direction: 1 | -1,
+): number => {
   const position = (ms * fps) / 1000;
-  const frame = direction > 0
-    ? Math.floor(position + FRAME_EPSILON) + 1
-    : Math.ceil(position - FRAME_EPSILON) - 1;
+  const frame =
+    direction > 0
+      ? Math.floor(position + FRAME_EPSILON) + 1
+      : Math.ceil(position - FRAME_EPSILON) - 1;
   return Math.max(0, Math.round((frame * 1000) / fps));
 };
 
 const RULER_STEPS_MS = [
-  100, 200, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 300000, 600000, 1800000, 3600000,
+  100, 200, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 300000,
+  600000, 1800000, 3600000,
 ];
 const MIN_RULER_LABEL_PX = 80;
 
 /** Smallest "nice" tick interval whose labels keep at least `MIN_RULER_LABEL_PX` between them. */
 export const rulerStepMs = (pxPerSecond: number): number => {
-  return RULER_STEPS_MS.find((step) => (step / 1000) * pxPerSecond >= MIN_RULER_LABEL_PX)
-    ?? RULER_STEPS_MS[RULER_STEPS_MS.length - 1];
+  return (
+    RULER_STEPS_MS.find(
+      (step) => (step / 1000) * pxPerSecond >= MIN_RULER_LABEL_PX,
+    ) ?? RULER_STEPS_MS[RULER_STEPS_MS.length - 1]
+  );
 };
 
 /** Formats a ruler label as `m:ss`, adding `.f` decimals when the tick interval is under one second. */
@@ -58,9 +74,10 @@ export const formatRulerLabel = (ms: number, stepMs: number): string => {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
-  const clock = hours > 0
-    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
-    : `${minutes}:${String(seconds).padStart(2, "0")}`;
+  const clock =
+    hours > 0
+      ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+      : `${minutes}:${String(seconds).padStart(2, "0")}`;
   if (stepMs >= 1000) return clock;
   const tenths = Math.floor((ms % 1000) / 100);
   return `${clock}.${tenths}`;
@@ -76,13 +93,20 @@ export const applyDrag = (
   const { start, end } = range;
   if (mode === "move") {
     const length = end - start;
-    const newStart = clamp(start + deltaMs, 0, Math.max(0, durationMs - length));
+    const newStart = clamp(
+      start + deltaMs,
+      0,
+      Math.max(0, durationMs - length),
+    );
     return { start: newStart, end: newStart + length };
   }
   if (mode === "start") {
     return { start: clamp(start + deltaMs, 0, end - MIN_SUBTITLE_MS), end };
   }
-  return { start, end: clamp(end + deltaMs, start + MIN_SUBTITLE_MS, durationMs) };
+  return {
+    start,
+    end: clamp(end + deltaMs, start + MIN_SUBTITLE_MS, durationMs),
+  };
 };
 
 /**
@@ -105,9 +129,11 @@ export const edgeScrollSpeed = (
   maxSpeed = EDGE_SCROLL_MAX_PX,
 ): number => {
   const fromLeft = pointerX - viewportLeft;
-  if (fromLeft < margin) return -maxSpeed * (1 - Math.max(0, fromLeft) / margin);
+  if (fromLeft < margin)
+    return -maxSpeed * (1 - Math.max(0, fromLeft) / margin);
   const fromRight = viewportLeft + viewportWidth - pointerX;
-  if (fromRight < margin) return maxSpeed * (1 - Math.max(0, fromRight) / margin);
+  if (fromRight < margin)
+    return maxSpeed * (1 - Math.max(0, fromRight) / margin);
   return 0;
 };
 
@@ -115,11 +141,18 @@ export const edgeScrollSpeed = (
  * Time under the pointer during a scrub, kept inside the timeline so the cursor and the
  * scroll cannot run past the media end.
  */
-export const scrubTimeMs = (offsetPx: number, pxPerSecond: number, durationMs: number): number =>
-  Math.min(durationMs, Math.max(0, pxToMs(offsetPx, pxPerSecond)));
+export const scrubTimeMs = (
+  offsetPx: number,
+  pxPerSecond: number,
+  durationMs: number,
+): number => Math.min(durationMs, Math.max(0, pxToMs(offsetPx, pxPerSecond)));
 
 /** Scroll position clamped to the track, so edge auto-scroll stops at the end. */
-export const clampScrollLeft = (scrollLeft: number, scrollWidth: number, clientWidth: number): number =>
+export const clampScrollLeft = (
+  scrollLeft: number,
+  scrollWidth: number,
+  clientWidth: number,
+): number =>
   Math.min(Math.max(0, scrollWidth - clientWidth), Math.max(0, scrollLeft));
 
 export const computePeaks = (

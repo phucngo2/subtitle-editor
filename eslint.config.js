@@ -8,8 +8,15 @@ export default [
     rules: {
       "no-restricted-syntax": [
         "error",
-        { selector: "FunctionDeclaration", message: "Use an arrow function instead." },
-        { selector: "FunctionExpression:not(MethodDefinition > FunctionExpression)", message: "Use an arrow function instead." },
+        {
+          selector: "FunctionDeclaration",
+          message: "Use an arrow function instead.",
+        },
+        {
+          selector:
+            "FunctionExpression:not(MethodDefinition > FunctionExpression)",
+          message: "Use an arrow function instead.",
+        },
       ],
     },
   },

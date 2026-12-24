@@ -12,14 +12,24 @@ export const TopNav = ({ onOpen }: TopNavProps) => {
   const isDirty = useAtomValue(isDirtyAtom);
   return (
     <header className="top-nav glass-bar">
-      <Group className="top-nav-inner" justify="space-between" wrap="nowrap" gap="xs">
+      <Group
+        className="top-nav-inner"
+        justify="space-between"
+        wrap="nowrap"
+        gap="xs"
+      >
         <Group gap="xs" wrap="nowrap">
           <AppIcon size={20} aria-hidden="true" />
           <Text fw={600} size="sm">
             Subtitle Editor
           </Text>
         </Group>
-        <Group gap={4} wrap="nowrap" aria-label="Main navigation" component="nav">
+        <Group
+          gap={4}
+          wrap="nowrap"
+          aria-label="Main navigation"
+          component="nav"
+        >
           {isDirty && (
             <Text size="sm" c="yellow.7" fw={500} mr="xs">
               Unsaved changes

@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyScript, createSubtitleItem } from "../utils/ass/ass";
-import { applyDrag, clampScrollLeft, clampZoom, computePeaks, edgeScrollSpeed, fitZoom, formatRulerLabel, rulerStepMs, scrubTimeMs, stepFrame } from "../utils/editor/timeline";
+import {
+  applyDrag,
+  clampScrollLeft,
+  clampZoom,
+  computePeaks,
+  edgeScrollSpeed,
+  fitZoom,
+  formatRulerLabel,
+  rulerStepMs,
+  scrubTimeMs,
+  stepFrame,
+} from "../utils/editor/timeline";
 import { commit, createHistory, redo, undo } from "../utils/editor/history";
 import { getVideoViewport } from "../utils/editor/media";
 import {
@@ -19,9 +30,24 @@ import {
 
 describe("video subtitle viewport", () => {
   it("fits wide and portrait videos without drawing subtitles in letterbox bars", () => {
-    expect(getVideoViewport(800, 600, 1920, 1080)).toEqual({ width: 800, height: 450, left: 0, top: 75 });
-    expect(getVideoViewport(800, 600, 1080, 1920)).toEqual({ width: 337.5, height: 600, left: 231.25, top: 0 });
-    expect(getVideoViewport(640, 360, 1920, 1080)).toEqual({ width: 640, height: 360, left: 0, top: 0 });
+    expect(getVideoViewport(800, 600, 1920, 1080)).toEqual({
+      width: 800,
+      height: 450,
+      left: 0,
+      top: 75,
+    });
+    expect(getVideoViewport(800, 600, 1080, 1920)).toEqual({
+      width: 337.5,
+      height: 600,
+      left: 231.25,
+      top: 0,
+    });
+    expect(getVideoViewport(640, 360, 1920, 1080)).toEqual({
+      width: 640,
+      height: 360,
+      left: 0,
+      top: 0,
+    });
   });
 
   it("waits for loaded metadata and a visible viewport", () => {
@@ -32,7 +58,13 @@ describe("video subtitle viewport", () => {
 
 describe("subtitle selection", () => {
   const events = ["a", "b", "c", "d", "e"].map((id, index) =>
-    createSubtitleItem({ id, start: index * 1000, end: index * 1000 + 500, text: id }));
+    createSubtitleItem({
+      id,
+      start: index * 1000,
+      end: index * 1000 + 500,
+      text: id,
+    }),
+  );
 
   it("selects contiguous ranges in either direction with the endpoint active", () => {
     expect(selectSubtitleRange(events, "b", "d")).toEqual(["b", "c", "d"]);
@@ -43,14 +75,31 @@ describe("subtitle selection", () => {
 
   it("adds a range without duplicates and shrinks back to the original selection", () => {
     const original = ["a", "c", "e"];
-    expect(selectSubtitleRange(events, "b", "d", original)).toEqual(["a", "e", "b", "c", "d"]);
-    expect(selectSubtitleRange(events, "b", "b", original)).toEqual(["a", "c", "e", "b"]);
+    expect(selectSubtitleRange(events, "b", "d", original)).toEqual([
+      "a",
+      "e",
+      "b",
+      "c",
+      "d",
+    ]);
+    expect(selectSubtitleRange(events, "b", "b", original)).toEqual([
+      "a",
+      "c",
+      "e",
+      "b",
+    ]);
     expect(original).toEqual(["a", "c", "e"]);
   });
 
   it("changes styles for only selected subtitles in one undo step without changing text or timing", () => {
     const changed = setSubtitleStyle(events, new Set(["b", "d"]), "Title");
-    expect(changed.map((event) => event.style)).toEqual(["Default", "Title", "Default", "Title", "Default"]);
+    expect(changed.map((event) => event.style)).toEqual([
+      "Default",
+      "Title",
+      "Default",
+      "Title",
+      "Default",
+    ]);
     expect(changed[0]).toBe(events[0]);
     expect(changed[1]).toEqual({ ...events[1], style: "Title" });
     expect(changed[3]).toEqual({ ...events[3], style: "Title" });
@@ -106,13 +155,23 @@ describe("duplicateShift", () => {
 
 describe("applyDrag", () => {
   it("keeps the length and stays inside the timeline when moving", () => {
-    expect(applyDrag({ start: 1000, end: 3000 }, "move", -5000, 10000)).toEqual({ start: 0, end: 2000 });
-    expect(applyDrag({ start: 8000, end: 9000 }, "move", 5000, 10000)).toEqual({ start: 9000, end: 10000 });
+    expect(applyDrag({ start: 1000, end: 3000 }, "move", -5000, 10000)).toEqual(
+      { start: 0, end: 2000 },
+    );
+    expect(applyDrag({ start: 8000, end: 9000 }, "move", 5000, 10000)).toEqual({
+      start: 9000,
+      end: 10000,
+    });
   });
 
   it("does not let the start cross the end, or the end cross the start", () => {
-    expect(applyDrag({ start: 1000, end: 2000 }, "start", 5000, 10000)).toEqual({ start: 1990, end: 2000 });
-    expect(applyDrag({ start: 1000, end: 2000 }, "end", -5000, 10000)).toEqual({ start: 1000, end: 1010 });
+    expect(applyDrag({ start: 1000, end: 2000 }, "start", 5000, 10000)).toEqual(
+      { start: 1990, end: 2000 },
+    );
+    expect(applyDrag({ start: 1000, end: 2000 }, "end", -5000, 10000)).toEqual({
+      start: 1000,
+      end: 1010,
+    });
   });
 });
 
@@ -163,7 +222,9 @@ describe("computePeaks", () => {
   it("takes the loudest sample per window across channels", () => {
     const left = [0.1, -0.5, 0.2, 0.0];
     const right = [0.0, 0.0, -0.9, 0.3];
-    expect(Array.from(computePeaks([left, right], 4, 2))).toEqual([0.5, 0.9].map((v) => Math.fround(v)));
+    expect(Array.from(computePeaks([left, right], 4, 2))).toEqual(
+      [0.5, 0.9].map((v) => Math.fround(v)),
+    );
   });
 });
 
@@ -174,10 +235,19 @@ describe("moveItem and insertAfter", () => {
   });
 
   it("inserts after the given id, or appends when it is missing", () => {
-    const item = (id: string) => createSubtitleItem({ start: 0, end: 1, text: id, id });
+    const item = (id: string) =>
+      createSubtitleItem({ start: 0, end: 1, text: id, id });
     const [a, b, x] = ["a", "b", "x"].map(item);
-    expect(insertAfter([a, b], "a", [x]).map((i) => i.id)).toEqual(["a", "x", "b"]);
-    expect(insertAfter([a, b], null, [x]).map((i) => i.id)).toEqual(["a", "b", "x"]);
+    expect(insertAfter([a, b], "a", [x]).map((i) => i.id)).toEqual([
+      "a",
+      "x",
+      "b",
+    ]);
+    expect(insertAfter([a, b], null, [x]).map((i) => i.id)).toEqual([
+      "a",
+      "b",
+      "x",
+    ]);
   });
 });
 
@@ -185,11 +255,19 @@ describe("clipboard", () => {
   it("round-trips subtitles through .ass text and keeps their timing and text", () => {
     const script = createEmptyScript();
     const items = [
-      createSubtitleItem({ start: 1000, end: 2500, text: "Hello, {\\b1}world{\\b0}\\NLine two" }),
+      createSubtitleItem({
+        start: 1000,
+        end: 2500,
+        text: "Hello, {\\b1}world{\\b0}\\NLine two",
+      }),
     ];
     const parsed = subtitlesFromClipboard(subtitlesToClipboard(items, script));
     expect(parsed.events).toHaveLength(1);
-    expect(parsed.events[0]).toMatchObject({ start: 1000, end: 2500, text: items[0].text });
+    expect(parsed.events[0]).toMatchObject({
+      start: 1000,
+      end: 2500,
+      text: items[0].text,
+    });
   });
 
   it("returns no events for text that is not .ass subtitles", () => {
@@ -199,7 +277,10 @@ describe("clipboard", () => {
   it("adds only styles that are not already defined", () => {
     const existing = [{ Name: "Default" }];
     const incoming = [{ Name: "Default" }, { Name: "Title" }];
-    expect(mergeMissingStyles(existing, incoming).map((s) => s.Name)).toEqual(["Default", "Title"]);
+    expect(mergeMissingStyles(existing, incoming).map((s) => s.Name)).toEqual([
+      "Default",
+      "Title",
+    ]);
   });
 });
 
@@ -234,7 +315,9 @@ describe("createFollowingSubtitle", () => {
   });
 
   it("returns null for an unknown id", () => {
-    expect(createFollowingSubtitle(events, "missing", "Default", 5000)).toBeNull();
+    expect(
+      createFollowingSubtitle(events, "missing", "Default", 5000),
+    ).toBeNull();
   });
 });
 
@@ -249,7 +332,9 @@ describe("edge auto-scroll", () => {
   });
 
   it("speeds up as the pointer gets closer to the edge", () => {
-    expect(Math.abs(edgeScrollSpeed(101, 100, 800))).toBeGreaterThan(Math.abs(edgeScrollSpeed(140, 100, 800)));
+    expect(Math.abs(edgeScrollSpeed(101, 100, 800))).toBeGreaterThan(
+      Math.abs(edgeScrollSpeed(140, 100, 800)),
+    );
   });
 
   it("never scrolls past the track end, so an edge drag stops there", () => {

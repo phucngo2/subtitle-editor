@@ -39,7 +39,9 @@ const App = () => {
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
 
-  const activeItem = shownDialog ? NAV_ITEMS.find((item) => item.id === shownDialog) : undefined;
+  const activeItem = shownDialog
+    ? NAV_ITEMS.find((item) => item.id === shownDialog)
+    : undefined;
   const ActiveIcon = activeItem?.icon;
   const title = activeItem && ActiveIcon && (
     <Group component="span" gap="xs" wrap="nowrap">
@@ -60,7 +62,11 @@ const App = () => {
           onClose={() => setDialog(null)}
           size="lg"
           centered
-          styles={{ header: { borderBottom: "1px solid var(--mantine-color-default-border)" } }}
+          styles={{
+            header: {
+              borderBottom: "1px solid var(--mantine-color-default-border)",
+            },
+          }}
         >
           <Modal.Overlay />
           <Modal.Content style={drag.contentStyle}>
@@ -68,7 +74,9 @@ const App = () => {
               <Modal.Title>{title}</Modal.Title>
               <Modal.CloseButton />
             </Modal.Header>
-            <Modal.Body>{shownDialog && DIALOG_CONTENT[shownDialog]}</Modal.Body>
+            <Modal.Body>
+              {shownDialog && DIALOG_CONTENT[shownDialog]}
+            </Modal.Body>
           </Modal.Content>
         </Modal.Root>
       </div>

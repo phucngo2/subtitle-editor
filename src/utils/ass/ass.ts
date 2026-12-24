@@ -1,14 +1,42 @@
 import type { AssScript, AssStyle, SubtitleItem } from "./types";
 
 export const DEFAULT_STYLE_FORMAT = [
-  "Name", "Fontname", "Fontsize", "PrimaryColour", "SecondaryColour", "OutlineColour",
-  "BackColour", "Bold", "Italic", "Underline", "StrikeOut", "ScaleX", "ScaleY", "Spacing",
-  "Angle", "BorderStyle", "Outline", "Shadow", "Alignment", "MarginL", "MarginR", "MarginV",
+  "Name",
+  "Fontname",
+  "Fontsize",
+  "PrimaryColour",
+  "SecondaryColour",
+  "OutlineColour",
+  "BackColour",
+  "Bold",
+  "Italic",
+  "Underline",
+  "StrikeOut",
+  "ScaleX",
+  "ScaleY",
+  "Spacing",
+  "Angle",
+  "BorderStyle",
+  "Outline",
+  "Shadow",
+  "Alignment",
+  "MarginL",
+  "MarginR",
+  "MarginV",
   "Encoding",
 ];
 
 const EVENT_FORMAT = [
-  "Layer", "Start", "End", "Style", "Name", "MarginL", "MarginR", "MarginV", "Effect", "Text",
+  "Layer",
+  "Start",
+  "End",
+  "Style",
+  "Name",
+  "MarginL",
+  "MarginR",
+  "MarginV",
+  "Effect",
+  "Text",
 ];
 
 export const createEmptyScript = (): AssScript => {
@@ -17,13 +45,29 @@ export const createEmptyScript = (): AssScript => {
     styleFormat: DEFAULT_STYLE_FORMAT,
     styles: [
       {
-        Name: "Default", Fontname: "Arial", Fontsize: "48",
-        PrimaryColour: "&H00FFFFFF", SecondaryColour: "&H000000FF",
-        OutlineColour: "&H00000000", BackColour: "&H00000000",
-        Bold: "0", Italic: "0", Underline: "0", StrikeOut: "0",
-        ScaleX: "100", ScaleY: "100", Spacing: "0", Angle: "0",
-        BorderStyle: "1", Outline: "2", Shadow: "2", Alignment: "2",
-        MarginL: "10", MarginR: "10", MarginV: "10", Encoding: "1",
+        Name: "Default",
+        Fontname: "Arial",
+        Fontsize: "48",
+        PrimaryColour: "&H00FFFFFF",
+        SecondaryColour: "&H000000FF",
+        OutlineColour: "&H00000000",
+        BackColour: "&H00000000",
+        Bold: "0",
+        Italic: "0",
+        Underline: "0",
+        StrikeOut: "0",
+        ScaleX: "100",
+        ScaleY: "100",
+        Spacing: "0",
+        Angle: "0",
+        BorderStyle: "1",
+        Outline: "2",
+        Shadow: "2",
+        Alignment: "2",
+        MarginL: "10",
+        MarginR: "10",
+        MarginV: "10",
+        Encoding: "1",
       },
     ],
     events: [],
@@ -36,7 +80,9 @@ export const parseAssTime = (value: string): number => {
   if (!match) throw new Error(`Invalid ASS time: "${value}"`);
   const [, h, m, s, frac = ""] = match;
   const centiseconds = Number(frac.padEnd(2, "0").slice(0, 2));
-  return (Number(h) * 3600 + Number(m) * 60 + Number(s)) * 1000 + centiseconds * 10;
+  return (
+    (Number(h) * 3600 + Number(m) * 60 + Number(s)) * 1000 + centiseconds * 10
+  );
 };
 
 /** Formats milliseconds as "H:MM:SS.cc". */
@@ -112,7 +158,9 @@ export const parseAss = (content: string): AssScript => {
       } else if (keyLower === "dialogue") {
         const values = splitFields(value, eventFormat.length);
         const field = (name: string) => {
-          const index = eventFormat.findIndex((f) => f.toLowerCase() === name.toLowerCase());
+          const index = eventFormat.findIndex(
+            (f) => f.toLowerCase() === name.toLowerCase(),
+          );
           return index === -1 ? undefined : values[index]?.trim();
         };
         script.events.push({

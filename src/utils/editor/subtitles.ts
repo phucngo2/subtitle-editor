@@ -6,11 +6,17 @@ export const updateEvent = (
   id: string,
   patch: Partial<SubtitleItem>,
 ): SubtitleItem[] => {
-  return events.map((event) => (event.id === id ? { ...event, ...patch } : event));
+  return events.map((event) =>
+    event.id === id ? { ...event, ...patch } : event,
+  );
 };
 
-export const setSubtitleStyle = (events: SubtitleItem[], ids: Set<string>, style: string): SubtitleItem[] =>
-  events.map((event) => ids.has(event.id) ? { ...event, style } : event);
+export const setSubtitleStyle = (
+  events: SubtitleItem[],
+  ids: Set<string>,
+  style: string,
+): SubtitleItem[] =>
+  events.map((event) => (ids.has(event.id) ? { ...event, style } : event));
 
 /** Keeps the range endpoint last so it remains the active subtitle. */
 export const selectSubtitleRange = (
@@ -20,16 +26,22 @@ export const selectSubtitleRange = (
   existingIds: string[] = [],
 ): string[] => {
   const target = events.findIndex((event) => event.id === targetId);
-  if (target === -1) throw new Error("The subtitle selection target no longer exists.");
+  if (target === -1)
+    throw new Error("The subtitle selection target no longer exists.");
   const foundAnchor = events.findIndex((event) => event.id === anchorId);
   const anchor = foundAnchor === -1 ? target : foundAnchor;
-  const range = events.slice(Math.min(anchor, target), Math.max(anchor, target) + 1).map((event) => event.id);
+  const range = events
+    .slice(Math.min(anchor, target), Math.max(anchor, target) + 1)
+    .map((event) => event.id);
   if (target < anchor) range.reverse();
   const rangeIds = new Set(range);
   return [...existingIds.filter((id) => !rangeIds.has(id)), ...range];
 };
 
-export const removeEvents = (events: SubtitleItem[], ids: Set<string>): SubtitleItem[] => {
+export const removeEvents = (
+  events: SubtitleItem[],
+  ids: Set<string>,
+): SubtitleItem[] => {
   return events.filter((event) => !ids.has(event.id));
 };
 
@@ -50,7 +62,8 @@ export const insertAfter = (
   afterId: string | null,
   items: SubtitleItem[],
 ): SubtitleItem[] => {
-  const index = afterId === null ? -1 : events.findIndex((event) => event.id === afterId);
+  const index =
+    afterId === null ? -1 : events.findIndex((event) => event.id === afterId);
   if (index === -1) return [...events, ...items];
   return [...events.slice(0, index + 1), ...items, ...events.slice(index + 1)];
 };
@@ -74,7 +87,10 @@ export const createFollowingSubtitle = (
 };
 
 /** Adds incoming styles whose names aren't already defined. */
-export const mergeMissingStyles = (styles: AssStyle[], incoming: AssStyle[]): AssStyle[] => {
+export const mergeMissingStyles = (
+  styles: AssStyle[],
+  incoming: AssStyle[],
+): AssStyle[] => {
   const names = new Set(styles.map((style) => style.Name));
   const added = incoming.filter((style) => {
     if (names.has(style.Name)) return false;
@@ -85,7 +101,10 @@ export const mergeMissingStyles = (styles: AssStyle[], incoming: AssStyle[]): As
 };
 
 /** Serializes the given subtitles as a .ass document for the clipboard. */
-export const subtitlesToClipboard = (items: SubtitleItem[], script: AssScript): string => {
+export const subtitlesToClipboard = (
+  items: SubtitleItem[],
+  script: AssScript,
+): string => {
   return serializeAss({ ...script, events: items });
 };
 
@@ -114,7 +133,10 @@ export const wrapSelection = (
 
 /** Removes override tags so a subtitle can be shown as plain text. */
 export const plainSubtitleText = (text: string): string => {
-  return text.replace(/\{[^}]*\}/g, "").replace(/\\N/gi, " ").trim();
+  return text
+    .replace(/\{[^}]*\}/g, "")
+    .replace(/\\N/gi, " ")
+    .trim();
 };
 
 /**
@@ -127,17 +149,27 @@ export const duplicateShift = (
 ): { events: SubtitleItem[]; ids: string[] } => {
   const selected = events.filter((event) => ids.has(event.id));
   if (selected.length === 0) return { events, ids: [] };
-  const span = Math.max(...selected.map((event) => event.end)) - Math.min(...selected.map((event) => event.start));
+  const span =
+    Math.max(...selected.map((event) => event.end)) -
+    Math.min(...selected.map((event) => event.start));
   const copies = selected.map((event) =>
-    createSubtitleItem({ ...event, id: crypto.randomUUID(), start: event.start + span, end: event.end + span }),
+    createSubtitleItem({
+      ...event,
+      id: crypto.randomUUID(),
+      start: event.start + span,
+      end: event.end + span,
+    }),
   );
   let lastIndex = -1;
   events.forEach((event, index) => {
     if (ids.has(event.id)) lastIndex = index;
   });
   return {
-    events: [...events.slice(0, lastIndex + 1), ...copies, ...events.slice(lastIndex + 1)],
+    events: [
+      ...events.slice(0, lastIndex + 1),
+      ...copies,
+      ...events.slice(lastIndex + 1),
+    ],
     ids: copies.map((copy) => copy.id),
   };
 };
-

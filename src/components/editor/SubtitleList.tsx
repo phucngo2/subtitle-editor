@@ -1,9 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { GripVertical } from "lucide-react";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { formatAssTime } from "../../utils/ass/ass";
-import { plainSubtitleText, selectSubtitleRange } from "../../utils/editor/subtitles";
+import {
+  plainSubtitleText,
+  selectSubtitleRange,
+} from "../../utils/editor/subtitles";
 
 type SubtitleListProps = {
   events: SubtitleItem[];
@@ -36,7 +45,13 @@ type SelectionGesture = {
 };
 
 /** Only the visible rows are mounted, so large scripts stay responsive. */
-export const SubtitleList = ({ events, selectedIds, onSelectionChange, onMove, revealRequest }: SubtitleListProps) => {
+export const SubtitleList = ({
+  events,
+  selectedIds,
+  onSelectionChange,
+  onMove,
+  revealRequest,
+}: SubtitleListProps) => {
   const dragId = useRef<string | null>(null);
   const listRef = useRef<VirtuosoHandle>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -63,15 +78,30 @@ export const SubtitleList = ({ events, selectedIds, onSelectionChange, onMove, r
       if (gesture.clientX >= bounds.left && gesture.clientX <= bounds.right) {
         const edge = 28;
         if (gesture.clientY < bounds.top + edge) scroller.scrollTop -= 12;
-        else if (gesture.clientY > bounds.bottom - edge) scroller.scrollTop += 12;
-        const y = Math.max(bounds.top + 1, Math.min(bounds.bottom - 1, gesture.clientY));
-        const row = document.elementFromPoint(gesture.clientX, y)?.closest<HTMLElement>("[data-subtitle-id]");
+        else if (gesture.clientY > bounds.bottom - edge)
+          scroller.scrollTop += 12;
+        const y = Math.max(
+          bounds.top + 1,
+          Math.min(bounds.bottom - 1, gesture.clientY),
+        );
+        const row = document
+          .elementFromPoint(gesture.clientX, y)
+          ?.closest<HTMLElement>("[data-subtitle-id]");
         const id = row?.dataset.subtitleId;
-        if (id && containerRef.current?.contains(row) && id !== gesture.lastId) {
+        if (
+          id &&
+          containerRef.current?.contains(row) &&
+          id !== gesture.lastId
+        ) {
           gesture.lastId = id;
-          latest.current.onSelectionChange(selectSubtitleRange(
-            latest.current.events, gesture.anchorId, id, gesture.baseIds,
-          ));
+          latest.current.onSelectionChange(
+            selectSubtitleRange(
+              latest.current.events,
+              gesture.anchorId,
+              id,
+              gesture.baseIds,
+            ),
+          );
         }
       }
       frame = requestAnimationFrame(extend);
@@ -112,7 +142,8 @@ export const SubtitleList = ({ events, selectedIds, onSelectionChange, onMove, r
   useEffect(() => {
     if (!revealRequest) return;
     const index = events.findIndex((event) => event.id === revealRequest.id);
-    if (index !== -1) listRef.current?.scrollIntoView({ index, behavior: "auto" });
+    if (index !== -1)
+      listRef.current?.scrollIntoView({ index, behavior: "auto" });
     // Only a new request object should scroll, not every change to the events.
   }, [revealRequest]);
 
@@ -128,17 +159,29 @@ export const SubtitleList = ({ events, selectedIds, onSelectionChange, onMove, r
         const additive = event.ctrlKey || event.metaKey;
         const previousIds = [...selectedIds];
         const baseIds = additive ? previousIds : [];
-        const anchor = event.shiftKey ? anchorId.current ?? previousIds[previousIds.length - 1] ?? id : id;
+        const anchor = event.shiftKey
+          ? (anchorId.current ?? previousIds[previousIds.length - 1] ?? id)
+          : id;
         if (!event.shiftKey) anchorId.current = id;
-        if (event.shiftKey) onSelectionChange(selectSubtitleRange(events, anchor, id, baseIds));
-        else onSelectionChange(additive
-          ? selectedIds.has(id) ? baseIds.filter((selectedId) => selectedId !== id) : [...baseIds, id]
-          : [id]);
+        if (event.shiftKey)
+          onSelectionChange(selectSubtitleRange(events, anchor, id, baseIds));
+        else
+          onSelectionChange(
+            additive
+              ? selectedIds.has(id)
+                ? baseIds.filter((selectedId) => selectedId !== id)
+                : [...baseIds, id]
+              : [id],
+          );
         if (event.pointerType === "touch") return;
         event.preventDefault();
         selection.current = {
-          pointerId: event.pointerId, anchorId: anchor, baseIds, lastId: id,
-          clientX: event.clientX, clientY: event.clientY,
+          pointerId: event.pointerId,
+          anchorId: anchor,
+          baseIds,
+          lastId: id,
+          clientX: event.clientX,
+          clientY: event.clientY,
         };
       },
       onDragStart: (id) => {
@@ -167,33 +210,58 @@ export const SubtitleList = ({ events, selectedIds, onSelectionChange, onMove, r
   if (events.length === 0) {
     return (
       <div className="subtitle-list">
-        <div className="subtitle-list-empty">No subtitles yet. Click Add to create one.</div>
+        <div className="subtitle-list-empty">
+          No subtitles yet. Click Add to create one.
+        </div>
       </div>
     );
   }
 
   return (
-    <div ref={containerRef} className="subtitle-list" role="listbox" aria-label="Subtitles" aria-multiselectable tabIndex={0}>
+    <div
+      ref={containerRef}
+      className="subtitle-list"
+      role="listbox"
+      aria-label="Subtitles"
+      aria-multiselectable
+      tabIndex={0}
+    >
       <Virtuoso
         ref={listRef}
         data={events}
         context={context}
-        scrollerRef={(element) => { scrollerRef.current = element instanceof HTMLElement ? element : null; }}
+        scrollerRef={(element) => {
+          scrollerRef.current = element instanceof HTMLElement ? element : null;
+        }}
         computeItemKey={(_, item) => item.id}
-        itemContent={(index, item, ctx) => <SubtitleRow index={index} item={item} ctx={ctx} />}
+        itemContent={(index, item, ctx) => (
+          <SubtitleRow index={index} item={item} ctx={ctx} />
+        )}
       />
     </div>
   );
 };
 
-const SubtitleRow = ({ index, item, ctx }: { index: number; item: SubtitleItem; ctx: RowContext }) => {
+const SubtitleRow = ({
+  index,
+  item,
+  ctx,
+}: {
+  index: number;
+  item: SubtitleItem;
+  ctx: RowContext;
+}) => {
   const selected = ctx.selectedIds.has(item.id);
   return (
     <div
       role="option"
       aria-selected={selected}
       data-subtitle-id={item.id}
-      className={["subtitle-row", selected ? "selected" : "", ctx.dropIndex === index ? "drop-target" : ""].join(" ")}
+      className={[
+        "subtitle-row",
+        selected ? "selected" : "",
+        ctx.dropIndex === index ? "drop-target" : "",
+      ].join(" ")}
       onPointerDown={(event) => ctx.onSelectionStart(item.id, event)}
       onDragOver={(e) => {
         e.preventDefault();
@@ -224,10 +292,13 @@ const SubtitleRow = ({ index, item, ctx }: { index: number; item: SubtitleItem; 
       </button>
       <span className="subtitle-row-index">{index + 1}</span>
       <span className="subtitle-row-time">
-        {formatAssTime(item.start).slice(0, -3)} → {formatAssTime(item.end).slice(0, -3)}
+        {formatAssTime(item.start).slice(0, -3)} →{" "}
+        {formatAssTime(item.end).slice(0, -3)}
       </span>
       <span className="subtitle-row-style">{item.style}</span>
-      <span className="subtitle-row-text">{plainSubtitleText(item.text) || "(empty)"}</span>
+      <span className="subtitle-row-text">
+        {plainSubtitleText(item.text) || "(empty)"}
+      </span>
     </div>
   );
 };

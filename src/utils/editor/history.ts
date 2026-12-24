@@ -18,13 +18,20 @@ export const createHistory = <T>(present: T): History<T> => {
  * commit (for example, every pointer move of one drag) merges into that step instead of
  * adding a new undo entry.
  */
-export const commit = <T>(history: History<T>, next: T, key: string | null = null): History<T> => {
+export const commit = <T>(
+  history: History<T>,
+  next: T,
+  key: string | null = null,
+): History<T> => {
   if (key !== null && key === history.lastKey) {
     return { ...history, present: next };
   }
   const past = [...history.past, history.present];
   return {
-    past: past.length > HISTORY_LIMIT ? past.slice(past.length - HISTORY_LIMIT) : past,
+    past:
+      past.length > HISTORY_LIMIT
+        ? past.slice(past.length - HISTORY_LIMIT)
+        : past,
     present: next,
     future: [],
     lastKey: key,

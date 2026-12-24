@@ -3,7 +3,13 @@ import { createEmptyScript } from "../utils/ass/ass";
 import { loadProject, saveProject } from "../utils/ass/projectStorage";
 import { loadStyleLibrary, saveStyleLibrary } from "../utils/ass/styleLibrary";
 import type { AssScript } from "../utils/ass/types";
-import { commit, createHistory, redo, undo, type History } from "../utils/editor/history";
+import {
+  commit,
+  createHistory,
+  redo,
+  undo,
+  type History,
+} from "../utils/editor/history";
 
 type ScriptUpdate = AssScript | ((script: AssScript) => AssScript);
 
@@ -20,7 +26,9 @@ const historyAtom = atom<History<AssScript>>(createHistory(initialScript));
 const savedScriptAtom = atom<AssScript>(initialScript);
 
 /** True when the present script differs from the last saved one. Undoing back to the saved state clears it. */
-export const isDirtyAtom = atom((get) => get(historyAtom).present !== get(savedScriptAtom));
+export const isDirtyAtom = atom(
+  (get) => get(historyAtom).present !== get(savedScriptAtom),
+);
 
 /** Saves the project to local storage. Returns `false` when the save failed. */
 export const saveProjectAtom = atom(null, (get, set) => {
@@ -36,12 +44,16 @@ const persistStyles = (previous: AssScript, next: AssScript) => {
 };
 
 /** Records an edit. Edits that share a non-null `coalesceKey` merge into one undo step. */
-const commitScriptAtom = atom(null, (get, set, update: ScriptUpdate, coalesceKey: string | null = null) => {
-  const history = get(historyAtom);
-  const next = typeof update === "function" ? update(history.present) : update;
-  persistStyles(history.present, next);
-  set(historyAtom, commit(history, next, coalesceKey));
-});
+const commitScriptAtom = atom(
+  null,
+  (get, set, update: ScriptUpdate, coalesceKey: string | null = null) => {
+    const history = get(historyAtom);
+    const next =
+      typeof update === "function" ? update(history.present) : update;
+    persistStyles(history.present, next);
+    set(historyAtom, commit(history, next, coalesceKey));
+  },
+);
 
 /** The subtitle script shared by the File and Editor screens. Every write is undoable. */
 export const scriptAtom = atom(
