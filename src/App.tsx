@@ -2,6 +2,7 @@ import { MantineProvider } from "@mantine/core";
 import { useState } from "react";
 import { FloatingTabs } from "./components/FloatingTabs";
 import { type ScreenId } from "./config/navigation";
+import { EditorScreen } from "./screens/EditorScreen";
 import { FileScreen } from "./screens/FileScreen";
 import { PlaceholderScreen } from "./screens/PlaceholderScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
@@ -9,15 +10,10 @@ import { SettingsScreen } from "./screens/SettingsScreen";
 import "@mantine/core/styles.css";
 import "./App.css";
 
-function renderScreen(screen: ScreenId) {
+const renderScreen = (screen: ScreenId) => {
   switch (screen) {
     case "home":
-      return (
-        <PlaceholderScreen
-          title="Editor"
-          description="Waveform and subtitle editor will live here."
-        />
-      );
+      return <EditorScreen />;
     case "file":
       return <FileScreen />;
     case "styles":
@@ -30,9 +26,9 @@ function renderScreen(screen: ScreenId) {
     case "settings":
       return <SettingsScreen />;
   }
-}
+};
 
-function App() {
+const App = () => {
   const [screen, setScreen] = useState<ScreenId>("home");
 
   return (
@@ -43,6 +39,6 @@ function App() {
       </div>
     </MantineProvider>
   );
-}
+};
 
 export default App;

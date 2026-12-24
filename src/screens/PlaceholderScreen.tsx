@@ -5,7 +5,7 @@ type PlaceholderScreenProps = {
   description: string;
 };
 
-export function PlaceholderScreen({ title, description }: PlaceholderScreenProps) {
+export const PlaceholderScreen = ({ title, description }: PlaceholderScreenProps) => {
   return (
     <Center className="screen">
       <Stack align="center" gap="xs">
@@ -16,4 +16,4 @@ export function PlaceholderScreen({ title, description }: PlaceholderScreenProps
       </Stack>
     </Center>
   );
-}
+};

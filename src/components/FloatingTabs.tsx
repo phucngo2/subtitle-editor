@@ -6,7 +6,7 @@ type FloatingTabsProps = {
   onChange: (screen: ScreenId) => void;
 };
 
-export function FloatingTabs({ active, onChange }: FloatingTabsProps) {
+export const FloatingTabs = ({ active, onChange }: FloatingTabsProps) => {
   return (
     <nav className="floating-tabs" aria-label="Main navigation">
       {SCREENS.map((screen) => (
@@ -22,4 +22,4 @@ export function FloatingTabs({ active, onChange }: FloatingTabsProps) {
       ))}
     </nav>
   );
-}
+};

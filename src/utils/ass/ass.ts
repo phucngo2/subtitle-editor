@@ -11,7 +11,7 @@ const EVENT_FORMAT = [
   "Layer", "Start", "End", "Style", "Name", "MarginL", "MarginR", "MarginV", "Effect", "Text",
 ];
 
-export function createEmptyScript(): AssScript {
+export const createEmptyScript = (): AssScript => {
   return {
     info: { ScriptType: "v4.00+", PlayResX: "1920", PlayResY: "1080" },
     styleFormat: DEFAULT_STYLE_FORMAT,
@@ -28,19 +28,19 @@ export function createEmptyScript(): AssScript {
     ],
     events: [],
   };
-}
+};
 
 /** Parses "H:MM:SS.cc" into milliseconds. */
-export function parseAssTime(value: string): number {
+export const parseAssTime = (value: string): number => {
   const match = /^(\d+):(\d{1,2}):(\d{1,2})(?:\.(\d+))?$/.exec(value.trim());
   if (!match) throw new Error(`Invalid ASS time: "${value}"`);
   const [, h, m, s, frac = ""] = match;
   const centiseconds = Number(frac.padEnd(2, "0").slice(0, 2));
   return (Number(h) * 3600 + Number(m) * 60 + Number(s)) * 1000 + centiseconds * 10;
-}
+};
 
 /** Formats milliseconds as "H:MM:SS.cc". */
-export function formatAssTime(ms: number): string {
+export const formatAssTime = (ms: number): string => {
   const totalCs = Math.max(0, Math.round(ms / 10));
   const cs = totalCs % 100;
   const totalSeconds = Math.floor(totalCs / 100);
@@ -49,25 +49,25 @@ export function formatAssTime(ms: number): string {
   const h = Math.floor(totalSeconds / 3600);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${h}:${pad(m)}:${pad(s)}.${pad(cs)}`;
-}
+};
 
 /** Splits into at most `count` fields; the last field keeps any commas. */
-function splitFields(value: string, count: number): string[] {
+const splitFields = (value: string, count: number): string[] => {
   const parts = value.split(",");
   if (parts.length <= count) return parts;
   return [...parts.slice(0, count - 1), parts.slice(count - 1).join(",")];
-}
+};
 
-function toInt(value: string | undefined, fallback = 0): number {
+const toInt = (value: string | undefined, fallback = 0): number => {
   const n = Number.parseInt(value ?? "", 10);
   return Number.isNaN(n) ? fallback : n;
-}
+};
 
-function parseFormatLine(value: string): string[] {
+const parseFormatLine = (value: string): string[] => {
   return value.split(",").map((name) => name.trim());
-}
+};
 
-export function parseAss(content: string): AssScript {
+export const parseAss = (content: string): AssScript => {
   const script = createEmptyScript();
   script.info = {};
   script.styles = [];
@@ -137,9 +137,9 @@ export function parseAss(content: string): AssScript {
     script.styles = createEmptyScript().styles;
   }
   return script;
-}
+};
 
-export function serializeAss(script: AssScript): string {
+export const serializeAss = (script: AssScript): string => {
   const out: string[] = [];
 
   out.push("[Script Info]");
@@ -177,11 +177,11 @@ export function serializeAss(script: AssScript): string {
   }
 
   return out.join("\n") + "\n";
-}
+};
 
-export function createSubtitleItem(
+export const createSubtitleItem = (
   overrides: Partial<SubtitleItem> & Pick<SubtitleItem, "start" | "end">,
-): SubtitleItem {
+): SubtitleItem => {
   return {
     id: crypto.randomUUID(),
     layer: 0,
@@ -194,4 +194,4 @@ export function createSubtitleItem(
     text: "",
     ...overrides,
   };
-}
+};

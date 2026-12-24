@@ -4,11 +4,11 @@ import { useState } from "react";
 import { parseAss, serializeAss } from "../utils/ass/ass";
 import { scriptAtom } from "../state/script";
 
-export function FileScreen() {
+export const FileScreen = () => {
   const [script, setScript] = useAtom(scriptAtom);
   const [status, setStatus] = useState<string | null>(null);
 
-  async function handleImport(file: File | null) {
+  const handleImport = async (file: File | null) => {
     if (!file) return;
     try {
       const parsed = parseAss(await file.text());
@@ -17,9 +17,9 @@ export function FileScreen() {
     } catch (error) {
       setStatus(`Import failed: ${error instanceof Error ? error.message : String(error)}`);
     }
-  }
+  };
 
-  function handleExport() {
+  const handleExport = () => {
     const blob = new Blob([serializeAss(script)], { type: "text/x-ass" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -28,7 +28,7 @@ export function FileScreen() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
     setStatus(`Exported ${script.events.length} subtitles`);
-  }
+  };
 
   return (
     <Stack className="screen" p="lg" gap="md">
@@ -45,4 +45,4 @@ export function FileScreen() {
       {status && <Text size="sm">{status}</Text>}
     </Stack>
   );
-}
+};

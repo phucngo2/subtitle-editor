@@ -2,7 +2,7 @@ import { SegmentedControl, Stack, Text, Title, useMantineColorScheme } from "@ma
 
 type ColorSchemeOption = "light" | "dark" | "auto";
 
-export function SettingsScreen() {
+export const SettingsScreen = () => {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
 
   return (
@@ -22,4 +22,4 @@ export function SettingsScreen() {
       </Stack>
     </Stack>
   );
-}
+};

@@ -1,0 +1,105 @@
+import { createSubtitleItem, parseAss, serializeAss } from "../ass/ass";
+import type { AssScript, AssStyle, SubtitleItem } from "../ass/types";
+
+export const updateEvent = (
+  events: SubtitleItem[],
+  id: string,
+  patch: Partial<SubtitleItem>,
+): SubtitleItem[] => {
+  return events.map((event) => (event.id === id ? { ...event, ...patch } : event));
+};
+
+export const removeEvents = (events: SubtitleItem[], ids: Set<string>): SubtitleItem[] => {
+  return events.filter((event) => !ids.has(event.id));
+};
+
+/** Moves the item at `from` so it ends up at index `to`. */
+export const moveItem = <T>(list: T[], from: number, to: number): T[] => {
+  if (from < 0 || from >= list.length) return list;
+  const target = Math.min(Math.max(to, 0), list.length - 1);
+  if (from === target) return list;
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(target, 0, item);
+  return next;
+};
+
+/** Inserts items after `afterId`, or at the end when it is null or not found. */
+export const insertAfter = (
+  events: SubtitleItem[],
+  afterId: string | null,
+  items: SubtitleItem[],
+): SubtitleItem[] => {
+  const index = afterId === null ? -1 : events.findIndex((event) => event.id === afterId);
+  if (index === -1) return [...events, ...items];
+  return [...events.slice(0, index + 1), ...items, ...events.slice(index + 1)];
+};
+
+/** Adds incoming styles whose names aren't already defined. */
+export const mergeMissingStyles = (styles: AssStyle[], incoming: AssStyle[]): AssStyle[] => {
+  const names = new Set(styles.map((style) => style.Name));
+  const added = incoming.filter((style) => {
+    if (names.has(style.Name)) return false;
+    names.add(style.Name);
+    return true;
+  });
+  return [...styles, ...added];
+};
+
+/** Serializes the given subtitles as a .ass document for the clipboard. */
+export const subtitlesToClipboard = (items: SubtitleItem[], script: AssScript): string => {
+  return serializeAss({ ...script, events: items });
+};
+
+/** Parses clipboard text as .ass. Returns no events when the text has no Dialogue lines. */
+export const subtitlesFromClipboard = (text: string): AssScript => {
+  return parseAss(text);
+};
+
+/** Wraps the selected range with `open`/`close` tags and keeps the selection on the wrapped text. */
+export const wrapSelection = (
+  text: string,
+  start: number,
+  end: number,
+  open: string,
+  close: string,
+): { text: string; start: number; end: number } => {
+  const before = text.slice(0, start);
+  const selected = text.slice(start, end);
+  const after = text.slice(end);
+  return {
+    text: `${before}${open}${selected}${close}${after}`,
+    start: start + open.length,
+    end: end + open.length,
+  };
+};
+
+/** Removes override tags so a subtitle can be shown as plain text. */
+export const plainSubtitleText = (text: string): string => {
+  return text.replace(/\{[^}]*\}/g, "").replace(/\\N/gi, " ").trim();
+};
+
+/**
+ * Aegisub's "duplicate and shift": copies the selected lines, places the copies right after the
+ * selection, and moves them forward by the selection's time span. Returns the new list and the copy ids.
+ */
+export const duplicateShift = (
+  events: SubtitleItem[],
+  ids: Set<string>,
+): { events: SubtitleItem[]; ids: string[] } => {
+  const selected = events.filter((event) => ids.has(event.id));
+  if (selected.length === 0) return { events, ids: [] };
+  const span = Math.max(...selected.map((event) => event.end)) - Math.min(...selected.map((event) => event.start));
+  const copies = selected.map((event) =>
+    createSubtitleItem({ ...event, id: crypto.randomUUID(), start: event.start + span, end: event.end + span }),
+  );
+  let lastIndex = -1;
+  events.forEach((event, index) => {
+    if (ids.has(event.id)) lastIndex = index;
+  });
+  return {
+    events: [...events.slice(0, lastIndex + 1), ...copies, ...events.slice(lastIndex + 1)],
+    ids: copies.map((copy) => copy.id),
+  };
+};
+

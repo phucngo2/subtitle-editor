@@ -1,0 +1,379 @@
+import { Button, FileButton, Group, NumberInput, Stack, Text, Title } from "@mantine/core";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SubtitleList } from "../components/editor/SubtitleList";
+import { SubtitlePanel } from "../components/editor/SubtitlePanel";
+import { Waveform } from "../components/editor/Waveform";
+import { frameRateAtom } from "../state/frameRate";
+import { canRedoAtom, canUndoAtom, editScriptAtom, redoAtom, scriptAtom, undoAtom } from "../state/script";
+import { createSubtitleItem } from "../utils/ass/ass";
+import type { SubtitleItem } from "../utils/ass/types";
+import { decodeWaveform } from "../utils/editor/media";
+import {
+  duplicateShift,
+  insertAfter,
+  mergeMissingStyles,
+  moveItem,
+  removeEvents,
+  subtitlesFromClipboard,
+  subtitlesToClipboard,
+  updateEvent,
+} from "../utils/editor/subtitles";
+import { clampZoom, DEFAULT_PX_PER_SECOND, fitZoom, stepFrame } from "../utils/editor/timeline";
+
+/** Timeline length when no media is loaded. */
+const DEFAULT_TIMELINE_MS = 60_000;
+const NEW_SUBTITLE_MS = 2000;
+
+const isEditableTarget = (target: EventTarget | null): boolean => {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+};
+
+export const EditorScreen = () => {
+  const [script, setScript] = useAtom(scriptAtom);
+  const editScript = useSetAtom(editScriptAtom);
+  const canUndo = useAtomValue(canUndoAtom);
+  const canRedo = useAtomValue(canRedoAtom);
+  const undo = useSetAtom(undoAtom);
+  const redo = useSetAtom(redoAtom);
+  const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [frameRate, setFrameRate] = useAtom(frameRateAtom);
+  const [mediaDurationMs, setMediaDurationMs] = useState(0);
+  const [peaks, setPeaks] = useState<Float32Array | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [reveal, setReveal] = useState<{ id: string } | null>(null);
+  const [pxPerSecond, setPxPerSecond] = useState(DEFAULT_PX_PER_SECOND);
+  const [currentMs, setCurrentMs] = useState(0);
+  const [message, setMessage] = useState<string | null>(null);
+  const mediaRef = useRef<HTMLVideoElement>(null);
+  const loadId = useRef(0);
+  const waveWrapRef = useRef<HTMLDivElement>(null);
+
+  const events = script.events;
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const activeId = selectedIds[selectedIds.length - 1] ?? null;
+  const activeItem = events.find((event) => event.id === activeId) ?? null;
+
+  const lastEnd = events.reduce((max, event) => Math.max(max, event.end), 0);
+  const baseDuration = mediaUrl && mediaDurationMs > 0 ? mediaDurationMs : Math.max(DEFAULT_TIMELINE_MS, lastEnd + 10_000);
+  const timelineMs = Math.max(baseDuration, lastEnd);
+
+  // The zoom floor is the width that fits the whole timeline, so zooming out never shows empty space.
+  const [waveWidth, setWaveWidth] = useState(0);
+  useEffect(() => {
+    const el = waveWrapRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setWaveWidth(el.clientWidth));
+    observer.observe(el);
+    setWaveWidth(el.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+  const minZoom = fitZoom(waveWidth, timelineMs);
+  const effectivePx = Math.max(pxPerSecond, minZoom);
+
+  // Release the previous object URL when a new media file is loaded or the screen unmounts.
+  useEffect(() => {
+    if (!mediaUrl) return;
+    return () => URL.revokeObjectURL(mediaUrl);
+  }, [mediaUrl]);
+
+  const handleMediaChange = async (file: File | null) => {
+    if (!file) return;
+    const id = ++loadId.current;
+    setMediaUrl(URL.createObjectURL(file));
+    setMediaDurationMs(0);
+    setPeaks(null);
+    setCurrentMs(0);
+    setMessage("Decoding waveform…");
+    try {
+      const decoded = await decodeWaveform(file);
+      if (id !== loadId.current) return;
+      setPeaks(decoded.peaks);
+      setMessage(null);
+    } catch {
+      if (id !== loadId.current) return;
+      setMessage("Waveform unavailable for this file. Playback and editing still work.");
+    }
+  };
+
+  const seek = (ms: number) => {
+    const video = mediaRef.current;
+    if (video && mediaUrl) video.currentTime = ms / 1000;
+    setCurrentMs(ms);
+  };
+
+  const selectSubtitle = useCallback((id: string, additive: boolean) => {
+    setSelectedIds((prev) => {
+      if (!additive) return [id];
+      return prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+    });
+  }, []);
+
+  // Undo or redo can remove subtitles, so drop selected ids that no longer exist.
+  useEffect(() => {
+    const ids = new Set(events.map((event) => event.id));
+    setSelectedIds((prev) => {
+      const next = prev.filter((id) => ids.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [events]);
+
+  // Stable identity lets the virtualized list skip re-rendering rows when unrelated state changes.
+  const moveSubtitle = useCallback(
+    (from: number, to: number) => setScript((s) => ({ ...s, events: moveItem(s.events, from, to) })),
+    [setScript],
+  );
+
+  /** `coalesceKey` merges consecutive edits (one drag, one typing session) into a single undo step. */
+  const patchSubtitle = (id: string, patch: Partial<SubtitleItem>, coalesceKey: string | null = null) => {
+    editScript((s) => ({ ...s, events: updateEvent(s.events, id, patch) }), coalesceKey);
+  };
+
+  const zoomBy = (factor: number) => {
+    setPxPerSecond((p) => clampZoom(Math.max(p, minZoom) * factor, minZoom));
+  };
+
+  /** Moves the selection to the previous or next row, like Aegisub's Alt+Up / Alt+Down. */
+  const stepSelection = (step: number) => {
+    if (events.length === 0) return;
+    const index = events.findIndex((event) => event.id === activeId);
+    const next = Math.min(events.length - 1, Math.max(0, index === -1 ? 0 : index + step));
+    setSelectedIds([events[next].id]);
+    setReveal({ id: events[next].id });
+  };
+
+  const duplicateSelection = () => {
+    if (selectedSet.size === 0) return;
+    const result = duplicateShift(events, selectedSet);
+    setScript((s) => ({ ...s, events: result.events }));
+    setSelectedIds(result.ids);
+  };
+
+  const togglePlayback = () => {
+    const video = mediaRef.current;
+    if (!video || !mediaUrl) return;
+    if (video.paused) void video.play();
+    else video.pause();
+  };
+
+  /** Pauses playback and moves the cursor one frame forward or back, like Aegisub's Left/Right keys. */
+  const stepFrameBy = (direction: 1 | -1) => {
+    const video = mediaRef.current;
+    const hasVideo = video !== null && mediaUrl !== null;
+    if (hasVideo) video.pause();
+    const fromMs = hasVideo ? video.currentTime * 1000 : currentMs;
+    seek(stepFrame(fromMs, frameRate, direction));
+  };
+
+  const addSubtitle = () => {
+    const item = createSubtitleItem({
+      start: Math.round(currentMs),
+      end: Math.round(currentMs) + NEW_SUBTITLE_MS,
+      style: script.styles[0]?.Name ?? "Default",
+    });
+    setScript((s) => ({ ...s, events: insertAfter(s.events, activeId, [item]) }));
+    setSelectedIds([item.id]);
+  };
+
+  const deleteSelection = () => {
+    if (selectedSet.size === 0) return;
+    setScript((s) => ({ ...s, events: removeEvents(s.events, selectedSet) }));
+    setSelectedIds([]);
+  };
+
+  const copySelection = async (): Promise<boolean> => {
+    const items = events.filter((event) => selectedSet.has(event.id));
+    if (items.length === 0) return false;
+    try {
+      await navigator.clipboard.writeText(subtitlesToClipboard(items, script));
+      setMessage(`Copied ${items.length} subtitle(s)`);
+      return true;
+    } catch {
+      setMessage("Could not write to the clipboard.");
+      return false;
+    }
+  };
+
+  const cutSelection = async () => {
+    if (await copySelection()) deleteSelection();
+  };
+
+  const pasteFromClipboard = async () => {
+    let text: string;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      setMessage("Could not read the clipboard.");
+      return;
+    }
+    const parsed = subtitlesFromClipboard(text);
+    if (parsed.events.length === 0) {
+      setMessage("Clipboard has no .ass subtitles.");
+      return;
+    }
+    setScript((s) => ({
+      ...s,
+      styles: mergeMissingStyles(s.styles, parsed.styles),
+      events: insertAfter(s.events, activeId, parsed.events),
+    }));
+    setSelectedIds(parsed.events.map((event) => event.id));
+    setMessage(`Pasted ${parsed.events.length} subtitle(s)`);
+  };
+
+  // Keyboard shortcuts follow Aegisub's defaults where this editor has the feature. They apply only when
+  // focus is not in a text field, so native text editing still works there.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isEditableTarget(e.target)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+
+      if (!mod) {
+        if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+          e.preventDefault();
+          stepSelection(e.key === "ArrowUp" ? -1 : 1);
+        } else if (!e.altKey && !e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+          e.preventDefault();
+          stepFrameBy(e.key === "ArrowRight" ? 1 : -1);
+        } else if (e.key === "Delete" || e.key === "Backspace") {
+          e.preventDefault();
+          deleteSelection();
+        }
+        return;
+      }
+
+      // Keypad keys are matched by physical code so Ctrl+Numpad works regardless of NumLock.
+      if (e.code === "Numpad8" || e.code === "Numpad2") stepSelection(e.code === "Numpad8" ? -1 : 1);
+      else if (e.code === "NumpadAdd") zoomBy(1.25);
+      else if (e.code === "NumpadSubtract") zoomBy(1 / 1.25);
+      else if (key === "z" && !e.shiftKey) undo();
+      else if (key === "y" || (key === "z" && e.shiftKey)) redo();
+      else if (key === "c") void copySelection();
+      else if (key === "x") void cutSelection();
+      else if (key === "v") void pasteFromClipboard();
+      else if (key === "a") setSelectedIds(events.map((event) => event.id));
+      else if (key === "d" && !e.shiftKey) duplicateSelection();
+      else if (key === "p") togglePlayback();
+      else if (key === "1" && activeItem) seek(activeItem.start);
+      else if (key === "2" && activeItem) seek(activeItem.end);
+      else if (e.key === "Delete") deleteSelection();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  return (
+    <Stack className="screen editor-screen" p="lg" gap="md">
+      <Group justify="space-between" wrap="wrap">
+        <Title order={2}>Editor</Title>
+        <FileButton onChange={handleMediaChange} accept="video/*,audio/*">
+          {(props) => (
+            <Button {...props} size="xs">
+              Open media
+            </Button>
+          )}
+        </FileButton>
+      </Group>
+
+      <Group gap="xs" wrap="wrap">
+        <Button size="xs" variant="default" disabled={!canUndo} onClick={() => undo()}>
+          Undo
+        </Button>
+        <Button size="xs" variant="default" disabled={!canRedo} onClick={() => redo()}>
+          Redo
+        </Button>
+        <Button size="xs" variant="default" onClick={() => zoomBy(1 / 1.25)}>
+          Zoom −
+        </Button>
+        <Button size="xs" variant="default" onClick={() => zoomBy(1.25)}>
+          Zoom +
+        </Button>
+        <NumberInput
+          size="xs"
+          w={130}
+          min={1}
+          max={240}
+          step={0.001}
+          decimalScale={3}
+          suffix=" fps"
+          aria-label="Frame rate"
+          value={frameRate}
+          onChange={(value) => {
+            if (typeof value === "number" && value > 0) setFrameRate(value);
+          }}
+        />
+        <Button size="xs" onClick={addSubtitle}>Add</Button>
+        <Button size="xs" variant="default" disabled={selectedIds.length === 0} onClick={() => void copySelection()}>
+          Copy
+        </Button>
+        <Button size="xs" variant="default" disabled={selectedIds.length === 0} onClick={() => void cutSelection()}>
+          Cut
+        </Button>
+        <Button size="xs" variant="default" onClick={() => void pasteFromClipboard()}>Paste</Button>
+        <Button size="xs" variant="default" color="red" disabled={selectedIds.length === 0} onClick={deleteSelection}>
+          Delete
+        </Button>
+      </Group>
+
+      {message && <Text size="sm" c="dimmed">{message}</Text>}
+
+      <div className="editor-layout">
+        <div className="editor-layout-video">
+          {mediaUrl ? (
+            <video
+              ref={mediaRef}
+              className="editor-media"
+              src={mediaUrl}
+              controls
+              onLoadedMetadata={(e) => {
+                const seconds = e.currentTarget.duration;
+                if (Number.isFinite(seconds)) setMediaDurationMs(seconds * 1000);
+              }}
+              onTimeUpdate={(e) => setCurrentMs(e.currentTarget.currentTime * 1000)}
+            />
+          ) : (
+            <div className="editor-media-placeholder">Open a video or audio file to preview it here.</div>
+          )}
+        </div>
+
+        <div className="editor-layout-wave" ref={waveWrapRef}>
+          <Waveform
+            hasMedia={mediaUrl !== null}
+            peaks={peaks}
+            durationMs={timelineMs}
+            pxPerSecond={effectivePx}
+            events={events}
+            selectedIds={selectedSet}
+            draggableId={selectedIds.length === 1 ? selectedIds[0] : null}
+            currentMs={currentMs}
+            onSeek={seek}
+            onSelect={selectSubtitle}
+            onTimingChange={(id, start, end, gestureKey) => patchSubtitle(id, { start, end }, gestureKey)}
+            onZoomBy={zoomBy}
+          />
+        </div>
+
+        <div className="editor-layout-panel">
+          <SubtitlePanel
+            item={activeItem}
+            styleNames={script.styles.map((style) => style.Name)}
+            onChange={(patch, coalesceKey) => activeId && patchSubtitle(activeId, patch, coalesceKey ?? null)}
+          />
+        </div>
+
+        <div className="editor-layout-list">
+          <SubtitleList
+            events={events}
+            selectedIds={selectedSet}
+            onSelect={selectSubtitle}
+            onMove={moveSubtitle}
+            revealRequest={reveal}
+          />
+        </div>
+      </div>
+    </Stack>
+  );
+};

@@ -1,0 +1,114 @@
+export const MIN_PX_PER_SECOND = 10;
+export const MAX_PX_PER_SECOND = 400;
+export const DEFAULT_PX_PER_SECOND = 60;
+/** Waveform resolution: one peak value per this many seconds of audio. */
+export const PEAKS_PER_SECOND = 100;
+/** Shortest allowed subtitle when dragging its edges. */
+export const MIN_SUBTITLE_MS = 10;
+
+export type DragMode = "move" | "start" | "end";
+
+const clamp = (value: number, min: number, max: number): number => {
+  return Math.min(max, Math.max(min, value));
+};
+
+export const clampZoom = (pxPerSecond: number, minPxPerSecond = MIN_PX_PER_SECOND): number => {
+  return clamp(pxPerSecond, minPxPerSecond, MAX_PX_PER_SECOND);
+};
+
+/** The zoom at which the whole timeline just fits the viewport. Zooming out further would show empty space. */
+export const fitZoom = (viewportPx: number, durationMs: number): number => {
+  if (viewportPx <= 0 || durationMs <= 0) return MIN_PX_PER_SECOND;
+  return clamp(viewportPx / (durationMs / 1000), MIN_PX_PER_SECOND, MAX_PX_PER_SECOND);
+};
+
+export const msToPx = (ms: number, pxPerSecond: number): number => {
+  return (ms / 1000) * pxPerSecond;
+};
+
+export const pxToMs = (px: number, pxPerSecond: number): number => {
+  return (px / pxPerSecond) * 1000;
+};
+
+const FRAME_EPSILON = 1e-6;
+
+/** Returns the time of the next or previous frame boundary from `ms`, never before 0. */
+export const stepFrame = (ms: number, fps: number, direction: 1 | -1): number => {
+  const position = (ms * fps) / 1000;
+  const frame = direction > 0
+    ? Math.floor(position + FRAME_EPSILON) + 1
+    : Math.ceil(position - FRAME_EPSILON) - 1;
+  return Math.max(0, Math.round((frame * 1000) / fps));
+};
+
+const RULER_STEPS_MS = [
+  100, 200, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 300000, 600000, 1800000, 3600000,
+];
+const MIN_RULER_LABEL_PX = 80;
+
+/** Smallest "nice" tick interval whose labels keep at least `MIN_RULER_LABEL_PX` between them. */
+export const rulerStepMs = (pxPerSecond: number): number => {
+  return RULER_STEPS_MS.find((step) => (step / 1000) * pxPerSecond >= MIN_RULER_LABEL_PX)
+    ?? RULER_STEPS_MS[RULER_STEPS_MS.length - 1];
+};
+
+/** Formats a ruler label as `m:ss`, adding `.f` decimals when the tick interval is under one second. */
+export const formatRulerLabel = (ms: number, stepMs: number): string => {
+  const totalSeconds = Math.floor(ms / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const clock = hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+    : `${minutes}:${String(seconds).padStart(2, "0")}`;
+  if (stepMs >= 1000) return clock;
+  const tenths = Math.floor((ms % 1000) / 100);
+  return `${clock}.${tenths}`;
+};
+
+/** Returns the new timing for a subtitle dragged by `deltaMs` within `[0, durationMs]`. */
+export const applyDrag = (
+  range: { start: number; end: number },
+  mode: DragMode,
+  deltaMs: number,
+  durationMs: number,
+): { start: number; end: number } => {
+  const { start, end } = range;
+  if (mode === "move") {
+    const length = end - start;
+    const newStart = clamp(start + deltaMs, 0, Math.max(0, durationMs - length));
+    return { start: newStart, end: newStart + length };
+  }
+  if (mode === "start") {
+    return { start: clamp(start + deltaMs, 0, end - MIN_SUBTITLE_MS), end };
+  }
+  return { start, end: clamp(end + deltaMs, start + MIN_SUBTITLE_MS, durationMs) };
+};
+
+/**
+ * Reduces audio to one max-amplitude value (0..1) per window of `peaksPerSecond`.
+ * Multiple channels are merged by taking the loudest sample.
+ */
+export const computePeaks = (
+  channels: ArrayLike<number>[],
+  sampleRate: number,
+  peaksPerSecond: number,
+): Float32Array => {
+  const length = channels[0]?.length ?? 0;
+  const samplesPerPeak = Math.max(1, Math.floor(sampleRate / peaksPerSecond));
+  const count = Math.ceil(length / samplesPerPeak);
+  const peaks = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const from = i * samplesPerPeak;
+    const to = Math.min(length, from + samplesPerPeak);
+    let max = 0;
+    for (const channel of channels) {
+      for (let s = from; s < to; s++) {
+        const v = Math.abs(channel[s]);
+        if (v > max) max = v;
+      }
+    }
+    peaks[i] = max;
+  }
+  return peaks;
+};
