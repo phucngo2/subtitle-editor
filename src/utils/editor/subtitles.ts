@@ -139,6 +139,27 @@ export const plainSubtitleText = (text: string): string => {
     .trim();
 };
 
+/** Reading-speed thresholds (characters per second) for the subtitle list. */
+export const CPS_WARNING = 15;
+export const CPS_DANGER = 30;
+
+/** Visible characters, ignoring override tags and line breaks. */
+export const visibleCharCount = (text: string): number => {
+  const visible = text.replace(/\{[^}]*\}/g, "").replace(/\\[Nn]/g, "");
+  return [...visible].length;
+};
+
+/** Total visible characters across all subtitles. */
+export const totalCharCount = (events: SubtitleItem[]): number =>
+  events.reduce((sum, item) => sum + visibleCharCount(item.text), 0);
+
+/** Characters per second, ignoring override tags and line breaks. Null when the duration is zero. */
+export const subtitleCharsPerSecond = (item: SubtitleItem): number | null => {
+  const seconds = (item.end - item.start) / 1000;
+  if (seconds <= 0) return null;
+  return Math.round(visibleCharCount(item.text) / seconds);
+};
+
 /**
  * Aegisub's "duplicate and shift": copies the selected lines, places the copies right after the
  * selection, and moves them forward by the selection's time span. Returns the new list and the copy ids.

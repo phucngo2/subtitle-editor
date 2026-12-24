@@ -74,15 +74,15 @@ export const createEmptyScript = (): AssScript => {
   };
 };
 
-/** Parses "H:MM:SS.cc" into milliseconds. */
+/** Parses "H:MM:SS", "H:MM:SS.cc" or "H:MM:SS.mmm" into milliseconds. */
 export const parseAssTime = (value: string): number => {
-  const match = /^(\d+):(\d{1,2}):(\d{1,2})(?:\.(\d+))?$/.exec(value.trim());
+  const match = /^(\d+):(\d{1,2}):(\d{1,2})(?:\.(\d{1,3}))?$/.exec(
+    value.trim(),
+  );
   if (!match) throw new Error(`Invalid ASS time: "${value}"`);
   const [, h, m, s, frac = ""] = match;
-  const centiseconds = Number(frac.padEnd(2, "0").slice(0, 2));
-  return (
-    (Number(h) * 3600 + Number(m) * 60 + Number(s)) * 1000 + centiseconds * 10
-  );
+  const milliseconds = Number(frac.padEnd(3, "0"));
+  return (Number(h) * 3600 + Number(m) * 60 + Number(s)) * 1000 + milliseconds;
 };
 
 /** Formats milliseconds as "H:MM:SS.cc". */
@@ -95,6 +95,18 @@ export const formatAssTime = (ms: number): string => {
   const h = Math.floor(totalSeconds / 3600);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${h}:${pad(m)}:${pad(s)}.${pad(cs)}`;
+};
+
+/** Formats milliseconds as "H:MM:SS.mmm" for display and editing. */
+export const formatAssTimeMs = (ms: number): string => {
+  const totalMs = Math.max(0, Math.round(ms));
+  const millis = totalMs % 1000;
+  const totalSeconds = Math.floor(totalMs / 1000);
+  const s = totalSeconds % 60;
+  const m = Math.floor(totalSeconds / 60) % 60;
+  const h = Math.floor(totalSeconds / 3600);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${h}:${pad(m)}:${pad(s)}.${String(millis).padStart(3, "0")}`;
 };
 
 /** Splits into at most `count` fields; the last field keeps any commas. */

@@ -408,7 +408,10 @@ button:disabled,
 
 .subtitle-row {
   display: grid;
-  grid-template-columns: 28px 32px 150px 80px minmax(0, 1fr);
+  grid-template-columns: 28px 32px 100px 100px 92px 52px 48px 80px minmax(
+      0,
+      1fr
+    );
   gap: 8px;
   align-items: center;
   padding: 6px 10px;
@@ -452,9 +455,17 @@ button:disabled,
 
 .subtitle-row-index,
 .subtitle-row-time,
+.subtitle-row-chars,
+.subtitle-row-cps,
 .subtitle-row-style {
   color: var(--mantine-color-dimmed);
   white-space: nowrap;
+}
+
+.subtitle-row-time,
+.subtitle-row-chars,
+.subtitle-row-cps {
+  font-variant-numeric: tabular-nums;
 }
 
 .subtitle-row-text {
@@ -463,13 +474,43 @@ button:disabled,
   white-space: nowrap;
 }
 
+.subtitle-row-cps {
+  white-space: nowrap;
+}
+
+.subtitle-row-cps.warning {
+  color: var(--mantine-color-yellow-6);
+  font-weight: 600;
+}
+
+.subtitle-row-cps.danger {
+  color: var(--mantine-color-red-6);
+  font-weight: 600;
+}
+
+/* The total sits inside the text area's bottom-right corner, so the text gets bottom padding to avoid overlapping it. */
+.subtitle-text-field {
+  position: relative;
+}
+
+.subtitle-text-field textarea {
+  padding-bottom: 24px;
+}
+
+.subtitle-text-total {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  pointer-events: none;
+}
+
 /* The timing and style fields keep a fixed basis so they sit on one row with the formatting buttons when there is room, and share the row width when it shrinks. */
 .subtitle-fields {
-  flex: 0 1 432px;
+  flex: 0 1 560px;
   min-width: 0;
 }
 
 .subtitle-fields > * {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 1 136px;
+  min-width: 136px;
 }

@@ -23,7 +23,9 @@ import {
   plainSubtitleText,
   selectSubtitleRange,
   setSubtitleStyle,
+  subtitleCharsPerSecond,
   subtitlesFromClipboard,
+  totalCharCount,
   subtitlesToClipboard,
   wrapSelection,
 } from "../utils/editor/subtitles";
@@ -295,6 +297,39 @@ describe("text helpers", () => {
 
   it("strips override tags and line breaks for list previews", () => {
     expect(plainSubtitleText("{\\an8}Hello\\Nworld")).toBe("Hello world");
+  });
+
+  it("computes characters per second without tags or line breaks", () => {
+    const item = createSubtitleItem({
+      id: "a",
+      start: 0,
+      end: 2000,
+      text: "{\\an8}Hello\\Nworld",
+    });
+    expect(subtitleCharsPerSecond(item)).toBe(5);
+  });
+
+  it("returns null for zero-length subtitles", () => {
+    const item = createSubtitleItem({
+      id: "a",
+      start: 1000,
+      end: 1000,
+      text: "Hi",
+    });
+    expect(subtitleCharsPerSecond(item)).toBeNull();
+  });
+
+  it("totals visible characters across subtitles", () => {
+    const events = [
+      createSubtitleItem({
+        id: "a",
+        start: 0,
+        end: 1000,
+        text: "{\\an8}Hi\\Nyou",
+      }),
+      createSubtitleItem({ id: "b", start: 1000, end: 2000, text: "there" }),
+    ];
+    expect(totalCharCount(events)).toBe(10);
   });
 });
 

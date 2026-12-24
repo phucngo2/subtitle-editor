@@ -43,6 +43,7 @@ import {
   setSubtitleStyle,
   subtitlesFromClipboard,
   subtitlesToClipboard,
+  totalCharCount,
   updateEvent,
 } from "../utils/editor/subtitles";
 import {
@@ -91,6 +92,7 @@ export const EditorScreen = () => {
 
   const events = script.events;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const totalCharacters = useMemo(() => totalCharCount(events), [events]);
   const activeId = selectedIds[selectedIds.length - 1] ?? null;
   const activeItem = events.find((event) => event.id === activeId) ?? null;
   const selectedStyles = new Set(
@@ -453,6 +455,9 @@ export const EditorScreen = () => {
           disabled={selectedIds.length === 0}
           onClick={deleteSelection}
         />
+        <Text size="xs" c="dimmed">
+          {selectedIds.length} subtitle(s) selected.
+        </Text>
       </Group>
 
       {message && (
@@ -517,7 +522,7 @@ export const EditorScreen = () => {
           <SubtitlePanel
             item={activeItem}
             styleNames={script.styles.map((style) => style.Name)}
-            selectedCount={selectedIds.length}
+            totalCharacters={totalCharacters}
             selectedStyle={selectedStyle}
             onStyleChange={(style) =>
               setScript((s) => ({

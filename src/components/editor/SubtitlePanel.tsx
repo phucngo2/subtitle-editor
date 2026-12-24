@@ -1,7 +1,7 @@
 import { Group, Select, Stack, Text, Textarea, TextInput } from "@mantine/core";
 import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { formatAssTime, parseAssTime } from "../../utils/ass/ass";
+import { formatAssTimeMs, parseAssTime } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { wrapSelection } from "../../utils/editor/subtitles";
 import { IconButton } from "../IconButton";
@@ -9,7 +9,8 @@ import { IconButton } from "../IconButton";
 type SubtitlePanelProps = {
   item: SubtitleItem | null;
   styleNames: string[];
-  selectedCount: number;
+  /** Total visible characters across all subtitles in the script. */
+  totalCharacters: number;
   selectedStyle: string | null;
   onStyleChange: (style: string) => void;
   /** `coalesceKey` merges consecutive text edits from one editing session into one undo step. */
@@ -20,7 +21,7 @@ type SubtitlePanelProps = {
 const toDisplayText = (text: string) => text.replace(/\\[Nn]/g, "\n");
 const toAssText = (text: string) => text.replace(/\r?\n/g, "\\N");
 
-const TIME_FIELD_WIDTH = 112;
+const TIME_FIELD_WIDTH = 136;
 const STYLE_FIELD_WIDTH = 120;
 
 const TimeField = ({
@@ -38,7 +39,7 @@ const TimeField = ({
   disabled: boolean;
   onCommit: (ms: number) => void;
 }) => {
-  const formatted = formatAssTime(ms);
+  const formatted = formatAssTimeMs(ms);
   const [draft, setDraft] = useState(formatted);
   const [error, setError] = useState(false);
 
@@ -55,7 +56,7 @@ const TimeField = ({
       if (max !== undefined) value = Math.min(value, max);
       if (min !== undefined) value = Math.max(value, min);
       onCommit(value);
-      setDraft(formatAssTime(value));
+      setDraft(formatAssTimeMs(value));
       setError(false);
     } catch {
       setError(true);
@@ -84,7 +85,7 @@ const TimeField = ({
 export const SubtitlePanel = ({
   item,
   styleNames,
-  selectedCount,
+  totalCharacters,
   selectedStyle,
   onStyleChange,
   onChange,
@@ -121,16 +122,12 @@ export const SubtitlePanel = ({
 
   return (
     <Stack className="subtitle-panel" gap="sm">
-      <Text size="xs" c="dimmed">
-        {selectedCount} subtitle(s) selected. Style applies to all; text and
-        timing edit the active subtitle only.
-      </Text>
       <Group align="flex-end" gap="md" wrap="wrap">
         <Group
           className="subtitle-fields"
           align="flex-start"
           gap="xs"
-          wrap="nowrap"
+          wrap="wrap"
         >
           <TimeField
             label="Start"
@@ -152,7 +149,7 @@ export const SubtitlePanel = ({
             w={TIME_FIELD_WIDTH}
             disabled={!item}
             readOnly
-            value={formatAssTime(
+            value={formatAssTimeMs(
               Math.max(0, (item?.end ?? 0) - (item?.start ?? 0)),
             )}
           />
@@ -197,19 +194,24 @@ export const SubtitlePanel = ({
           />
         </Group>
       </Group>
-      <Textarea
-        ref={textRef}
-        autosize
-        minRows={3}
-        maxRows={3}
-        disabled={!item}
-        placeholder="Select a subtitle to edit its text and timing."
-        value={toDisplayText(item?.text ?? "")}
-        onFocus={() => {
-          sessionRef.current += 1;
-        }}
-        onChange={(e) => changeText(e.currentTarget.value)}
-      />
+      <div className="subtitle-text-field">
+        <Textarea
+          ref={textRef}
+          autosize
+          minRows={3}
+          maxRows={3}
+          disabled={!item}
+          placeholder="Select a subtitle to edit its text and timing."
+          value={toDisplayText(item?.text ?? "")}
+          onFocus={() => {
+            sessionRef.current += 1;
+          }}
+          onChange={(e) => changeText(e.currentTarget.value)}
+        />
+        <Text className="subtitle-text-total" size="xs" c="dimmed">
+          Total characters: {totalCharacters.toLocaleString()}
+        </Text>
+      </div>
     </Stack>
   );
 };

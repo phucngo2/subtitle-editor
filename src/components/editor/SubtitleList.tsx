@@ -8,10 +8,14 @@ import {
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { GripVertical } from "lucide-react";
 import type { SubtitleItem } from "../../utils/ass/types";
-import { formatAssTime } from "../../utils/ass/ass";
+import { formatAssTimeMs } from "../../utils/ass/ass";
 import {
+  CPS_DANGER,
+  CPS_WARNING,
   plainSubtitleText,
   selectSubtitleRange,
+  subtitleCharsPerSecond,
+  visibleCharCount,
 } from "../../utils/editor/subtitles";
 
 type SubtitleListProps = {
@@ -252,6 +256,7 @@ const SubtitleRow = ({
   ctx: RowContext;
 }) => {
   const selected = ctx.selectedIds.has(item.id);
+  const cps = subtitleCharsPerSecond(item);
   return (
     <div
       role="option"
@@ -291,9 +296,30 @@ const SubtitleRow = ({
         <GripVertical size={18} aria-hidden="true" />
       </button>
       <span className="subtitle-row-index">{index + 1}</span>
-      <span className="subtitle-row-time">
-        {formatAssTime(item.start).slice(0, -3)} →{" "}
-        {formatAssTime(item.end).slice(0, -3)}
+      <span className="subtitle-row-time" title="Start">
+        {formatAssTimeMs(item.start)}
+      </span>
+      <span className="subtitle-row-time" title="End">
+        {formatAssTimeMs(item.end)}
+      </span>
+      <span className="subtitle-row-time" title="Duration">
+        {formatAssTimeMs(Math.max(0, item.end - item.start))}
+      </span>
+      <span className="subtitle-row-chars" title="Characters">
+        {visibleCharCount(item.text)}
+      </span>
+      <span
+        className={[
+          "subtitle-row-cps",
+          cps !== null && cps >= CPS_DANGER
+            ? "danger"
+            : cps !== null && cps >= CPS_WARNING
+              ? "warning"
+              : "",
+        ].join(" ")}
+        title="Characters per second"
+      >
+        {cps ?? "-"}
       </span>
       <span className="subtitle-row-style">{item.style}</span>
       <span className="subtitle-row-text">

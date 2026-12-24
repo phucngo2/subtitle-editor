@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createEmptyScript,
   formatAssTime,
+  formatAssTimeMs,
   parseAss,
   parseAssTime,
   serializeAss,
@@ -16,6 +17,13 @@ describe("ASS time conversion", () => {
   it("rounds milliseconds to the nearest centisecond when formatting", () => {
     expect(formatAssTime(1234)).toBe("0:00:01.23");
     expect(formatAssTime(1236)).toBe("0:00:01.24");
+  });
+
+  it("keeps millisecond precision for display and editing", () => {
+    expect(formatAssTimeMs(1234)).toBe("0:00:01.234");
+    expect(formatAssTimeMs(3723450)).toBe("1:02:03.450");
+    expect(parseAssTime("0:00:01.234")).toBe(1234);
+    expect(parseAssTime("0:00:01.5")).toBe(1500);
   });
 });
 
