@@ -1,6 +1,5 @@
 import {
   ActionIcon,
-  Button,
   Group,
   Select,
   Slider,
@@ -8,8 +7,11 @@ import {
   Tooltip,
 } from "@mantine/core";
 import {
+  ListPlus,
   Pause,
   Play,
+  SkipForward,
+  SquarePlay,
   StepBack,
   StepForward,
   Volume2,
@@ -208,30 +210,37 @@ export const MediaControls = ({
       </div>
 
       <Group className="media-actions" gap="xs" wrap="nowrap">
-        <Hint label="Play the selected subtitle, then pause at its end">
-          <Button
+        <Hint label="Play Current: play the selected subtitle, then pause at its end">
+          <ActionIcon
             variant="default"
-            size="xs"
+            size="lg"
+            aria-label="Play Current"
             disabled={!canPlayCurrent}
             onClick={onPlayCurrent}
           >
-            Play Current
-          </Button>
+            <SquarePlay size={18} />
+          </ActionIcon>
         </Hint>
-        <Hint label="Select the next subtitle and play it">
-          <Button
+        <Hint label="Play Next: select the next subtitle and play it">
+          <ActionIcon
             variant="default"
-            size="xs"
+            size="lg"
+            aria-label="Play Next"
             disabled={!canPlayNext}
             onClick={onPlayNext}
           >
-            Play Next
-          </Button>
+            <SkipForward size={18} />
+          </ActionIcon>
         </Hint>
-        <Hint label="Insert a new subtitle at the current time">
-          <Button variant="default" size="xs" onClick={onInsertHere}>
-            Insert Here
-          </Button>
+        <Hint label="Insert Here: add a new subtitle at the current time">
+          <ActionIcon
+            variant="default"
+            size="lg"
+            aria-label="Insert Here"
+            onClick={onInsertHere}
+          >
+            <ListPlus size={18} />
+          </ActionIcon>
         </Hint>
       </Group>
     </>

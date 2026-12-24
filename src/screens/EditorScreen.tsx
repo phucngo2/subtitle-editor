@@ -61,6 +61,12 @@ import {
 const DEFAULT_TIMELINE_MS = 60_000;
 const NEW_SUBTITLE_MS = 2000;
 const FOLLOWING_SUBTITLE_MS = 5000;
+const MIN_VIDEO_PERCENT = 20;
+const MAX_VIDEO_PERCENT = 80;
+// The timeline and subtitle panel need this much width to keep their fields on one row.
+const MIN_SIDE_PANEL_PX = 420;
+const clampVideoPercent = (value: number): number =>
+  Math.min(MAX_VIDEO_PERCENT, Math.max(MIN_VIDEO_PERCENT, Math.round(value)));
 
 const isEditableTarget = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) return false;
@@ -118,6 +124,9 @@ export const EditorScreen = () => {
 
   // The zoom floor is the width that fits the whole timeline, so zooming out never shows empty space.
   const [waveWidth, setWaveWidth] = useState(0);
+  // Share of the row given to the video; the rest goes to the timeline and subtitle panel.
+  const [videoPercent, setVideoPercent] = useState(50);
+  const layoutRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = waveWrapRef.current;
     if (!el) return;
@@ -502,7 +511,13 @@ export const EditorScreen = () => {
         </Text>
       </Group>
 
-      <div className="editor-layout">
+      <div
+        ref={layoutRef}
+        className="editor-layout"
+        style={{
+          gridTemplateColumns: `min(calc((100% - 12px) * ${videoPercent} / 100), calc(100% - 12px - ${MIN_SIDE_PANEL_PX}px)) 12px minmax(0, 1fr)`,
+        }}
+      >
         <div className="editor-layout-video">
           {/* The subtitle canvas is positioned against the video's offset, so both share this frame. */}
           <div className="editor-media-frame">
@@ -566,6 +581,33 @@ export const EditorScreen = () => {
           )}
         </div>
 
+        <div
+          className="editor-layout-splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize video area"
+          aria-valuemin={MIN_VIDEO_PERCENT}
+          aria-valuemax={MAX_VIDEO_PERCENT}
+          aria-valuenow={videoPercent}
+          tabIndex={0}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            const rect = layoutRef.current?.getBoundingClientRect();
+            if (!rect || rect.width === 0) return;
+            setVideoPercent(
+              clampVideoPercent(((e.clientX - rect.left) / rect.width) * 100),
+            );
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft")
+              setVideoPercent((p) => clampVideoPercent(p - 2));
+            if (e.key === "ArrowRight")
+              setVideoPercent((p) => clampVideoPercent(p + 2));
+          }}
+        />
         <div className="editor-layout-wave" ref={waveWrapRef}>
           <Waveform
             hasMedia={mediaUrl !== null}

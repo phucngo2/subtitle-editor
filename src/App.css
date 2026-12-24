@@ -21,13 +21,17 @@ button:disabled,
 .app {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .app-content {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 /* Frosted-glass bar surface shared by the top nav and dialog header/footer, themed via Mantine's color scheme attribute.
@@ -179,10 +183,36 @@ button:disabled,
   cursor: not-allowed;
 }
 
+.editor-screen {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .editor-layout {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--mantine-spacing-md);
+  /* The column template is set inline from the splitter position. */
+  grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  column-gap: 0;
+  row-gap: var(--mantine-spacing-md);
+}
+
+/* Vertical handle between the video and the timeline/panel column. */
+.editor-layout-splitter {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  cursor: col-resize;
+  touch-action: none;
+  border-radius: var(--mantine-radius-sm);
+  position: relative;
+}
+
+.editor-layout-splitter:focus-visible {
+  outline: 2px solid var(--mantine-color-default-border);
+  outline-offset: 0;
 }
 
 /* Video and its control bar sit in one bordered box, as a single media panel. */
@@ -193,6 +223,7 @@ button:disabled,
   flex-direction: column;
   gap: var(--mantine-spacing-xs);
   min-height: 240px;
+  min-width: 0;
   padding: var(--mantine-spacing-xs);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
@@ -231,13 +262,13 @@ button:disabled,
 }
 
 .editor-layout-wave {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1;
   min-width: 0;
 }
 
 .editor-layout-panel {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 2;
   min-width: 0;
 }
@@ -245,11 +276,31 @@ button:disabled,
 .editor-layout-list {
   grid-column: 1 / -1;
   grid-row: 3;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 @media (max-width: 768px) {
   .editor-layout {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: none;
+    flex: none;
+    overflow-y: auto;
+    row-gap: var(--mantine-spacing-md);
+  }
+
+  .editor-layout-list {
+    min-height: 320px;
+  }
+
+  .subtitle-list {
+    flex: none;
+    height: 320px;
+  }
+
+  .editor-layout-splitter {
+    display: none;
   }
 
   .editor-layout-video,
@@ -431,7 +482,8 @@ button:disabled,
 }
 
 .subtitle-list {
-  height: 320px;
+  flex: 1;
+  min-height: 0;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
   overflow: hidden;
