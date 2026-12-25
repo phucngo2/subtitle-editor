@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import packageJson from "../../../package.json";
-import { SettingsDialog } from "../../dialogs/SettingsDialog";
+import { SettingsDialog } from "../../components/dialogs/SettingsDialog";
 import { theme } from "../../config/theme";
 
 describe("SettingsDialog", () => {
@@ -17,7 +17,7 @@ describe("SettingsDialog", () => {
     expect(screen.getByText(`Version ${packageJson.version}`)).toBeTruthy();
   });
 
-  it("switches and persists the colour scheme from the segmented control", async () => {
+  it("switches and persists the color scheme from the segmented control", async () => {
     localStorage.removeItem("mantine-color-scheme-value");
     render(
       <MantineProvider theme={theme} defaultColorScheme="light">

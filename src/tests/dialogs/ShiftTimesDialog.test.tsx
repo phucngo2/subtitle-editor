@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { describe, expect, it } from "vitest";
 import { theme } from "../../config/theme";
-import { ShiftTimesDialog } from "../../dialogs/ShiftTimesDialog";
+import { ShiftTimesDialog } from "../../components/dialogs/ShiftTimesDialog";
 import { createEmptyScript, createSubtitleItem } from "../../utils/ass/ass";
 import { scriptAtom } from "../../state/script";
 import { dialogAtom, selectedIdsAtom } from "../../state/ui";

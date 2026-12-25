@@ -20,7 +20,7 @@ export const uniqueStyleName = (
 /** ASS stores inverted alpha followed by BGR; the picker uses RGBA. */
 export const assColorToHex = (value: string): string => {
   const match = /^&H([0-9a-f]{8})&?$/i.exec(value);
-  if (!match) throw new Error("Use an ASS colour in &HAABBGGRR format.");
+  if (!match) throw new Error("Use an ASS color in &HAABBGGRR format.");
   const [, hex] = match;
   const alpha = (255 - Number.parseInt(hex.slice(0, 2), 16))
     .toString(16)
@@ -30,7 +30,7 @@ export const assColorToHex = (value: string): string => {
 
 export const hexToAssColor = (value: string): string => {
   if (!/^#[0-9a-f]{8}$/i.test(value))
-    throw new Error("Use a colour in #RRGGBBAA format.");
+    throw new Error("Use a color in #RRGGBBAA format.");
   const alpha = (255 - Number.parseInt(value.slice(7, 9), 16))
     .toString(16)
     .padStart(2, "0");

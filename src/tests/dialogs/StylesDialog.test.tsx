@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { describe, expect, it, beforeAll, vi } from "vitest";
 import { theme } from "../../config/theme";
-import { StylesDialog } from "../../dialogs/StylesDialog";
+import { StylesDialog } from "../../components/dialogs/StylesDialog";
 import { scriptAtom } from "../../state/script";
 import { createEmptyScript, createSubtitleItem } from "../../utils/ass/ass";
 import { createStyle } from "../../utils/ass/styles";
@@ -238,16 +238,16 @@ describe("StylesDialog", () => {
     expect(sample.style.textDecoration).toContain("line-through");
   });
 
-  it("rejects a text colour that is not a valid ASS colour", async () => {
+  it("rejects a text color that is not a valid ASS color", async () => {
     const store = renderDialog();
 
-    const colour = screen.getByRole("textbox", { name: "Text colour" });
-    await userEvent.clear(colour);
-    await userEvent.type(colour, "not-a-colour");
+    const color = screen.getByRole("textbox", { name: "Text color" });
+    await userEvent.clear(color);
+    await userEvent.type(color, "not-a-color");
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
 
     expect(screen.getByRole("alert").textContent).toContain(
-      "Use an ASS colour in &HAABBGGRR format.",
+      "Use an ASS color in &HAABBGGRR format.",
     );
     expect(store.get(scriptAtom).styles[0].PrimaryColour).toBe(
       createEmptyScript().styles[0].PrimaryColour,

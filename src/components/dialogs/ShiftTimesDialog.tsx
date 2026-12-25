@@ -8,11 +8,11 @@ import {
 } from "@mantine/core";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useState } from "react";
-import { NumberField } from "../components/NumberField";
-import { scriptAtom } from "../state/script";
-import { dialogAtom, selectedIdsAtom } from "../state/ui";
-import type { SubtitleItem } from "../utils/ass/types";
-import { shiftSubtitles } from "../utils/editor/subtitles";
+import { NumberField } from "../NumberField";
+import { scriptAtom } from "../../state/script";
+import { dialogAtom, selectedIdsAtom } from "../../state/ui";
+import type { SubtitleItem } from "../../utils/ass/types";
+import { shiftSubtitles } from "../../utils/editor/subtitles";
 
 type ShiftTimesFormProps = {
   events: SubtitleItem[];

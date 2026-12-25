@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider, createStore } from "jotai";
 import { beforeEach, describe, expect, it } from "vitest";
-import { HotkeySettings } from "../../dialogs/settings/HotkeySettings";
+import { HotkeySettings } from "../../components/dialogs/settings/HotkeySettings";
 import { theme } from "../../config/theme";
 import { hotkeyOverridesAtom } from "../../state/hotkeys";
 

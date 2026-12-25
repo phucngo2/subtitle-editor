@@ -9,15 +9,15 @@ import {
 } from "@mantine/core";
 import { useAtom, useSetAtom } from "jotai";
 import { useState } from "react";
-import { scriptAtom } from "../state/script";
-import { revealAtom, selectedIdsAtom } from "../state/ui";
+import { scriptAtom } from "../../state/script";
+import { revealAtom, selectedIdsAtom } from "../../state/ui";
 import {
   countMatches,
   findMatchingIds,
   findNextMatchId,
   replaceInSubtitles,
-} from "../utils/editor/findReplace";
-import type { SubtitleItem } from "../utils/ass/types";
+} from "../../utils/editor/findReplace";
+import type { SubtitleItem } from "../../utils/ass/types";
 
 type FindReplaceFormProps = {
   events: SubtitleItem[];

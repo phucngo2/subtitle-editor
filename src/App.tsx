@@ -7,16 +7,18 @@ import { EDIT_ITEMS, NAV_ITEMS, type DialogId } from "./config/navigation";
 import { theme } from "./config/theme";
 import { useDraggableModal } from "./hooks/useDraggableModal";
 import { EditorScreen } from "./screens/editor/EditorScreen";
-import { FindReplaceDialog } from "./dialogs/FindReplaceDialog";
-import { ShiftTimesDialog } from "./dialogs/ShiftTimesDialog";
-import { StylesDialog } from "./dialogs/StylesDialog";
-import { SettingsDialog } from "./dialogs/SettingsDialog";
+import { FindReplaceDialog } from "./components/dialogs/FindReplaceDialog";
+import { ShiftTimesDialog } from "./components/dialogs/ShiftTimesDialog";
+import { StylesDialog } from "./components/dialogs/StylesDialog";
+import { SettingsDialog } from "./components/dialogs/SettingsDialog";
 import { isDirtyAtom } from "./state/script";
 import { dialogAtom } from "./state/ui";
 
 import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
 import "./App.css";
+
+const WIDE_DIALOGS: DialogId[] = ["styles", "settings"];
 
 const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   styles: <StylesDialog />,
@@ -68,7 +70,7 @@ const App = () => {
         <Modal.Root
           opened={dialog !== null}
           onClose={() => setDialog(null)}
-          size="lg"
+          size={shownDialog && WIDE_DIALOGS.includes(shownDialog) ? "xl" : "lg"}
           centered
           styles={{
             header: {

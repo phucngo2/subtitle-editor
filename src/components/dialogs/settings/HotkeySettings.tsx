@@ -1,18 +1,21 @@
-import { Button, Group, Stack, Text, Tooltip } from "@mantine/core";
+import { Button, Fieldset, Group, Stack, Text, Tooltip } from "@mantine/core";
 import { useAtom, useAtomValue } from "jotai";
 import { useEffect, useState } from "react";
 import {
   HOTKEY_CATEGORIES,
   HOTKEYS,
   type HotkeyId,
-} from "../../config/hotkeys";
-import { hotkeyBindingsAtom, hotkeyOverridesAtom } from "../../state/hotkeys";
+} from "../../../config/hotkeys";
+import {
+  hotkeyBindingsAtom,
+  hotkeyOverridesAtom,
+} from "../../../state/hotkeys";
 import {
   eventToBinding,
   findActionForBinding,
   findHotkeyConflict,
   formatBinding,
-} from "../../utils/hotkeys";
+} from "../../../utils/hotkeys";
 
 type Capture = { id: HotkeyId; index: number };
 
@@ -87,48 +90,61 @@ export const HotkeySettings = () => {
         const defs = HOTKEYS.filter((def) => def.category === category);
         if (defs.length === 0) return null;
         return (
-          <Stack key={category} gap="xs">
-            <Text fw={500}>{category}</Text>
-            {defs.map((def) => {
-              const id = def.id as HotkeyId;
-              const keys = bindings[id];
-              return (
-                <Group key={id} justify="space-between" wrap="nowrap">
-                  <Text size="sm">{def.label}</Text>
-                  <Group gap="xs" wrap="nowrap">
-                    {keys.map((key, index) => {
-                      const isCapturing =
-                        capture?.id === id && capture.index === index;
-                      return (
-                        <Button
-                          key={`${key}-${index}`}
-                          size="compact-sm"
-                          variant={isCapturing ? "filled" : "default"}
-                          aria-label={`${def.label} shortcut ${index + 1}`}
-                          onClick={() => {
-                            setError(null);
-                            setCapture({ id, index });
-                          }}
-                        >
-                          {isCapturing ? "Press keys…" : formatBinding(key)}
-                        </Button>
-                      );
-                    })}
-                    <Tooltip label="Restore default" disabled={!overrides[id]}>
-                      <Button
-                        size="compact-sm"
-                        variant="subtle"
+          <Fieldset key={category} legend={category}>
+            <Stack gap="xs">
+              {defs.map((def) => {
+                const id = def.id as HotkeyId;
+                const keys = bindings[id];
+                return (
+                  <Group
+                    key={id}
+                    justify="space-between"
+                    wrap="nowrap"
+                    align="center"
+                  >
+                    <Text size="sm" style={{ flex: 1, minWidth: 0 }}>
+                      {def.label}
+                    </Text>
+                    <Group gap="xs" wrap="nowrap" align="center">
+                      <Stack gap={4} align="flex-end">
+                        {keys.map((key, index) => {
+                          const isCapturing =
+                            capture?.id === id && capture.index === index;
+                          return (
+                            <Button
+                              key={`${key}-${index}`}
+                              size="compact-sm"
+                              variant={isCapturing ? "filled" : "default"}
+                              aria-label={`${def.label} shortcut ${index + 1}`}
+                              onClick={() => {
+                                setError(null);
+                                setCapture({ id, index });
+                              }}
+                            >
+                              {isCapturing ? "Press keys…" : formatBinding(key)}
+                            </Button>
+                          );
+                        })}
+                      </Stack>
+                      <Tooltip
+                        label="Restore default"
                         disabled={!overrides[id]}
-                        onClick={() => resetOne(id)}
                       >
-                        Reset
-                      </Button>
-                    </Tooltip>
+                        <Button
+                          size="compact-sm"
+                          variant="subtle"
+                          disabled={!overrides[id]}
+                          onClick={() => resetOne(id)}
+                        >
+                          Reset
+                        </Button>
+                      </Tooltip>
+                    </Group>
                   </Group>
-                </Group>
-              );
-            })}
-          </Stack>
+                );
+              })}
+            </Stack>
+          </Fieldset>
         );
       })}
     </Stack>

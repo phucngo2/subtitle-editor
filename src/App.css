@@ -85,49 +85,43 @@ button:disabled,
   overflow-wrap: anywhere;
 }
 
-/* Styles dialog: the form scrolls while the undo/redo and save/cancel footer stays visible. */
+/* Styles dialog: presets and preview on the left, the form scrolls on the right, and the undo/redo and save/cancel footer stays visible. */
 .styles-dialog {
-  display: grid;
-  /* The body row takes the space left between the sticky header and the footer. */
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   /* Leaves room for the modal header and margins so only the body scrolls, not the modal. */
   max-height: min(calc(90dvh - 140px), 760px);
 }
 
-/* Script style row: stays pinned under the header while the form below scrolls. The bottom border matches the footer divider. */
-.styles-dialog-sticky {
-  flex-shrink: 0;
-  margin-inline: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
-  padding: var(--mantine-spacing-md)
-    var(--mb-padding, var(--mantine-spacing-md)) var(--mantine-spacing-md);
-  border-bottom: 1px solid var(--mantine-color-default-border);
-}
-
-/* Script style controls on the left, text preview on the right; they stack on narrow screens. */
-.styles-dialog-top {
+/* Sits between the modal header and the footer; the sidebar and form pane sit side by side in it. */
+.styles-dialog-main {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Extends to the modal edges so the pane's scrollbar sits on the right edge. */
+  margin-inline: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
+}
+
+.styles-dialog-sidebar {
+  display: flex;
+  flex-direction: column;
   gap: var(--mantine-spacing-md);
+  flex: 0 0 240px;
+  min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border-right: 1px solid var(--mantine-color-default-border);
+  overflow-y: auto;
 }
 
-.styles-dialog-controls {
-  flex: 1 1 240px;
-  min-width: 0;
-}
-
-.styles-dialog-top .style-preview {
-  flex: 1 1 200px;
-  min-width: 0;
-  max-height: 140px;
+.styles-dialog-sidebar .style-preview {
   overflow: hidden;
 }
 
 .styles-dialog-body {
-  /* Stretched grid row, so the scroll area below gets a definite height. */
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
-  /* Extends to the modal edges so the scrollbar sits on the right edge. */
-  margin-inline: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
 }
 
 .styles-dialog-body .mantine-ScrollArea-viewport {
@@ -145,14 +139,40 @@ button:disabled,
   padding-block: var(--mantine-spacing-md);
 }
 
-/* Extends the scroll area to the modal edges so the scrollbar sits on the right edge. */
-.settings-dialog-body {
+/* Sidebar and content pane fill the modal body. The pane's scrollbar sits on the modal's right edge. */
+.settings-dialog {
+  display: flex;
+  align-items: stretch;
+  height: min(70vh, 560px);
   margin-inline: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
+  margin-bottom: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
 }
 
-/* Tab content keeps the modal's inline padding inside the scroll area. */
-.settings-dialog-tabs {
-  padding-inline: var(--mb-padding, var(--mantine-spacing-md));
+.settings-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 200px;
+  padding: var(--mantine-spacing-md);
+  border-right: 1px solid var(--mantine-color-default-border);
+}
+
+.settings-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.settings-content .mantine-ScrollArea-viewport {
+  height: 100%;
+}
+
+.settings-content-inner {
+  min-width: 0;
+  padding: var(--mantine-spacing-md)
+    var(--mb-padding, var(--mantine-spacing-md));
+}
+
+.settings-sidebar .mantine-NavLink-root {
+  border-radius: var(--mantine-radius-md);
 }
 
 /* Extends the divider to the modal edges by cancelling the modal body padding. */

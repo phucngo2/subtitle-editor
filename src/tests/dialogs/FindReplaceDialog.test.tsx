@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { describe, expect, it } from "vitest";
 import { theme } from "../../config/theme";
-import { FindReplaceDialog } from "../../dialogs/FindReplaceDialog";
+import { FindReplaceDialog } from "../../components/dialogs/FindReplaceDialog";
 import { scriptAtom } from "../../state/script";
 import { revealAtom, selectedIdsAtom } from "../../state/ui";
 import { createEmptyScript, createSubtitleItem } from "../../utils/ass/ass";

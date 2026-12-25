@@ -33,7 +33,7 @@ import {
   uniqueStyleName,
 } from "../../utils/ass/styles";
 
-describe("style colours", () => {
+describe("style colors", () => {
   it("converts BGR ordering and inverted opacity in both directions", () => {
     expect(assColorToHex("&H80123456")).toBe("#5634127F");
     expect(hexToAssColor("#5634127f")).toBe("&H80123456");

@@ -30,17 +30,17 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { IconButton } from "../components/IconButton";
-import { NumberField } from "../components/NumberField";
-import { FONT_FAMILIES } from "../config/fonts";
+import { IconButton } from "../IconButton";
+import { NumberField } from "../NumberField";
+import { FONT_FAMILIES } from "../../config/fonts";
 import {
   canRedoAtom,
   canUndoAtom,
   redoAtom,
   scriptAtom,
   undoAtom,
-} from "../state/script";
-import type { AssStyle } from "../utils/ass/types";
+} from "../../state/script";
+import type { AssStyle } from "../../utils/ass/types";
 import {
   assColorToHex,
   createStyle,
@@ -48,7 +48,7 @@ import {
   hexToAssColor,
   saveStyle,
   uniqueStyleName,
-} from "../utils/ass/styles";
+} from "../../utils/ass/styles";
 
 const numericFields = [
   { key: "Fontsize", label: "Font size", min: 1, max: 1000 },
@@ -65,10 +65,10 @@ const numericFields = [
 ];
 
 const colorFields = [
-  { key: "PrimaryColour", label: "Text colour" },
-  { key: "SecondaryColour", label: "Secondary / karaoke colour" },
-  { key: "OutlineColour", label: "Outline colour" },
-  { key: "BackColour", label: "Shadow / box colour" },
+  { key: "PrimaryColour", label: "Text color" },
+  { key: "SecondaryColour", label: "Secondary color" },
+  { key: "OutlineColour", label: "Outline color" },
+  { key: "BackColour", label: "Shadow / box color" },
 ];
 
 const alignmentOptions = [
@@ -102,7 +102,7 @@ const StylePreview = ({ style }: { style: AssStyle }) => {
   return (
     <Paper withBorder p="md" className="style-preview">
       <Text size="xs" c="dimmed" mb="xs">
-        Font and text colour preview (not an ASS renderer)
+        Font and text color preview (not an ASS renderer)
       </Text>
       <div
         style={{
@@ -259,7 +259,7 @@ const StyleForm = ({
             </SimpleGrid>
           </Stack>
         </Fieldset>
-        <Fieldset legend="Colours">
+        <Fieldset legend="Colors">
           <SimpleGrid cols={{ base: 1, sm: 2 }}>
             {colorFields.map(({ key, label }) => {
               const valid = /^&H[0-9a-f]{8}&?$/i.test(draft[key]);
@@ -385,19 +385,22 @@ export const StylesDialog = () => {
 
   const styleControls = (
     <Stack gap={2}>
-      <Group gap="xs" align="end" wrap="nowrap">
-        <Select
-          label="Style Presets"
-          data={script.styles.map((style) => style.Name)}
-          value={selected?.Name ?? null}
-          allowDeselect={false}
-          onChange={(value) => {
-            setSelectedName(value);
-            setPending(null);
-            setReplacement(null);
-            setError(null);
-          }}
-        />
+      <Select
+        label="Style Presets"
+        data={script.styles.map((style) => style.Name)}
+        value={selected?.Name ?? null}
+        allowDeselect={false}
+        onChange={(value) => {
+          setSelectedName(value);
+          setPending(null);
+          setReplacement(null);
+          setError(null);
+        }}
+      />
+      {selected && !pending && (
+        <Text size="xs">Used by {usage} subtitle(s).</Text>
+      )}
+      <Group gap="xs" mt="xs" wrap="nowrap">
         <IconButton
           label="New style"
           icon={Plus}
@@ -428,42 +431,37 @@ export const StylesDialog = () => {
           />
         )}
       </Group>
-      {selected && !pending && (
-        <Text size="xs">Used by {usage} subtitle(s).</Text>
-      )}
     </Stack>
   );
 
   return (
     <div className="styles-dialog">
-      <div className="styles-dialog-sticky">
-        <div className="styles-dialog-top">
-          <div className="styles-dialog-controls">{styleControls}</div>
+      <div className="styles-dialog-main">
+        <div className="styles-dialog-sidebar">
+          {styleControls}
           {previewStyle && <StylePreview style={previewStyle} />}
         </div>
-      </div>
-      <ScrollArea className="styles-dialog-body" type="auto">
-        <Stack gap="md" className="styles-dialog-form">
-          {error && (
-            <Alert color="red" role="alert">
-              {error}
-            </Alert>
-          )}
-          {selected && !pending && usage > 0 && script.styles.length > 1 && (
-            <Group align="end">
-              <Select
-                label="Replacement when deleting"
-                placeholder="Choose a style"
-                data={script.styles
-                  .filter((style) => style.Name !== selected.Name)
-                  .map((style) => style.Name)}
-                value={replacement}
-                onChange={setReplacement}
-              />
-            </Group>
-          )}
-          {formStyle && (
-            <>
+        <ScrollArea className="styles-dialog-body" type="auto" scrollbars="y">
+          <Stack gap="md" className="styles-dialog-form">
+            {error && (
+              <Alert color="red" role="alert">
+                {error}
+              </Alert>
+            )}
+            {selected && !pending && usage > 0 && script.styles.length > 1 && (
+              <Group align="end">
+                <Select
+                  label="Replacement when deleting"
+                  placeholder="Choose a style"
+                  data={script.styles
+                    .filter((style) => style.Name !== selected.Name)
+                    .map((style) => style.Name)}
+                  value={replacement}
+                  onChange={setReplacement}
+                />
+              </Group>
+            )}
+            {formStyle && (
               <StyleForm
                 key={JSON.stringify([
                   formRevision,
@@ -483,10 +481,10 @@ export const StylesDialog = () => {
                   setError(null);
                 }}
               />
-            </>
-          )}
-        </Stack>
-      </ScrollArea>
+            )}
+          </Stack>
+        </ScrollArea>
+      </div>
       <Group
         className="styles-dialog-footer"
         justify="space-between"
