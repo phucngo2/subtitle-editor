@@ -21,6 +21,8 @@ export const SubtitleListGroup = ({ editing }: SubtitleListGroupProps) => (
         )
       }
       revealRequest={editing.reveal}
+      onToggleComment={editing.toggleCommentSelection}
+      onSortByTime={editing.sortByTime}
     />
   </div>
 );

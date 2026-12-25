@@ -6,7 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import WaveSurfer from "wavesurfer.js";
-import { getPlayheadMs, usePlayheadMs } from "../../state/playhead";
+import { getPlayheadMs } from "../../state/playhead";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
   applyDrag,
@@ -25,6 +25,7 @@ import {
   type DragMode,
 } from "../../utils/editor/timeline";
 import { plainSubtitleText } from "../../utils/editor/subtitles";
+import { Playhead } from "./Playhead";
 
 const RULER_HEIGHT = 24;
 const TRACK_HEIGHT = 150;
@@ -81,20 +82,6 @@ const snapTargets = (events: SubtitleItem[], exceptId: string): number[] => {
   for (const item of events)
     if (item.id !== exceptId) times.push(item.start, item.end);
   return times;
-};
-
-/**
- * Playhead line. It reads the playhead store itself, so playback ticks re-render only this line
- * and not the subtitle blocks.
- */
-const Playhead = ({ pxPerSecond }: { pxPerSecond: number }) => {
-  const currentMs = usePlayheadMs();
-  return (
-    <div
-      className="playhead"
-      style={{ left: msToPx(currentMs, pxPerSecond) }}
-    />
-  );
 };
 
 export const Waveform = ({

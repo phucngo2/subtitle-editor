@@ -15,10 +15,7 @@ import { importScriptAtom, isDirtyAtom, newScriptAtom } from "../state/script";
 import { parseAss } from "../utils/ass/ass";
 import { notify } from "../utils/notify";
 import { MEDIA_ACCEPT } from "../utils/pickFile";
-
-const MenuShortcut = ({ children }: { children: string }) => (
-  <span className="tooltip-shortcut">{children}</span>
-);
+import { MenuShortcut } from "./MenuShortcut";
 
 /** The File menu: New, Open media, Import .ass, Save As and Save. It reports through toasts. */
 export const FileMenu = () => {

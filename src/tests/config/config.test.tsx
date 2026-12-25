@@ -9,7 +9,7 @@ describe("navigation config", () => {
   it("covers every dialog id exactly once across the nav and edit menus", () => {
     const ids = [...NAV_ITEMS, ...EDIT_ITEMS].map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.sort()).toEqual(["find", "settings", "shift", "styles"]);
+    expect(ids.sort()).toEqual(["find", "lead", "settings", "shift", "styles"]);
   });
 });
 

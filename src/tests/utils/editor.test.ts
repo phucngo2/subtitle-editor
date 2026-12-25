@@ -35,11 +35,15 @@ import {
   setSubtitleStyle,
   subtitleCharsPerSecond,
   subtitlesFromClipboard,
-  totalCharCount,
   subtitlesToClipboard,
   shiftSubtitles,
   splitSubtitle,
   wrapSelection,
+  sortByStart,
+  toggleComment,
+  applyLeadInOut,
+  nudgeFrame,
+  colorTags,
 } from "../../utils/editor/subtitles";
 import {
   countMatches,
@@ -503,19 +507,6 @@ describe("text helpers", () => {
     });
     expect(subtitleCharsPerSecond(item)).toBeNull();
   });
-
-  it("totals visible characters across subtitles", () => {
-    const events = [
-      createSubtitleItem({
-        id: "a",
-        start: 0,
-        end: 1000,
-        text: "{\\an8}Hi\\Nyou",
-      }),
-      createSubtitleItem({ id: "b", start: 1000, end: 2000, text: "there" }),
-    ];
-    expect(totalCharCount(events)).toBe(10);
-  });
 });
 
 describe("createFollowingSubtitle", () => {
@@ -747,5 +738,75 @@ describe("findBoundary", () => {
   it("returns null when there is no boundary in that direction", () => {
     expect(findBoundary(events, 4000, 1)).toBeNull();
     expect(findBoundary(events, 500, -1)).toBeNull();
+  });
+});
+
+describe("sortByStart", () => {
+  it("orders by start, then end, keeping the input untouched", () => {
+    const a = createSubtitleItem({ id: "a", start: 2000, end: 3000 });
+    const b = createSubtitleItem({ id: "b", start: 1000, end: 4000 });
+    const c = createSubtitleItem({ id: "c", start: 1000, end: 2000 });
+    const input = [a, b, c];
+    expect(sortByStart(input).map((e) => e.id)).toEqual(["c", "b", "a"]);
+    expect(input.map((e) => e.id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("toggleComment", () => {
+  const events = () => [
+    createSubtitleItem({ id: "a", start: 0, end: 1000 }),
+    createSubtitleItem({ id: "b", start: 1000, end: 2000, comment: true }),
+  ];
+
+  it("makes every selected subtitle a comment when any is not one", () => {
+    const result = toggleComment(events(), new Set(["a", "b"]));
+    expect(result.map((e) => e.comment)).toEqual([true, true]);
+  });
+
+  it("clears the comment flag when all selected subtitles are comments", () => {
+    const result = toggleComment(events(), new Set(["b"]));
+    expect(result.map((e) => e.comment)).toEqual([false, false]);
+  });
+});
+
+describe("applyLeadInOut", () => {
+  it("stops lead in at the previous subtitle and lead out at the next one", () => {
+    const events = [
+      createSubtitleItem({ id: "a", start: 0, end: 1000 }),
+      createSubtitleItem({ id: "b", start: 1500, end: 2000 }),
+      createSubtitleItem({ id: "c", start: 3000, end: 4000 }),
+    ];
+    const result = applyLeadInOut(events, new Set(["b"]), 2000, 2000);
+    expect(result[1]).toMatchObject({ start: 1000, end: 3000 });
+    expect(result[0]).toBe(events[0]);
+  });
+
+  it("never moves a start below zero", () => {
+    const events = [createSubtitleItem({ id: "a", start: 300, end: 1000 })];
+    const result = applyLeadInOut(events, new Set(["a"]), 5000, 0);
+    expect(result[0].start).toBe(0);
+  });
+});
+
+describe("nudgeFrame", () => {
+  it("moves the start by one frame and keeps the minimum length", () => {
+    const item = createSubtitleItem({ start: 1000, end: 1020 });
+    expect(nudgeFrame(item, "start", 1, 25).start).toBe(1020 - 10);
+    expect(nudgeFrame(item, "start", -1, 25).start).toBe(960);
+  });
+
+  it("moves the end by one frame", () => {
+    const item = createSubtitleItem({ start: 1000, end: 2000 });
+    expect(nudgeFrame(item, "end", 1, 25).end).toBe(2040);
+  });
+});
+
+describe("colorTags", () => {
+  it("converts #RRGGBB to ASS BGR override tags", () => {
+    expect(colorTags("#FF8000")).toEqual(["{\\c&H0080FF&}", "{\\c}"]);
+  });
+
+  it("returns null for an invalid color", () => {
+    expect(colorTags("red")).toBeNull();
   });
 });

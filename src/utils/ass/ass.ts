@@ -167,7 +167,7 @@ export const parseAss = (content: string): AssScript => {
     } else if (section === "events") {
       if (keyLower === "format") {
         eventFormat = parseFormatLine(value);
-      } else if (keyLower === "dialogue") {
+      } else if (keyLower === "dialogue" || keyLower === "comment") {
         const values = splitFields(value, eventFormat.length);
         const field = (name: string) => {
           const index = eventFormat.findIndex(
@@ -187,6 +187,7 @@ export const parseAss = (content: string): AssScript => {
           marginV: toInt(field("MarginV")),
           effect: field("Effect") ?? "",
           text: field("Text") ?? "",
+          comment: keyLower === "comment",
         });
       }
     }
@@ -233,7 +234,7 @@ export const serializeAss = (script: AssScript): string => {
       // A raw newline would break the line; ASS encodes line breaks as \N.
       event.text.replace(/\r?\n/g, "\\N"),
     ];
-    out.push(`Dialogue: ${values.join(",")}`);
+    out.push(`${event.comment ? "Comment" : "Dialogue"}: ${values.join(",")}`);
   }
 
   return out.join("\n") + "\n";
@@ -252,6 +253,7 @@ export const createSubtitleItem = (
     marginV: 0,
     effect: "",
     text: "",
+    comment: false,
     ...overrides,
   };
 };

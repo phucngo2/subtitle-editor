@@ -8,6 +8,7 @@ import { createSubtitleItem } from "../../../utils/ass/ass";
 import type { AssScript, SubtitleItem } from "../../../utils/ass/types";
 import { notify } from "../../../utils/notify";
 import {
+  applyLeadInOut,
   createFollowingSubtitle,
   createPrecedingSubtitle,
   duplicateShift,
@@ -17,13 +18,15 @@ import {
   joinSubtitles,
   mergeMissingStyles,
   moveItem,
+  nudgeFrame,
   pasteOverSubtitles,
   removeEvents,
   setSubtitleStyle,
+  sortByStart,
   splitSubtitle,
   subtitlesFromClipboard,
   subtitlesToClipboard,
-  totalCharCount,
+  toggleComment,
   updateEvent,
 } from "../../../utils/editor/subtitles";
 import { MIN_SUBTITLE_MS, snapToFrame } from "../../../utils/editor/timeline";
@@ -49,7 +52,6 @@ export const useSubtitleEditing = ({
 
   const events = script.events;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
-  const totalCharacters = useMemo(() => totalCharCount(events), [events]);
   const activeId = selectedIds[selectedIds.length - 1] ?? null;
   const activeIndex = events.findIndex((event) => event.id === activeId);
   const activeItem = events.find((event) => event.id === activeId) ?? null;
@@ -317,13 +319,46 @@ export const useSubtitleEditing = ({
     });
   };
 
+  const toggleCommentSelection = () => {
+    if (selectedSet.size === 0) return;
+    setScript((s) => ({
+      ...s,
+      events: toggleComment(s.events, selectedSet),
+    }));
+  };
+
+  const sortByTime = () => {
+    if (events.length < 2) return;
+    setScript((s) => ({ ...s, events: sortByStart(s.events) }));
+  };
+
+  const applyLeadToSelection = (leadInMs: number, leadOutMs: number) => {
+    if (selectedSet.size === 0) return;
+    setScript((s) => ({
+      ...s,
+      events: applyLeadInOut(s.events, selectedSet, leadInMs, leadOutMs),
+    }));
+  };
+
+  /** Moves one edge of the active subtitle by a single video frame. */
+  const nudgeActiveFrame = (field: "start" | "end", direction: 1 | -1) => {
+    if (activeId === null) return;
+    editScript((s) => ({
+      ...s,
+      events: s.events.map((event) =>
+        event.id === activeId
+          ? nudgeFrame(event, field, direction, frameRate)
+          : event,
+      ),
+    }));
+  };
+
   return {
     script,
     events,
     selectedIds,
     selectedSet,
     selectedStyle,
-    totalCharacters,
     activeItem,
     canPlayNext,
     reveal,
@@ -350,6 +385,10 @@ export const useSubtitleEditing = ({
     playCurrent,
     playNext,
     playSelection,
+    toggleCommentSelection,
+    sortByTime,
+    applyLeadToSelection,
+    nudgeActiveFrame,
     moveSubtitle,
     patchSubtitle,
     patchActive,

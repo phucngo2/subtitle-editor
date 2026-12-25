@@ -1,11 +1,4 @@
-import {
-  ActionIcon,
-  Group,
-  Select,
-  Slider,
-  Text,
-  Tooltip,
-} from "@mantine/core";
+import { ActionIcon, Group, Select, Slider, Text } from "@mantine/core";
 import {
   ListPlus,
   Pause,
@@ -17,34 +10,13 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { useHotkeyLabels } from "../../hooks/useHotkeyLabels";
 import { usePlayheadMs } from "../../state/playhead";
 import { formatAssTimeMs } from "../../utils/ass/ass";
-import { TooltipLabel } from "../IconButton";
+import { Hint } from "./Hint";
 
 const PLAYBACK_RATES = ["0.5", "0.75", "1", "1.25", "1.5", "2"];
-
-/** Wraps a control in a tooltip; the span keeps the tooltip anchor from breaking flex layout. */
-const Hint = ({
-  label,
-  shortcut,
-  className,
-  children,
-}: {
-  label: string;
-  shortcut?: string;
-  className?: string;
-  children: ReactNode;
-}) => (
-  <Tooltip
-    label={<TooltipLabel label={label} shortcut={shortcut} />}
-    withArrow
-    events={{ hover: true, focus: true, touch: false }}
-  >
-    <span className={`icon-button-tooltip ${className ?? ""}`}>{children}</span>
-  </Tooltip>
-);
 
 type MediaControlsProps = {
   videoRef: RefObject<HTMLVideoElement | null>;

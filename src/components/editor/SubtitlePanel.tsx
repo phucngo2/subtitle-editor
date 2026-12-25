@@ -1,88 +1,47 @@
-import { Group, Select, Stack, Text, Textarea, TextInput } from "@mantine/core";
+import {
+  Group,
+  Input,
+  Select,
+  Stack,
+  Switch,
+  Text,
+  Textarea,
+  TextInput,
+} from "@mantine/core";
 import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { formatAssTimeMs, parseAssTime } from "../../utils/ass/ass";
+import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { formatAssTimeMs } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
-import { wrapSelection } from "../../utils/editor/subtitles";
+import { visibleCharCount, wrapSelection } from "../../utils/editor/subtitles";
 import { MIN_SUBTITLE_MS } from "../../utils/editor/timeline";
 import { IconButton } from "../IconButton";
+import { ColorPopover } from "./ColorPopover";
+import { TIME_FIELD_WIDTH, TimeField } from "./TimeField";
 
 type SubtitlePanelProps = {
   item: SubtitleItem | null;
   styleNames: string[];
-  /** Total visible characters across all subtitles in the script. */
-  totalCharacters: number;
   selectedStyle: string | null;
   onStyleChange: (style: string) => void;
   /** `coalesceKey` merges consecutive text edits from one editing session into one undo step. */
   onChange: (patch: Partial<SubtitleItem>, coalesceKey?: string) => void;
+  /** Selects the previous (-1) or next (1) subtitle from the text box. */
+  onStepSelection: (step: number) => void;
 };
 
 /** Shows ASS line breaks (\N) as real newlines so the text is easy to edit. */
 const toDisplayText = (text: string) => text.replace(/\\[Nn]/g, "\n");
 const toAssText = (text: string) => text.replace(/\r?\n/g, "\\N");
 
-const TIME_FIELD_WIDTH = 136;
 const STYLE_FIELD_WIDTH = 120;
-
-const TimeField = ({
-  label,
-  ms,
-  disabled,
-  onCommit,
-}: {
-  label: string;
-  ms: number;
-  disabled: boolean;
-  onCommit: (ms: number) => void;
-}) => {
-  const formatted = formatAssTimeMs(ms);
-  const [draft, setDraft] = useState(formatted);
-  const [error, setError] = useState(false);
-
-  // Follow external changes (for example, dragging on the waveform).
-  useEffect(() => {
-    setDraft(formatted);
-    setError(false);
-  }, [formatted]);
-
-  const commit = () => {
-    try {
-      const value = parseAssTime(draft);
-      onCommit(value);
-      setDraft(formatAssTimeMs(value));
-      setError(false);
-    } catch {
-      setError(true);
-      setDraft(formatted);
-    }
-  };
-
-  return (
-    <TextInput
-      label={label}
-      size="xs"
-      w={TIME_FIELD_WIDTH}
-      disabled={disabled}
-      value={draft}
-      error={error ? "Use H:MM:SS.cc" : undefined}
-      // Only digits, ":" and "." can be typed; full validation still happens on commit.
-      onChange={(e) => setDraft(e.currentTarget.value.replace(/[^0-9:.]/g, ""))}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") commit();
-      }}
-    />
-  );
-};
 
 export const SubtitlePanel = ({
   item,
   styleNames,
-  totalCharacters,
   selectedStyle,
   onStyleChange,
   onChange,
+  onStepSelection,
 }: SubtitlePanelProps) => {
   const textRef = useRef<HTMLTextAreaElement>(null);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
@@ -114,6 +73,20 @@ export const SubtitlePanel = ({
     });
   };
 
+  /** Ctrl/Cmd+Enter moves to the next subtitle, Alt+Up/Down to the previous or next one, keeping focus in the box. */
+  const onTextKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      onStepSelection(1);
+    } else if (e.altKey && e.key === "ArrowUp") {
+      e.preventDefault();
+      onStepSelection(-1);
+    } else if (e.altKey && e.key === "ArrowDown") {
+      e.preventDefault();
+      onStepSelection(1);
+    }
+  };
+
   return (
     <Stack className="subtitle-panel" gap="sm">
       <Stack className="subtitle-box" gap="sm">
@@ -124,6 +97,19 @@ export const SubtitlePanel = ({
             gap="xs"
             wrap="nowrap"
           >
+            <Select
+              label="Style"
+              size="xs"
+              w={STYLE_FIELD_WIDTH}
+              disabled={!item}
+              data={styleNames}
+              value={selectedStyle}
+              placeholder="Mixed styles"
+              allowDeselect={false}
+              onChange={(style) => {
+                if (style) onStyleChange(style);
+              }}
+            />
             <TimeField
               label="Start"
               ms={item?.start ?? 0}
@@ -162,19 +148,18 @@ export const SubtitlePanel = ({
                 Math.max(0, (item?.end ?? 0) - (item?.start ?? 0)),
               )}
             />
-            <Select
-              label="Style"
-              size="xs"
-              w={STYLE_FIELD_WIDTH}
-              disabled={!item}
-              data={styleNames}
-              value={selectedStyle}
-              placeholder="Mixed styles"
-              allowDeselect={false}
-              onChange={(style) => {
-                if (style) onStyleChange(style);
-              }}
-            />
+            <Input.Wrapper label="Comment" size="xs">
+              <Group h={30} align="center">
+                <Switch
+                  aria-label="Comment"
+                  disabled={!item}
+                  checked={item?.comment ?? false}
+                  onChange={(e) =>
+                    onChange({ comment: e.currentTarget.checked })
+                  }
+                />
+              </Group>
+            </Input.Wrapper>
           </Group>
           <Group gap="xs" wrap="nowrap">
             <IconButton
@@ -201,6 +186,10 @@ export const SubtitlePanel = ({
               disabled={!item}
               onClick={() => applyWrap("{\\s1}", "{\\s0}")}
             />
+            <ColorPopover
+              disabled={!item}
+              onApply={(open, close) => applyWrap(open, close)}
+            />
           </Group>
         </Group>
         <div className="subtitle-text-field">
@@ -216,9 +205,10 @@ export const SubtitlePanel = ({
               sessionRef.current += 1;
             }}
             onChange={(e) => changeText(e.currentTarget.value)}
+            onKeyDown={onTextKeyDown}
           />
           <Text className="subtitle-text-total" size="xs" c="dimmed">
-            Total characters: {totalCharacters.toLocaleString()}
+            Characters: {visibleCharCount(item?.text ?? "").toLocaleString()}
           </Text>
         </div>
       </Stack>

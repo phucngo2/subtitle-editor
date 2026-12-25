@@ -575,7 +575,7 @@ button:disabled,
 
 .subtitle-row {
   display: grid;
-  grid-template-columns: 28px 32px 100px 100px 92px 52px 48px 80px minmax(
+  grid-template-columns: 28px 32px 28px 100px 100px 92px 52px 48px 80px minmax(
       0,
       1fr
     );
@@ -629,9 +629,14 @@ button:disabled,
 .subtitle-row-time,
 .subtitle-row-chars,
 .subtitle-row-cps,
-.subtitle-row-style {
+.subtitle-row-style,
+.subtitle-row-comment {
   color: var(--mantine-color-dimmed);
   white-space: nowrap;
+}
+
+.subtitle-row-comment {
+  font-style: italic;
 }
 
 .subtitle-row-time,

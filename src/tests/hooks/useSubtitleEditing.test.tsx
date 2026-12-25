@@ -73,7 +73,6 @@ describe("useSubtitleEditing selection", () => {
     const { result } = setup([a, b, c], ["a", "b"]);
     expect(result.current.activeItem?.id).toBe("b");
     expect(result.current.selectedStyle).toBe("Default");
-    expect(result.current.totalCharacters).toBe(11);
 
     act(() => result.current.selectSubtitle("c", true));
     expect(result.current.activeItem?.id).toBe("c");

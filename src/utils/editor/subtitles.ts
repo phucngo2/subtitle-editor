@@ -1,5 +1,6 @@
 import { createSubtitleItem, parseAss, serializeAss } from "../ass/ass";
 import type { AssScript, AssStyle, SubtitleItem } from "../ass/types";
+import { MIN_SUBTITLE_MS, stepFrame } from "./timeline";
 
 export const updateEvent = (
   events: SubtitleItem[],
@@ -308,10 +309,6 @@ export const visibleCharCount = (text: string): number => {
   return [...visible].length;
 };
 
-/** Total visible characters across all subtitles. */
-export const totalCharCount = (events: SubtitleItem[]): number =>
-  events.reduce((sum, item) => sum + visibleCharCount(item.text), 0);
-
 /** Characters per second, ignoring override tags and line breaks. Null when the duration is zero. */
 export const subtitleCharsPerSecond = (item: SubtitleItem): number | null => {
   const seconds = (item.end - item.start) / 1000;
@@ -404,4 +401,94 @@ export const findBoundary = (
     }
   }
   return best;
+};
+
+/** Returns the events ordered by start time, then end time. The sort is stable, so equal times keep their order. */
+export const sortByStart = (events: SubtitleItem[]): SubtitleItem[] =>
+  [...events].sort((a, b) => a.start - b.start || a.end - b.end);
+
+/**
+ * Flips the comment flag of the given subtitles. If any of them is not a comment yet, all become comments;
+ * otherwise all stop being comments.
+ */
+export const toggleComment = (
+  events: SubtitleItem[],
+  ids: Set<string>,
+): SubtitleItem[] => {
+  const turnOn = events.some((event) => ids.has(event.id) && !event.comment);
+  return events.map((event) =>
+    ids.has(event.id) && event.comment !== turnOn
+      ? { ...event, comment: turnOn }
+      : event,
+  );
+};
+
+/**
+ * Extends the selected subtitles earlier by `leadInMs` and later by `leadOutMs`. An extension stops at the
+ * nearest other subtitle, so lead time never creates an overlap, and never goes below zero.
+ */
+export const applyLeadInOut = (
+  events: SubtitleItem[],
+  ids: Set<string>,
+  leadInMs: number,
+  leadOutMs: number,
+): SubtitleItem[] =>
+  events.map((event) => {
+    if (!ids.has(event.id)) return event;
+    const others = events.filter((other) => other.id !== event.id);
+    const previousEnd = Math.max(
+      0,
+      ...others.filter((o) => o.end <= event.start).map((o) => o.end),
+    );
+    const nextStart = Math.min(
+      Infinity,
+      ...others.filter((o) => o.start >= event.end).map((o) => o.start),
+    );
+    // Clamp toward the original times, so an already-overlapping subtitle never grows into more overlap.
+    const start = Math.min(
+      event.start,
+      Math.max(event.start - leadInMs, previousEnd, 0),
+    );
+    const end = Math.max(event.end, Math.min(event.end + leadOutMs, nextStart));
+    return start === event.start && end === event.end
+      ? event
+      : { ...event, start, end };
+  });
+
+/**
+ * Moves the start or end of one subtitle by one video frame in `direction`, keeping the minimum length.
+ */
+export const nudgeFrame = (
+  event: SubtitleItem,
+  field: "start" | "end",
+  direction: 1 | -1,
+  fps: number,
+): SubtitleItem => {
+  if (field === "start") {
+    const start = Math.min(
+      stepFrame(event.start, fps, direction),
+      event.end - MIN_SUBTITLE_MS,
+    );
+    return start === event.start
+      ? event
+      : { ...event, start: Math.max(0, start) };
+  }
+  const end = Math.max(
+    stepFrame(event.end, fps, direction),
+    event.start + MIN_SUBTITLE_MS,
+  );
+  return end === event.end ? event : { ...event, end };
+};
+
+/**
+ * Returns the override tags that color text with a `#RRGGBB` value, as [open, close].
+ * ASS stores colors in BGR order, so the channels are reversed. Returns null for an invalid color.
+ */
+export const colorTags = (hex: string): [string, string] | null => {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return null;
+  const rgb = match[1];
+  const bgr =
+    `${rgb.slice(4, 6)}${rgb.slice(2, 4)}${rgb.slice(0, 2)}`.toUpperCase();
+  return [`{\\c&H${bgr}&}`, "{\\c}"];
 };

@@ -16,10 +16,10 @@ export const TextEditorGroup = ({ editing }: TextEditorGroupProps) => {
       <SubtitlePanel
         item={editing.activeItem}
         styleNames={script.styles.map((style) => style.Name)}
-        totalCharacters={editing.totalCharacters}
         selectedStyle={editing.selectedStyle}
         onStyleChange={editing.setStyleForSelection}
         onChange={editing.patchActive}
+        onStepSelection={editing.stepSelection}
       />
     </div>
   );

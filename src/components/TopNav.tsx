@@ -59,7 +59,7 @@ export const TopNav = () => {
           component="nav"
         >
           {isDirty && (
-            <Text size="sm" c="yellow.7" fw={500} mr="xs">
+            <Text size="xs" c="yellow.7" fw={500} mr="xs">
               Unsaved changes
             </Text>
           )}

@@ -89,6 +89,19 @@ export const HOTKEYS = [
     category: "Edit",
     keys: ["mod+i"],
   },
+  // Aegisub uses C and V for lead in and lead out. Both open the Lead In / Out dialog here.
+  {
+    id: "edit.leadIn",
+    label: "Lead In",
+    category: "Edit",
+    keys: ["c"],
+  },
+  {
+    id: "edit.leadOut",
+    label: "Lead Out",
+    category: "Edit",
+    keys: ["v"],
+  },
 
   {
     id: "subtitle.insertFollowing",
@@ -113,6 +126,36 @@ export const HOTKEYS = [
     label: "Set start to playhead",
     category: "Subtitles",
     keys: ["mod+6"],
+  },
+  {
+    id: "subtitle.toggleComment",
+    label: "Toggle comment",
+    category: "Subtitles",
+    keys: ["mod+shift+c"],
+  },
+  {
+    id: "subtitle.startFrameBack",
+    label: "Start back one frame",
+    category: "Subtitles",
+    keys: ["mod+alt+arrowleft"],
+  },
+  {
+    id: "subtitle.startFrameForward",
+    label: "Start forward one frame",
+    category: "Subtitles",
+    keys: ["mod+alt+arrowright"],
+  },
+  {
+    id: "subtitle.endFrameBack",
+    label: "End back one frame",
+    category: "Subtitles",
+    keys: ["mod+alt+arrowup"],
+  },
+  {
+    id: "subtitle.endFrameForward",
+    label: "End forward one frame",
+    category: "Subtitles",
+    keys: ["mod+alt+arrowdown"],
   },
   {
     id: "subtitle.moveUp",

@@ -3,24 +3,17 @@ import {
   useMemo,
   useRef,
   useState,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { Menu } from "@mantine/core";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
-import { GripVertical } from "lucide-react";
 import type { SubtitleItem } from "../../utils/ass/types";
-import { formatAssTimeMs } from "../../utils/ass/ass";
 import { useHotkeyLabels } from "../../hooks/useHotkeyLabels";
 import {
-  CPS_DANGER,
-  CPS_WARNING,
   overlappingSubtitleIds,
-  plainSubtitleText,
   selectSubtitleRange,
-  subtitleCharsPerSecond,
-  visibleCharCount,
 } from "../../utils/editor/subtitles";
+import { SubtitleRow, type RowContext } from "./SubtitleRow";
 
 type SubtitleListProps = {
   events: SubtitleItem[];
@@ -31,20 +24,12 @@ type SubtitleListProps = {
   onInsertAfter: (id: string) => void;
   /** Duplicates the right-clicked row, or the whole selection when that row is selected. */
   onDuplicate: (id: string) => void;
+  /** Toggles the comment flag of the selection. */
+  onToggleComment: () => void;
+  /** Sorts all subtitles by start time. */
+  onSortByTime: () => void;
   /** Scrolls the row with this id into view. A new object is needed for each request. */
   revealRequest?: { id: string } | null;
-};
-
-type RowContext = {
-  events: SubtitleItem[];
-  selectedIds: Set<string>;
-  overlapIds: Set<string>;
-  dropIndex: number | null;
-  onSelectionStart: (id: string, event: ReactPointerEvent) => void;
-  onContextMenu: (id: string, event: ReactMouseEvent) => void;
-  onReorderStart: (id: string, event: ReactPointerEvent<HTMLElement>) => void;
-  onReorderMove: (event: ReactPointerEvent<HTMLElement>) => void;
-  onReorderEnd: (event: ReactPointerEvent<HTMLElement>) => void;
 };
 
 type ContextMenuState = { id: string; x: number; y: number };
@@ -77,6 +62,8 @@ export const SubtitleList = ({
   onInsertBefore,
   onInsertAfter,
   onDuplicate,
+  onToggleComment,
+  onSortByTime,
   revealRequest,
 }: SubtitleListProps) => {
   const reorder = useRef<ReorderGesture | null>(null);
@@ -288,6 +275,34 @@ export const SubtitleList = ({
     setMenu(null);
   };
 
+  const onListKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== containerRef.current) return;
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const list = latest.current.events;
+    if (list.length === 0) return;
+    e.preventDefault();
+    const step = e.key === "ArrowUp" ? -1 : 1;
+    const selectedIndex = list.findIndex((event) => selectedIds.has(event.id));
+    const next =
+      selectedIndex === -1
+        ? step > 0
+          ? 0
+          : list.length - 1
+        : Math.min(list.length - 1, Math.max(0, selectedIndex + step));
+    const anchor =
+      anchorId.current && list.some((event) => event.id === anchorId.current)
+        ? anchorId.current
+        : list[Math.max(selectedIndex, 0)].id;
+    if (e.shiftKey) {
+      onSelectionChange(selectSubtitleRange(list, anchor, list[next].id));
+    } else {
+      anchorId.current = list[next].id;
+      onSelectionChange([list[next].id]);
+    }
+    listRef.current?.scrollIntoView({ index: next, behavior: "auto" });
+  };
+
   return (
     <div
       ref={containerRef}
@@ -296,6 +311,7 @@ export const SubtitleList = ({
       aria-label="Subtitles"
       aria-multiselectable
       tabIndex={0}
+      onKeyDown={onListKeyDown}
     >
       <Menu
         opened={menu !== null}
@@ -336,6 +352,15 @@ export const SubtitleList = ({
           >
             Duplicate
           </Menu.Item>
+          <Menu.Item
+            onClick={() => runMenuAction(onToggleComment)}
+            rightSection={menuShortcut(hotkey("subtitle.toggleComment"))}
+          >
+            Toggle comment
+          </Menu.Item>
+          <Menu.Item onClick={() => runMenuAction(onSortByTime)}>
+            Sort by time
+          </Menu.Item>
         </Menu.Dropdown>
       </Menu>
       <Virtuoso
@@ -350,80 +375,6 @@ export const SubtitleList = ({
           <SubtitleRow index={index} item={item} ctx={ctx} />
         )}
       />
-    </div>
-  );
-};
-
-const SubtitleRow = ({
-  index,
-  item,
-  ctx,
-}: {
-  index: number;
-  item: SubtitleItem;
-  ctx: RowContext;
-}) => {
-  const selected = ctx.selectedIds.has(item.id);
-  const cps = subtitleCharsPerSecond(item);
-  return (
-    <div
-      role="option"
-      aria-selected={selected}
-      data-subtitle-id={item.id}
-      className={[
-        "subtitle-row",
-        selected ? "selected" : "",
-        !selected && ctx.overlapIds.has(item.id) ? "overlap" : "",
-        ctx.dropIndex === index ? "drop-target" : "",
-      ].join(" ")}
-      onPointerDown={(event) => ctx.onSelectionStart(item.id, event)}
-      onContextMenu={(event) => ctx.onContextMenu(item.id, event)}
-    >
-      <button
-        type="button"
-        className="subtitle-row-drag-handle"
-        aria-label={`Reorder subtitle ${index + 1}`}
-        title="Drag to reorder"
-        onPointerDown={(event) => {
-          event.stopPropagation();
-          ctx.onReorderStart(item.id, event);
-        }}
-        onPointerMove={ctx.onReorderMove}
-        onPointerUp={ctx.onReorderEnd}
-        onPointerCancel={ctx.onReorderEnd}
-      >
-        <GripVertical size={18} aria-hidden="true" />
-      </button>
-      <span className="subtitle-row-index">{index + 1}</span>
-      <span className="subtitle-row-time" title="Start">
-        {formatAssTimeMs(item.start)}
-      </span>
-      <span className="subtitle-row-time" title="End">
-        {formatAssTimeMs(item.end)}
-      </span>
-      <span className="subtitle-row-time" title="Duration">
-        {formatAssTimeMs(Math.max(0, item.end - item.start))}
-      </span>
-      <span className="subtitle-row-chars" title="Characters">
-        {visibleCharCount(item.text)}
-      </span>
-      <span
-        className={[
-          "subtitle-row-cps",
-          cps !== null && cps >= CPS_DANGER
-            ? "danger"
-            : cps !== null && cps >= CPS_WARNING
-              ? "warning"
-              : "",
-        ].join(" ")}
-        title="Characters per second"
-      >
-        {cps ?? "-"}
-      </span>
-      <span className="subtitle-row-style">{item.style}</span>
-      <span className="subtitle-row-text">
-        {plainSubtitleText(item.text) || "(empty)"}
-      </span>
     </div>
   );
 };

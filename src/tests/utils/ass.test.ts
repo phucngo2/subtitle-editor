@@ -89,6 +89,7 @@ describe("parseAss", () => {
         marginV: 0,
         effect: "",
         text: "Line one\\NLine two",
+        comment: false,
       },
     ];
 
@@ -115,11 +116,30 @@ describe("parseAss", () => {
         marginV: 0,
         effect: "",
         text: "first\nsecond",
+        comment: false,
       },
     ];
 
     expect(serializeAss(script)).toContain(
       "Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,first\\Nsecond",
+    );
+  });
+
+  it("keeps Comment lines as comments through a round-trip", () => {
+    const text = [
+      "[Events]",
+      "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+      "Comment: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,note",
+      "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,line",
+    ].join("\n");
+    const script = parseAss(text);
+    expect(script.events.map((e) => e.comment)).toEqual([true, false]);
+    const out = serializeAss(script);
+    expect(out).toContain(
+      "Comment: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,note",
+    );
+    expect(out).toContain(
+      "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,line",
     );
   });
 });

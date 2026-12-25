@@ -75,7 +75,6 @@ const makeEditing = (overrides: Partial<SubtitleEditing> = {}) =>
     selectedSet: new Set<string>(),
     activeItem: null,
     canPlayNext: false,
-    totalCharacters: 0,
     selectedStyle: null,
     reveal: null,
     addSubtitle: vi.fn(),
@@ -232,14 +231,12 @@ describe("editor layout groups", () => {
       store.set(scriptAtom, script);
       const editing = makeEditing({
         selectedStyle: "Default",
-        totalCharacters: 42,
       });
       render(withProviders(<TextEditorGroup editing={editing} />, store));
 
       expect(lastProps(probes.panel)).toMatchObject({
         item: null,
         styleNames: script.styles.map((style) => style.Name),
-        totalCharacters: 42,
         selectedStyle: "Default",
         onStyleChange: editing.setStyleForSelection,
         onChange: editing.patchActive,

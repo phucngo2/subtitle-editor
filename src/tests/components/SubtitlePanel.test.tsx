@@ -22,10 +22,10 @@ const renderPanel = (
   const props = {
     item: makeItem(),
     styleNames: ["Default", "Sans"],
-    totalCharacters: 1234,
     selectedStyle: "Default",
     onStyleChange: vi.fn(),
     onChange: vi.fn(),
+    onStepSelection: vi.fn(),
     ...overrides,
   };
   render(
@@ -79,7 +79,7 @@ describe("SubtitlePanel", () => {
     renderPanel();
 
     expect(textarea().value).toBe("Hello\nthere");
-    expect(screen.getByText("Total characters: 1,234")).toBeTruthy();
+    expect(screen.getByText("Characters: 10")).toBeTruthy();
     expect(timeInput("Start").value).toBe(formatAssTimeMs(1000));
     expect(timeInput("End").value).toBe(formatAssTimeMs(3000));
   });

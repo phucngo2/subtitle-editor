@@ -13,6 +13,8 @@ export type SubtitleItem = {
   effect: string;
   /** Raw ASS text, including override tags and \N line breaks. */
   text: string;
+  /** True when stored as a `Comment:` line, which players do not render. */
+  comment: boolean;
 };
 
 /** A style keyed by its column name from the [V4+ Styles] Format line. */
