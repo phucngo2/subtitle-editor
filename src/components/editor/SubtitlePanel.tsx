@@ -12,6 +12,7 @@ import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
 import { useAtomValue } from "jotai";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { cpsThresholdsAtom } from "../../state/cps";
+import { spellCheckAtom } from "../../state/spellCheck";
 import { formatAssTimeMs } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
@@ -53,6 +54,7 @@ export const SubtitlePanel = ({
 }: SubtitlePanelProps) => {
   const textRef = useRef<HTMLTextAreaElement>(null);
   const cpsThresholds = useAtomValue(cpsThresholdsAtom);
+  const spellCheck = useAtomValue(spellCheckAtom);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
   const sessionRef = useRef(0);
 
@@ -205,6 +207,7 @@ export const SubtitlePanel = ({
           <Textarea
             ref={textRef}
             autosize
+            spellCheck={spellCheck}
             minRows={3}
             maxRows={3}
             disabled={!item}

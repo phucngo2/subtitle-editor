@@ -575,7 +575,7 @@ button:disabled,
 
 .subtitle-row {
   display: grid;
-  grid-template-columns: 28px 32px 28px 100px 100px 92px 52px 52px 48px 80px minmax(
+  grid-template-columns: 28px 32px 28px 96px 96px 88px 48px 48px 48px 80px minmax(
       0,
       1fr
     );
@@ -643,6 +643,11 @@ button:disabled,
 .subtitle-row-chars,
 .subtitle-row-cps {
   font-variant-numeric: tabular-nums;
+}
+
+.subtitle-row-chars,
+.subtitle-row-cps {
+  text-align: center;
 }
 
 .subtitle-row-text {

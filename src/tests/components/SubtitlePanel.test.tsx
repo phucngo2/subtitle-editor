@@ -1,8 +1,10 @@
 import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SubtitlePanel } from "../../components/editor/SubtitlePanel";
 import { theme } from "../../config/theme";
+import { spellCheckAtom } from "../../state/spellCheck";
 import { createSubtitleItem, formatAssTimeMs } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
 
@@ -135,6 +137,14 @@ describe("SubtitlePanel", () => {
       { text: "{\\b1}Hello{\\b0}\\Nthere" },
       "text:a:2",
     );
+  });
+
+  it("turns on native spell check in the text box when the spell checker is enabled", () => {
+    const store = getDefaultStore();
+    store.set(spellCheckAtom, true);
+    renderPanel();
+    expect(textarea().getAttribute("spellcheck")).toBe("true");
+    store.set(spellCheckAtom, false);
   });
 
   it("reports a style chosen from the style select", async () => {
