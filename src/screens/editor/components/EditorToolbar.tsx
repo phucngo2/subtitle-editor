@@ -105,6 +105,9 @@ export const EditorToolbar = ({
         decimalScale={3}
         suffix=" fps"
         aria-label="Frame rate"
+        styles={{
+          input: { height: "calc(2.125rem * var(--mantine-scale))" },
+        }}
         value={frameRate}
         onChange={(value) => {
           if (typeof value === "number" && value > 0) setFrameRate(value);

@@ -299,14 +299,16 @@ export const plainSubtitleText = (text: string): string => {
     .trim();
 };
 
-/** Reading-speed thresholds (characters per second) for the subtitle list. */
-export const CPS_WARNING = 15;
-export const CPS_DANGER = 30;
-
 /** Visible characters, ignoring override tags and line breaks. */
 export const visibleCharCount = (text: string): number => {
   const visible = text.replace(/\{[^}]*\}/g, "").replace(/\\[Nn]/g, "");
   return [...visible].length;
+};
+
+/** Visible characters in the longest line, ignoring override tags. Line breaks split the text into lines. */
+export const longestLineLength = (text: string): number => {
+  const lines = text.replace(/\{[^}]*\}/g, "").split(/\\[Nn]|\r?\n/);
+  return Math.max(...lines.map((line) => [...line].length));
 };
 
 /** Characters per second, ignoring override tags and line breaks. Null when the duration is zero. */
@@ -314,6 +316,17 @@ export const subtitleCharsPerSecond = (item: SubtitleItem): number | null => {
   const seconds = (item.end - item.start) / 1000;
   if (seconds <= 0) return null;
   return Math.round(visibleCharCount(item.text) / seconds);
+};
+
+/** Reading-speed level for a CPS value. Null when there is no value or it is below the warning threshold. */
+export const cpsLevel = (
+  cps: number | null,
+  thresholds: { warning: number; danger: number },
+): "warning" | "danger" | null => {
+  if (cps === null) return null;
+  if (cps >= thresholds.danger) return "danger";
+  if (cps >= thresholds.warning) return "warning";
+  return null;
 };
 
 /**

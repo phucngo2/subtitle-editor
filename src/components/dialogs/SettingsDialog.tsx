@@ -1,11 +1,12 @@
 import { NavLink, ScrollArea, Stack, Text } from "@mantine/core";
-import { Keyboard, Palette, type LucideIcon } from "lucide-react";
+import { Captions, Keyboard, Palette, type LucideIcon } from "lucide-react";
 import { useState, type ComponentType } from "react";
 import packageJson from "../../../package.json";
+import { CpsSettings } from "./settings/CpsSettings";
 import { GeneralSettings } from "./settings/GeneralSettings";
 import { HotkeySettings } from "./settings/HotkeySettings";
 
-type SectionId = "general" | "hotkeys";
+type SectionId = "general" | "subtitles" | "hotkeys";
 
 type SettingsSection = {
   id: SectionId;
@@ -23,6 +24,13 @@ const SECTIONS: SettingsSection[] = [
     description: "Theme and display",
     icon: Palette,
     Content: GeneralSettings,
+  },
+  {
+    id: "subtitles",
+    label: "Subtitles",
+    description: "Reading speed warnings",
+    icon: Captions,
+    Content: CpsSettings,
   },
   {
     id: "hotkeys",

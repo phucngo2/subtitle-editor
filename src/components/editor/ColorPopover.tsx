@@ -46,7 +46,7 @@ export const ColorPopover = ({ disabled, onApply }: ColorPopoverProps) => {
           onClick={() => setOpened((open) => !open)}
         >
           <Group gap={6} wrap="nowrap">
-            <ColorSwatch color={color} size={12} withShadow={false} />
+            <ColorSwatch color={color} size={10} withShadow={false} />
             <Palette size={18} aria-hidden="true" />
           </Group>
         </Button>

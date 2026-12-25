@@ -575,7 +575,7 @@ button:disabled,
 
 .subtitle-row {
   display: grid;
-  grid-template-columns: 28px 32px 28px 100px 100px 92px 52px 48px 80px minmax(
+  grid-template-columns: 28px 32px 28px 100px 100px 92px 52px 52px 48px 80px minmax(
       0,
       1fr
     );
@@ -679,6 +679,16 @@ button:disabled,
   right: 12px;
   bottom: 6px;
   pointer-events: none;
+}
+
+.subtitle-text-total .subtitle-cps.warning {
+  color: var(--mantine-color-yellow-6);
+  font-weight: 600;
+}
+
+.subtitle-text-total .subtitle-cps.danger {
+  color: var(--mantine-color-red-6);
+  font-weight: 600;
 }
 
 /* The timing and style fields keep a fixed basis so they sit on one row with the formatting buttons when there is room, and share the row width when it shrinks. */

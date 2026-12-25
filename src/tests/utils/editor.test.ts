@@ -28,6 +28,8 @@ import {
   insertBefore,
   joinSubtitles,
   moveItem,
+  cpsLevel,
+  longestLineLength,
   mergeMissingStyles,
   overlappingSubtitleIds,
   plainSubtitleText,
@@ -506,6 +508,21 @@ describe("text helpers", () => {
       text: "Hi",
     });
     expect(subtitleCharsPerSecond(item)).toBeNull();
+  });
+
+  it("classifies CPS against the configured thresholds", () => {
+    const thresholds = { warning: 10, danger: 20 };
+    expect(cpsLevel(null, thresholds)).toBeNull();
+    expect(cpsLevel(9, thresholds)).toBeNull();
+    expect(cpsLevel(10, thresholds)).toBe("warning");
+    expect(cpsLevel(19, thresholds)).toBe("warning");
+    expect(cpsLevel(20, thresholds)).toBe("danger");
+  });
+
+  it("measures the longest line, ignoring tags and both line break forms", () => {
+    expect(longestLineLength("{\\b1}Hi{\\b0}\\NHello there\\nok")).toBe(11);
+    expect(longestLineLength("ab\r\ncdef")).toBe(4);
+    expect(longestLineLength("")).toBe(0);
   });
 });
 

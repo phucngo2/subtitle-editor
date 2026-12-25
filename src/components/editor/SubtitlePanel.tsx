@@ -9,10 +9,18 @@ import {
   TextInput,
 } from "@mantine/core";
 import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
+import { useAtomValue } from "jotai";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { cpsThresholdsAtom } from "../../state/cps";
 import { formatAssTimeMs } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
-import { visibleCharCount, wrapSelection } from "../../utils/editor/subtitles";
+import {
+  cpsLevel,
+  longestLineLength,
+  subtitleCharsPerSecond,
+  visibleCharCount,
+  wrapSelection,
+} from "../../utils/editor/subtitles";
 import { MIN_SUBTITLE_MS } from "../../utils/editor/timeline";
 import { IconButton } from "../IconButton";
 import { ColorPopover } from "./ColorPopover";
@@ -44,6 +52,7 @@ export const SubtitlePanel = ({
   onStepSelection,
 }: SubtitlePanelProps) => {
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const cpsThresholds = useAtomValue(cpsThresholdsAtom);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
   const sessionRef = useRef(0);
 
@@ -207,9 +216,29 @@ export const SubtitlePanel = ({
             onChange={(e) => changeText(e.currentTarget.value)}
             onKeyDown={onTextKeyDown}
           />
-          <Text className="subtitle-text-total" size="xs" c="dimmed">
-            Characters: {visibleCharCount(item?.text ?? "").toLocaleString()}
-          </Text>
+          <Group className="subtitle-text-total" gap="sm">
+            <Text size="xs" c="dimmed">
+              Characters: {visibleCharCount(item?.text ?? "").toLocaleString()}
+            </Text>
+            {item && (
+              <Text size="xs" c="dimmed">
+                LLL: {longestLineLength(item.text).toLocaleString()}
+              </Text>
+            )}
+            {item && (
+              <Text
+                size="xs"
+                c="dimmed"
+                className={[
+                  "subtitle-cps",
+                  cpsLevel(subtitleCharsPerSecond(item), cpsThresholds) ?? "",
+                ].join(" ")}
+                title="Characters per second"
+              >
+                CPS: {subtitleCharsPerSecond(item) ?? "-"}
+              </Text>
+            )}
+          </Group>
         </div>
       </Stack>
     </Stack>

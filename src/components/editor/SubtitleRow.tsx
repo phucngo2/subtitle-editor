@@ -2,12 +2,14 @@ import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
+import { useAtomValue } from "jotai";
 import { GripVertical, MessageSquare } from "lucide-react";
+import { cpsThresholdsAtom } from "../../state/cps";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { formatAssTimeMs } from "../../utils/ass/ass";
 import {
-  CPS_DANGER,
-  CPS_WARNING,
+  cpsLevel,
+  longestLineLength,
   plainSubtitleText,
   subtitleCharsPerSecond,
   visibleCharCount,
@@ -36,6 +38,7 @@ export const SubtitleRow = ({
 }) => {
   const selected = ctx.selectedIds.has(item.id);
   const cps = subtitleCharsPerSecond(item);
+  const cpsThresholds = useAtomValue(cpsThresholdsAtom);
   return (
     <div
       role="option"
@@ -85,14 +88,13 @@ export const SubtitleRow = ({
       <span className="subtitle-row-chars" title="Characters">
         {visibleCharCount(item.text)}
       </span>
+      <span className="subtitle-row-chars" title="Longest line length">
+        {longestLineLength(item.text)}
+      </span>
       <span
         className={[
           "subtitle-row-cps",
-          cps !== null && cps >= CPS_DANGER
-            ? "danger"
-            : cps !== null && cps >= CPS_WARNING
-              ? "warning"
-              : "",
+          cpsLevel(cps, cpsThresholds) ?? "",
         ].join(" ")}
         title="Characters per second"
       >
