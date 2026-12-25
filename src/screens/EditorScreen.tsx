@@ -1,4 +1,11 @@
-import { Button, FileButton, Group, Stack, Text } from "@mantine/core";
+import {
+  Button,
+  FileButton,
+  Group,
+  ScrollArea,
+  Stack,
+  Text,
+} from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import {
   ClipboardPaste,
@@ -40,6 +47,7 @@ import { notify } from "../utils/notify";
 import {
   duplicateShift,
   insertAfter,
+  insertByStart,
   createFollowingSubtitle,
   mergeMissingStyles,
   moveItem,
@@ -291,6 +299,19 @@ export const EditorScreen = () => {
     setSelectedIds([item.id]);
   };
 
+  const drawSubtitle = (start: number, end: number) => {
+    const item = createSubtitleItem({
+      start: Math.round(start),
+      end: Math.round(end),
+      style: script.styles[0]?.Name ?? "Default",
+    });
+    setScript((s) => ({
+      ...s,
+      events: insertByStart(s.events, item),
+    }));
+    setSelectedIds([item.id]);
+  };
+
   const insertFollowingSubtitle = () => {
     if (activeId === null) return;
     const item = createFollowingSubtitle(
@@ -425,8 +446,14 @@ export const EditorScreen = () => {
   });
 
   return (
-    <Stack className="screen editor-screen" px="md" py="lg" gap="md">
-      <Group gap="xs" wrap="wrap" role="group" aria-label="Editor controls">
+    <Stack className="screen editor-screen" px="md" py="md">
+      <Group
+        className="editor-toolbar"
+        gap="xs"
+        wrap="wrap"
+        role="group"
+        aria-label="Editor controls"
+      >
         <FileButton
           onChange={(file) => void handleMediaChange(file)}
           accept="video/*,audio/*"
@@ -511,150 +538,164 @@ export const EditorScreen = () => {
         </Text>
       </Group>
 
-      <div
-        ref={layoutRef}
-        className="editor-layout"
-        style={{
-          gridTemplateColumns: `min(calc((100% - 12px) * ${videoPercent} / 100), calc(100% - 12px - ${MIN_SIDE_PANEL_PX}px)) 12px minmax(0, 1fr)`,
+      <ScrollArea
+        className="editor-scroll"
+        type="auto"
+        styles={{
+          // Let the grid fill the viewport height so the list row can stretch.
+          content: {
+            display: "flex",
+            flexDirection: "column",
+            minHeight: "100%",
+          },
         }}
       >
-        <div className="editor-layout-video">
-          {/* The subtitle canvas is positioned against the video's offset, so both share this frame. */}
-          <div className="editor-media-frame">
-            {mediaUrl ? (
-              <video
-                ref={mediaRef}
-                className="editor-media"
-                src={mediaUrl}
-                playsInline
-                onClick={togglePlayback}
-                onLoadedMetadata={(e) => {
-                  const seconds = e.currentTarget.duration;
-                  if (Number.isFinite(seconds))
-                    setMediaDurationMs(seconds * 1000);
-                }}
-                onTimeUpdate={(e) => {
-                  const ms = e.currentTarget.currentTime * 1000;
-                  setCurrentMs(ms);
-                  if (
-                    playUntilMs.current !== null &&
-                    ms >= playUntilMs.current
-                  ) {
-                    playUntilMs.current = null;
-                    e.currentTarget.pause();
-                  }
-                }}
-              />
-            ) : (
-              <div className="editor-media-placeholder">
-                Open a video or audio file to preview it here.
-              </div>
-            )}
+        <div
+          ref={layoutRef}
+          className="editor-layout"
+          style={{
+            gridTemplateColumns: `min(calc((100% - 12px) * ${videoPercent} / 100), calc(100% - 12px - ${MIN_SIDE_PANEL_PX}px)) 12px minmax(0, 1fr)`,
+          }}
+        >
+          <div className="editor-layout-video">
+            {/* The subtitle canvas is positioned against the video's offset, so both share this frame. */}
+            <div className="editor-media-frame">
+              {mediaUrl ? (
+                <video
+                  ref={mediaRef}
+                  className="editor-media"
+                  src={mediaUrl}
+                  playsInline
+                  onClick={togglePlayback}
+                  onLoadedMetadata={(e) => {
+                    const seconds = e.currentTarget.duration;
+                    if (Number.isFinite(seconds))
+                      setMediaDurationMs(seconds * 1000);
+                  }}
+                  onTimeUpdate={(e) => {
+                    const ms = e.currentTarget.currentTime * 1000;
+                    setCurrentMs(ms);
+                    if (
+                      playUntilMs.current !== null &&
+                      ms >= playUntilMs.current
+                    ) {
+                      playUntilMs.current = null;
+                      e.currentTarget.pause();
+                    }
+                  }}
+                />
+              ) : (
+                <div className="editor-media-placeholder">
+                  Open a video or audio file to preview it here.
+                </div>
+              )}
+              {mediaUrl && (
+                <SubtitlePreview
+                  videoRef={mediaRef}
+                  source={mediaUrl}
+                  script={script}
+                  currentMs={currentMs}
+                />
+              )}
+            </div>
             {mediaUrl && (
-              <SubtitlePreview
+              <MediaControls
                 videoRef={mediaRef}
                 source={mediaUrl}
-                script={script}
                 currentMs={currentMs}
+                durationMs={mediaDurationMs}
+                canPlayCurrent={activeItem !== null}
+                canPlayNext={
+                  activeId !== null &&
+                  events.findIndex((event) => event.id === activeId) <
+                    events.length - 1
+                }
+                onSeek={seek}
+                onTogglePlay={togglePlayback}
+                onStepFrame={stepFrameBy}
+                onPlayCurrent={playCurrent}
+                onPlayNext={playNext}
+                onInsertHere={addSubtitle}
               />
             )}
           </div>
-          {mediaUrl && (
-            <MediaControls
-              videoRef={mediaRef}
-              source={mediaUrl}
+
+          <div
+            className="editor-layout-splitter"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize video area"
+            aria-valuemin={MIN_VIDEO_PERCENT}
+            aria-valuemax={MAX_VIDEO_PERCENT}
+            aria-valuenow={videoPercent}
+            tabIndex={0}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const rect = layoutRef.current?.getBoundingClientRect();
+              if (!rect || rect.width === 0) return;
+              setVideoPercent(
+                clampVideoPercent(((e.clientX - rect.left) / rect.width) * 100),
+              );
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft")
+                setVideoPercent((p) => clampVideoPercent(p - 2));
+              if (e.key === "ArrowRight")
+                setVideoPercent((p) => clampVideoPercent(p + 2));
+            }}
+          />
+          <div className="editor-layout-wave" ref={waveWrapRef}>
+            <Waveform
+              hasMedia={mediaUrl !== null}
+              peaks={peaks}
+              durationMs={timelineMs}
+              pxPerSecond={effectivePx}
+              events={events}
+              selectedIds={selectedSet}
+              draggableId={selectedIds.length === 1 ? selectedIds[0] : null}
               currentMs={currentMs}
-              durationMs={mediaDurationMs}
-              canPlayCurrent={activeItem !== null}
-              canPlayNext={
-                activeId !== null &&
-                events.findIndex((event) => event.id === activeId) <
-                  events.length - 1
-              }
               onSeek={seek}
-              onTogglePlay={togglePlayback}
-              onStepFrame={stepFrameBy}
-              onPlayCurrent={playCurrent}
-              onPlayNext={playNext}
-              onInsertHere={addSubtitle}
+              onDraw={drawSubtitle}
+              onSelect={selectSubtitle}
+              onTimingChange={(id, start, end, gestureKey) =>
+                patchSubtitle(id, { start, end }, gestureKey)
+              }
+              onZoomBy={zoomBy}
             />
-          )}
-        </div>
+          </div>
 
-        <div
-          className="editor-layout-splitter"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize video area"
-          aria-valuemin={MIN_VIDEO_PERCENT}
-          aria-valuemax={MAX_VIDEO_PERCENT}
-          aria-valuenow={videoPercent}
-          tabIndex={0}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }}
-          onPointerMove={(e) => {
-            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-            const rect = layoutRef.current?.getBoundingClientRect();
-            if (!rect || rect.width === 0) return;
-            setVideoPercent(
-              clampVideoPercent(((e.clientX - rect.left) / rect.width) * 100),
-            );
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowLeft")
-              setVideoPercent((p) => clampVideoPercent(p - 2));
-            if (e.key === "ArrowRight")
-              setVideoPercent((p) => clampVideoPercent(p + 2));
-          }}
-        />
-        <div className="editor-layout-wave" ref={waveWrapRef}>
-          <Waveform
-            hasMedia={mediaUrl !== null}
-            peaks={peaks}
-            durationMs={timelineMs}
-            pxPerSecond={effectivePx}
-            events={events}
-            selectedIds={selectedSet}
-            draggableId={selectedIds.length === 1 ? selectedIds[0] : null}
-            currentMs={currentMs}
-            onSeek={seek}
-            onSelect={selectSubtitle}
-            onTimingChange={(id, start, end, gestureKey) =>
-              patchSubtitle(id, { start, end }, gestureKey)
-            }
-            onZoomBy={zoomBy}
-          />
-        </div>
+          <div className="editor-layout-panel">
+            <SubtitlePanel
+              item={activeItem}
+              styleNames={script.styles.map((style) => style.Name)}
+              totalCharacters={totalCharacters}
+              selectedStyle={selectedStyle}
+              onStyleChange={(style) =>
+                setScript((s) => ({
+                  ...s,
+                  events: setSubtitleStyle(s.events, selectedSet, style),
+                }))
+              }
+              onChange={(patch, coalesceKey) =>
+                activeId && patchSubtitle(activeId, patch, coalesceKey ?? null)
+              }
+            />
+          </div>
 
-        <div className="editor-layout-panel">
-          <SubtitlePanel
-            item={activeItem}
-            styleNames={script.styles.map((style) => style.Name)}
-            totalCharacters={totalCharacters}
-            selectedStyle={selectedStyle}
-            onStyleChange={(style) =>
-              setScript((s) => ({
-                ...s,
-                events: setSubtitleStyle(s.events, selectedSet, style),
-              }))
-            }
-            onChange={(patch, coalesceKey) =>
-              activeId && patchSubtitle(activeId, patch, coalesceKey ?? null)
-            }
-          />
+          <div className="editor-layout-list">
+            <SubtitleList
+              events={events}
+              selectedIds={selectedSet}
+              onSelectionChange={setSelectedIds}
+              onMove={moveSubtitle}
+              revealRequest={reveal}
+            />
+          </div>
         </div>
-
-        <div className="editor-layout-list">
-          <SubtitleList
-            events={events}
-            selectedIds={selectedSet}
-            onSelectionChange={setSelectedIds}
-            onMove={moveSubtitle}
-            revealRequest={reveal}
-          />
-        </div>
-      </div>
+      </ScrollArea>
     </Stack>
   );
 };

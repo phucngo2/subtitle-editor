@@ -27,6 +27,8 @@ const TRACK_HEIGHT = 150;
 const WAVE_HEIGHT = TRACK_HEIGHT - RULER_HEIGHT;
 const BLOCK_HEIGHT = 44;
 const BLOCK_OVERSCAN_PX = 200;
+/** A drag shorter than this on empty space counts as a click and seeks instead of drawing. */
+const MIN_DRAW_MS = 100;
 
 type WaveformProps = {
   /** False until media is opened; the timeline is hidden and a hint is shown instead. */
@@ -40,6 +42,8 @@ type WaveformProps = {
   draggableId: string | null;
   currentMs: number;
   onSeek: (ms: number) => void;
+  /** Called when a drag on empty space ends; the range is in milliseconds. */
+  onDraw: (start: number, end: number) => void;
   onSelect: (id: string, additive: boolean) => void;
   /** `gestureKey` groups every move of one drag into a single undo step. */
   onTimingChange: (
@@ -70,6 +74,7 @@ export const Waveform = ({
   draggableId,
   currentMs,
   onSeek,
+  onDraw,
   onSelect,
   onTimingChange,
   onZoomBy,
@@ -80,6 +85,9 @@ export const Waveform = ({
   const wavesurfer = useRef<WaveSurfer | null>(null);
   const [scrollLeft, setScrollLeft] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(0);
+  const [draft, setDraft] = useState<{ start: number; end: number } | null>(
+    null,
+  );
   const drag = useRef<DragState | null>(null);
   const gestureCount = useRef(0);
 
@@ -88,6 +96,7 @@ export const Waveform = ({
     pxPerSecond,
     durationMs,
     onSeek,
+    onDraw,
     onTimingChange,
     onZoomBy,
   });
@@ -95,6 +104,7 @@ export const Waveform = ({
     pxPerSecond,
     durationMs,
     onSeek,
+    onDraw,
     onTimingChange,
     onZoomBy,
   };
@@ -224,11 +234,13 @@ export const Waveform = ({
   ) => {
     e.stopPropagation();
     e.preventDefault();
-    if (item.id !== draggableId) {
-      // Other blocks only select; the user has to select a block before it can be moved or resized.
-      onSelect(item.id, e.ctrlKey || e.metaKey || e.shiftKey);
+    const additive = e.ctrlKey || e.metaKey || e.shiftKey;
+    if (additive) {
+      onSelect(item.id, true);
       return;
     }
+    // A plain press makes the block the active one and drags it straight away.
+    if (item.id !== draggableId) onSelect(item.id, false);
     gestureCount.current += 1;
     const startScrollLeft = scrollRef.current?.scrollLeft ?? 0;
     drag.current = {
@@ -333,6 +345,51 @@ export const Waveform = ({
     window.addEventListener("pointercancel", onUp);
   };
 
+  /** Pointer down on the ruler scrubs; on the wave area it draws a new subtitle. */
+  const handleTrackPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest(".waveform-ruler")) startScrub(e);
+    else startDraw(e);
+  };
+
+  /**
+   * Drags out a new subtitle block. A press without real movement seeks instead,
+   * so a plain click still moves the playhead.
+   */
+  const startDraw = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const track = trackRef.current;
+    if (!track) return;
+    e.preventDefault();
+    const toMs = (clientX: number) =>
+      scrubTimeMs(
+        clientX - track.getBoundingClientRect().left,
+        latest.current.pxPerSecond,
+        latest.current.durationMs,
+      );
+    const anchor = toMs(e.clientX);
+    let range = { start: anchor, end: anchor };
+    const follower = followPointer(e.clientX, (clientX) => {
+      const ms = toMs(clientX);
+      range = { start: Math.min(anchor, ms), end: Math.max(anchor, ms) };
+      setDraft(range);
+    });
+    const onMove = (event: PointerEvent) => follower.move(event.clientX);
+    const onUp = () => {
+      follower.stop();
+      setDraft(null);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      if (range.end - range.start >= MIN_DRAW_MS) {
+        latest.current.onDraw(range.start, range.end);
+      } else {
+        latest.current.onSeek(anchor);
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
   return (
     <>
       {!hasMedia && (
@@ -348,7 +405,7 @@ export const Waveform = ({
           ref={trackRef}
           className="waveform-track"
           style={{ width: trackWidth, height: trackHeight }}
-          onPointerDown={startScrub}
+          onPointerDown={handleTrackPointerDown}
         >
           <div
             ref={waveRef}
@@ -420,6 +477,19 @@ export const Waveform = ({
               </div>
             );
           })}
+          {draft && (
+            <div
+              className="subtitle-draft"
+              style={{
+                left: msToPx(draft.start, pxPerSecond),
+                width: msToPx(draft.end - draft.start, pxPerSecond),
+                top:
+                  RULER_HEIGHT +
+                  (TRACK_HEIGHT - RULER_HEIGHT - BLOCK_HEIGHT) / 2,
+                height: BLOCK_HEIGHT,
+              }}
+            />
+          )}
           <div
             className="playhead"
             style={{ left: msToPx(currentMs, pxPerSecond) }}

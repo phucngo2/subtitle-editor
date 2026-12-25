@@ -8,6 +8,7 @@ import {
   Group,
   Paper,
   Radio,
+  ScrollArea,
   Select,
   SimpleGrid,
   Stack,
@@ -440,8 +441,8 @@ export const StylesDialog = () => {
           {previewStyle && <StylePreview style={previewStyle} />}
         </div>
       </div>
-      <div className="styles-dialog-body">
-        <Stack gap="md">
+      <ScrollArea className="styles-dialog-body" type="auto">
+        <Stack gap="md" className="styles-dialog-form">
           {error && (
             <Alert color="red" role="alert">
               {error}
@@ -484,7 +485,7 @@ export const StylesDialog = () => {
             </>
           )}
         </Stack>
-      </div>
+      </ScrollArea>
       <Group
         className="styles-dialog-footer"
         justify="space-between"

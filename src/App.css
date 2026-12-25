@@ -87,8 +87,9 @@ button:disabled,
 
 /* Styles dialog: the form scrolls while the undo/redo and save/cancel footer stays visible. */
 .styles-dialog {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  /* The body row takes the space left between the sticky header and the footer. */
+  grid-template-rows: auto minmax(0, 1fr) auto;
   /* Leaves room for the modal header and margins so only the body scrolls, not the modal. */
   max-height: min(calc(90dvh - 140px), 760px);
 }
@@ -123,11 +124,18 @@ button:disabled,
 }
 
 .styles-dialog-body {
-  flex: 1;
+  /* Stretched grid row, so the scroll area below gets a definite height. */
   min-height: 0;
-  overflow-y: auto;
-  /* Extends to the modal edges so the scrollbar sits on the right edge; padding keeps content aligned. */
+  /* Extends to the modal edges so the scrollbar sits on the right edge. */
   margin-inline: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
+}
+
+.styles-dialog-body .mantine-ScrollArea-viewport {
+  height: 100%;
+}
+
+/* Form padding sits inside the scroll area so content stays aligned with the modal. */
+.styles-dialog-form {
   padding: var(--mantine-spacing-md)
     var(--mb-padding, var(--mantine-spacing-md));
 }
@@ -185,13 +193,31 @@ button:disabled,
   overflow: hidden;
 }
 
+.editor-toolbar {
+  /* Cancel the screen side padding and gap so the scroll area starts at this border. */
+  margin: 0 calc(var(--mantine-spacing-md) * -1)
+    calc(var(--mantine-spacing-md) * -1);
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* Extends to the screen edges (sides and bottom) so the scrollbar and scrolled content reach the screen edge. */
+.editor-scroll {
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(var(--mantine-spacing-md) * -1)
+    calc(var(--mantine-spacing-md) * -1);
+}
+
 .editor-layout {
   flex: 1;
   min-height: 0;
+  /* Space below the toolbar border and above the bottom edge; scrolled content is cut off at the border. */
+  padding: var(--mantine-spacing-md);
   display: grid;
   /* The column template is set inline from the splitter position. */
   grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(120px, 1fr);
   column-gap: 0;
   row-gap: var(--mantine-spacing-md);
 }
@@ -266,9 +292,12 @@ button:disabled,
 .editor-layout-panel {
   grid-column: 3;
   grid-row: 2;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
+/* Subtitle list gets its own row, sharing the height with the top area. */
 .editor-layout-list {
   grid-column: 1 / -1;
   grid-row: 3;
@@ -282,7 +311,6 @@ button:disabled,
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: none;
     flex: none;
-    overflow-y: auto;
     row-gap: var(--mantine-spacing-md);
   }
 
@@ -423,6 +451,15 @@ button:disabled,
   font-size: 12px;
   color: var(--mantine-color-text);
   cursor: grab;
+}
+
+.subtitle-draft {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 4px;
+  border: 1px dashed var(--mantine-color-blue-5);
+  background: rgba(34, 139, 230, 0.25);
+  pointer-events: none;
 }
 
 .subtitle-block.selected {

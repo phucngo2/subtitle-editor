@@ -68,6 +68,16 @@ export const insertAfter = (
   return [...events.slice(0, index + 1), ...items, ...events.slice(index + 1)];
 };
 
+/** Inserts an item before the first subtitle that starts later, keeping the list in start-time order. */
+export const insertByStart = (
+  events: SubtitleItem[],
+  item: SubtitleItem,
+): SubtitleItem[] => {
+  const index = events.findIndex((event) => event.start > item.start);
+  if (index === -1) return [...events, item];
+  return [...events.slice(0, index), item, ...events.slice(index)];
+};
+
 /**
  * Creates a subtitle to follow the one with `afterId`: it starts where that subtitle ends and ends where the
  * next subtitle starts, or `fallbackDurationMs` later when it is the last one. Returns null if `afterId` is unknown.

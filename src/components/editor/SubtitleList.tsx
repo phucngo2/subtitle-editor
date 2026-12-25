@@ -32,11 +32,15 @@ type RowContext = {
   selectedIds: Set<string>;
   dropIndex: number | null;
   onSelectionStart: (id: string, event: ReactPointerEvent) => void;
-  onDragStart: (id: string) => void;
-  onDragOverIndex: (index: number) => void;
-  onDragLeave: () => void;
-  onDrop: (index: number) => void;
-  onDragEnd: () => void;
+  onReorderStart: (id: string, event: ReactPointerEvent<HTMLElement>) => void;
+  onReorderMove: (event: ReactPointerEvent<HTMLElement>) => void;
+  onReorderEnd: (event: ReactPointerEvent<HTMLElement>) => void;
+};
+
+type ReorderGesture = {
+  pointerId: number;
+  id: string;
+  target: number | null;
 };
 
 type SelectionGesture = {
@@ -56,15 +60,28 @@ export const SubtitleList = ({
   onMove,
   revealRequest,
 }: SubtitleListProps) => {
-  const dragId = useRef<string | null>(null);
+  const reorder = useRef<ReorderGesture | null>(null);
   const listRef = useRef<VirtuosoHandle>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLElement | null>(null);
   const anchorId = useRef<string | null>(null);
   const selection = useRef<SelectionGesture | null>(null);
-  const latest = useRef({ events, onSelectionChange });
-  latest.current = { events, onSelectionChange };
+  const latest = useRef({ events, onSelectionChange, onMove });
+  latest.current = { events, onSelectionChange, onMove };
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+
+  // The grip uses pointer events rather than native HTML5 drag, which some
+  // webviews (including Tauri's) do not deliver reliably.
+  const rowIndexAt = (clientX: number, clientY: number) => {
+    const row = document
+      .elementFromPoint(clientX, clientY)
+      ?.closest<HTMLElement>("[data-subtitle-id]");
+    if (!row || !containerRef.current?.contains(row)) return null;
+    const index = latest.current.events.findIndex(
+      (event) => event.id === row.dataset.subtitleId,
+    );
+    return index === -1 ? null : index;
+  };
 
   useEffect(() => {
     let frame: number | null = null;
@@ -188,24 +205,37 @@ export const SubtitleList = ({
           clientY: event.clientY,
         };
       },
-      onDragStart: (id) => {
-        dragId.current = id;
+      onReorderStart: (id, event) => {
+        if (event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        reorder.current = { pointerId: event.pointerId, id, target: null };
       },
-      onDragOverIndex: (index) => {
-        if (dragId.current !== null) setDropIndex(index);
+      onReorderMove: (event) => {
+        const gesture = reorder.current;
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        const scroller = scrollerRef.current;
+        if (scroller) {
+          const bounds = scroller.getBoundingClientRect();
+          const edge = 28;
+          if (event.clientY < bounds.top + edge) scroller.scrollTop -= 12;
+          else if (event.clientY > bounds.bottom - edge)
+            scroller.scrollTop += 12;
+        }
+        const target = rowIndexAt(event.clientX, event.clientY);
+        if (target === null) return;
+        gesture.target = target;
+        setDropIndex(target);
       },
-      onDragLeave: () => setDropIndex(null),
-      onDrop: (index) => {
-        const id = dragId.current;
-        dragId.current = null;
+      onReorderEnd: (event) => {
+        const gesture = reorder.current;
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        reorder.current = null;
+        if (event.currentTarget.hasPointerCapture(event.pointerId))
+          event.currentTarget.releasePointerCapture(event.pointerId);
         setDropIndex(null);
-        if (id === null) return;
-        const from = events.findIndex((event) => event.id === id);
-        if (from !== -1 && from !== index) onMove(from, index);
-      },
-      onDragEnd: () => {
-        dragId.current = null;
-        setDropIndex(null);
+        const from = events.findIndex((item) => item.id === gesture.id);
+        if (from !== -1 && gesture.target !== null && from !== gesture.target)
+          onMove(from, gesture.target);
       },
     }),
     [events, selectedIds, dropIndex, onSelectionChange, onMove],
@@ -268,30 +298,19 @@ const SubtitleRow = ({
         ctx.dropIndex === index ? "drop-target" : "",
       ].join(" ")}
       onPointerDown={(event) => ctx.onSelectionStart(item.id, event)}
-      onDragOver={(e) => {
-        e.preventDefault();
-        ctx.onDragOverIndex(index);
-      }}
-      onDragLeave={ctx.onDragLeave}
-      onDrop={(e) => {
-        e.preventDefault();
-        ctx.onDrop(index);
-      }}
     >
       <button
         type="button"
         className="subtitle-row-drag-handle"
         aria-label={`Reorder subtitle ${index + 1}`}
         title="Drag to reorder"
-        draggable
-        onPointerDown={(event) => event.stopPropagation()}
-        onDragStart={(event) => {
+        onPointerDown={(event) => {
           event.stopPropagation();
-          ctx.onDragStart(item.id);
-          event.dataTransfer.effectAllowed = "move";
-          event.dataTransfer.setData("text/plain", item.id);
+          ctx.onReorderStart(item.id, event);
         }}
-        onDragEnd={ctx.onDragEnd}
+        onPointerMove={ctx.onReorderMove}
+        onPointerUp={ctx.onReorderEnd}
+        onPointerCancel={ctx.onReorderEnd}
       >
         <GripVertical size={18} aria-hidden="true" />
       </button>
