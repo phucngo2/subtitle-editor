@@ -161,6 +161,7 @@ export const EditorToolbar = ({
         label="Delete"
         shortcut={hotkey("edit.delete")}
         icon={Trash2}
+        variant="filled"
         color="red"
         disabled={editing.selectedIds.length === 0}
         onClick={editing.deleteSelection}

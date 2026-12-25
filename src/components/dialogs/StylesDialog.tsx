@@ -425,6 +425,7 @@ export const StylesDialog = () => {
           <IconButton
             label="Delete style"
             icon={Trash2}
+            variant="filled"
             color="red"
             disabled={script.styles.length < 2}
             onClick={remove}
