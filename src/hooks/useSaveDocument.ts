@@ -107,11 +107,12 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
   const saveProjectState = useSetAtom(saveProjectAtom);
   const [fileTarget, setFileTarget] = useAtom(assFileAtom);
 
+  // The file outcome is kept even when browser storage fails, so the success message is not hidden.
   const report = (message: string) => {
     onStatus(
       saveProjectState()
         ? message
-        : "The file was saved, but the project could not be stored in browser storage",
+        : `${message}, but the project could not be stored in browser storage`,
     );
   };
 

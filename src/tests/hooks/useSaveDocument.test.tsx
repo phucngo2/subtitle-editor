@@ -276,6 +276,21 @@ describe("useSaveDocument without a file picker", () => {
     );
   });
 
+  it("reports the storage warning after a successful download", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    const { onStatus, hook } = setup();
+
+    await act(() => hook.result.current.saveAs());
+
+    expect(onStatus).toHaveBeenCalledWith(
+      "Downloaded subtitles.ass, but the project could not be stored in browser storage",
+    );
+  });
+
   it("drops the link on unlinkTarget and clears the stored copy", () => {
     const { store, hook } = setup();
     store.set(assFileAtom, { kind: "path", path: "/a.ass" });

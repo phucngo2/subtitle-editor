@@ -57,12 +57,9 @@ const FindReplaceForm = ({
 
   const findNext = () => {
     const id = findNextMatchId(events, query, matchCase, scope, activeId);
-    if (id) {
-      onSelect(id);
-      setStatus(null);
-    } else {
-      setStatus("No matches.");
-    }
+    // Find next is disabled without matches, and a match always wraps back to the same one, so id is set here.
+    if (id) onSelect(id);
+    setStatus(null);
   };
 
   const replaceCurrent = () => {

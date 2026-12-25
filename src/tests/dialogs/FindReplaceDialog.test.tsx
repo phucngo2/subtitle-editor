@@ -114,4 +114,16 @@ describe("FindReplaceDialog", () => {
     expect(store.get(selectedIdsAtom)).toEqual(["c"]);
     expect(store.get(revealAtom)).toEqual({ id: "c" });
   });
+
+  it("keeps Find next on the only match instead of reporting none", async () => {
+    const store = seedStore(["c"]);
+    renderDialog(store);
+
+    await userEvent.type(findInput(), "bye");
+    await userEvent.click(screen.getByRole("button", { name: "Find next" }));
+    await userEvent.click(screen.getByRole("button", { name: "Find next" }));
+
+    expect(store.get(selectedIdsAtom)).toEqual(["c"]);
+    expect(screen.queryByText("No matches.")).toBeNull();
+  });
 });

@@ -41,6 +41,8 @@ export const SubtitlePreview = ({
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
+    // libass reads pixels back on the main thread; the context must request that before its first getContext call.
+    canvas.getContext("2d", { willReadFrequently: true });
     let active = true;
     let instance: SubtitlesOctopus | null = null;
     let workerUrl: string | null = null;

@@ -155,6 +155,7 @@ const StyleForm = ({
           label={label}
           min={min}
           max={max}
+          clampBehavior="none"
           value={draft[key]}
           allowDecimal={
             !["MarginL", "MarginR", "MarginV", "Encoding"].includes(key)

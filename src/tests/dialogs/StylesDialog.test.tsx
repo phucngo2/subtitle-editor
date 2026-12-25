@@ -1,5 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { describe, expect, it, beforeAll, vi } from "vitest";
@@ -73,15 +73,38 @@ describe("StylesDialog", () => {
     expect(store.get(scriptAtom).styles[0].Name).toBe("Default");
   });
 
-  it("clamps an out-of-range font size to the maximum when applied", async () => {
+  it("rejects an out-of-range font size instead of clamping it", async () => {
     const store = renderDialog();
+    const storedFontSize = store.get(scriptAtom).styles[0].Fontsize;
     const fontSize = screen.getByRole("textbox", { name: "Font size" });
 
     await userEvent.clear(fontSize);
     await userEvent.type(fontSize, "2000");
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
 
-    expect(store.get(scriptAtom).styles[0].Fontsize).toBe("1000");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Font size must be between 1 and 1000.",
+    );
+    expect(store.get(scriptAtom).styles[0].Fontsize).toBe(storedFontSize);
+  });
+
+  it("makes Apply the submit button of the form holding the fields", () => {
+    renderDialog();
+    const apply = screen.getByRole("button", { name: "Apply" });
+
+    // Enter in a field triggers implicit submission through this button.
+    expect(apply.getAttribute("type")).toBe("submit");
+    expect((apply as HTMLButtonElement).form).toBe(styleNameInput().form);
+  });
+
+  it("applies the style when the form is submitted", async () => {
+    const store = renderDialog();
+
+    await userEvent.clear(styleNameInput());
+    await userEvent.type(styleNameInput(), "Main");
+    fireEvent.submit(styleNameInput().form!);
+
+    expect(store.get(scriptAtom).styles[0].Name).toBe("Main");
   });
 
   it("toggles bold on and saves it as an ASS flag", async () => {

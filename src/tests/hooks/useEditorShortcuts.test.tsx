@@ -77,6 +77,18 @@ describe("useEditorShortcuts", () => {
     expect(mocks.save).toHaveBeenCalledTimes(1);
   });
 
+  it("registers one keydown listener across re-renders", () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const { hook } = setup();
+
+    hook.rerender();
+    hook.rerender();
+
+    const keydownCalls = add.mock.calls.filter(([type]) => type === "keydown");
+    expect(keydownCalls).toHaveLength(1);
+    add.mockRestore();
+  });
+
   it("moves the selection with Alt+Arrow and steps frames with plain Arrow keys", () => {
     const { args } = setup();
 
