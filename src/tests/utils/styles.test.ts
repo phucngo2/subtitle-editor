@@ -6,24 +6,24 @@ import {
   saveProjectAtom,
   scriptAtom,
   undoAtom,
-} from "../state/script";
+} from "../../state/script";
 import {
   createEmptyScript,
   createSubtitleItem,
   parseAss,
   serializeAss,
-} from "../utils/ass/ass";
+} from "../../utils/ass/ass";
 import {
   loadProject,
   PROJECT_KEY,
   saveProject,
-} from "../utils/ass/projectStorage";
-import { targetName } from "../utils/ass/fileTargetStorage";
+} from "../../utils/ass/projectStorage";
+import { targetName } from "../../utils/ass/fileTargetStorage";
 import {
   loadStyleLibrary,
   saveStyleLibrary,
   STYLE_LIBRARY_KEY,
-} from "../utils/ass/styleLibrary";
+} from "../../utils/ass/styleLibrary";
 import {
   assColorToHex,
   createStyle,
@@ -31,7 +31,7 @@ import {
   hexToAssColor,
   saveStyle,
   uniqueStyleName,
-} from "../utils/ass/styles";
+} from "../../utils/ass/styles";
 
 describe("style colours", () => {
   it("converts BGR ordering and inverted opacity in both directions", () => {

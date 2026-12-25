@@ -1,0 +1,135 @@
+import { MantineProvider } from "@mantine/core";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createStore, Provider } from "jotai";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { theme } from "../../config/theme";
+import { FileMenu } from "../../components/FileMenu";
+import { pendingMediaFileAtom } from "../../state/media";
+import { scriptAtom } from "../../state/script";
+import {
+  createEmptyScript,
+  createSubtitleItem,
+  serializeAss,
+} from "../../utils/ass/ass";
+import { notify } from "../../utils/notify";
+
+const saveMocks = vi.hoisted(() => ({
+  save: vi.fn(),
+  saveAs: vi.fn(),
+  unlinkTarget: vi.fn(),
+}));
+
+vi.mock("../../hooks/useSaveDocument", () => ({
+  useSaveDocument: () => saveMocks,
+}));
+
+vi.mock("../../utils/notify", () => ({ notify: vi.fn() }));
+
+const seedStore = () => {
+  const store = createStore();
+  store.set(scriptAtom, {
+    ...createEmptyScript(),
+    events: [createSubtitleItem({ id: "a", start: 0, end: 1000, text: "Hi" })],
+  });
+  return store;
+};
+
+const renderMenu = (store = seedStore()) => {
+  render(
+    <Provider store={store}>
+      <MantineProvider theme={theme} env="test">
+        <FileMenu />
+      </MantineProvider>
+    </Provider>,
+  );
+  return store;
+};
+
+const openMenu = async () => {
+  await userEvent.hover(screen.getByRole("button", { name: "File" }));
+  await screen.findByRole("menuitem", { name: "New" });
+};
+
+const fileInput = (accept: string) =>
+  document.querySelector<HTMLInputElement>(
+    `input[type="file"][accept="${accept}"]`,
+  )!;
+
+describe("FileMenu", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("starts a new script and unlinks the saved file target", async () => {
+    const store = renderMenu();
+
+    await openMenu();
+    await userEvent.click(screen.getByRole("menuitem", { name: "New" }));
+
+    expect(store.get(scriptAtom).events).toEqual([]);
+    expect(saveMocks.unlinkTarget).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs Save and Save As from the menu", async () => {
+    renderMenu();
+
+    await openMenu();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Save As" }));
+    expect(saveMocks.saveAs).toHaveBeenCalledTimes(1);
+
+    await openMenu();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Save" }));
+    expect(saveMocks.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands the chosen media file to the editor", async () => {
+    const store = renderMenu();
+    const media = new File(["data"], "clip.mp4", { type: "video/mp4" });
+
+    await openMenu();
+    await userEvent.upload(fileInput("video/*,audio/*"), media);
+
+    expect(store.get(pendingMediaFileAtom)).toBe(media);
+  });
+
+  it("imports an .ass file and reports how many subtitles it contains", async () => {
+    const store = renderMenu();
+    const content = serializeAss({
+      ...createEmptyScript(),
+      events: [
+        createSubtitleItem({ id: "x", start: 0, end: 1000, text: "One" }),
+        createSubtitleItem({ id: "y", start: 1000, end: 2000, text: "Two" }),
+      ],
+    });
+    const file = new File([content], "movie.ass", { type: "text/x-ass" });
+
+    await openMenu();
+    await userEvent.upload(fileInput(".ass"), file);
+
+    expect(store.get(scriptAtom).events.map((event) => event.text)).toEqual([
+      "One",
+      "Two",
+    ]);
+    expect(notify).toHaveBeenCalledWith("Imported movie.ass (2 subtitles)");
+  });
+
+  it("reports a clear error when the imported file cannot be parsed", async () => {
+    const store = renderMenu();
+    const broken = [
+      "[Events]",
+      "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+      "Dialogue: 0,not-a-time,0:00:02.00,Default,,0,0,0,,Broken",
+    ].join("\n");
+    const file = new File([broken], "broken.ass", { type: "text/x-ass" });
+    const before = store.get(scriptAtom);
+
+    await openMenu();
+    await userEvent.upload(fileInput(".ass"), file);
+
+    expect(notify).toHaveBeenCalledWith(
+      expect.stringMatching(/^Import failed: Invalid ASS time/),
+    );
+    expect(store.get(scriptAtom)).toBe(before);
+  });
+});

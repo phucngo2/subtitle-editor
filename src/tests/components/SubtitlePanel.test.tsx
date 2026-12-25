@@ -1,0 +1,153 @@
+import { MantineProvider } from "@mantine/core";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SubtitlePanel } from "../../components/editor/SubtitlePanel";
+import { theme } from "../../config/theme";
+import { createSubtitleItem, formatAssTimeMs } from "../../utils/ass/ass";
+import type { SubtitleItem } from "../../utils/ass/types";
+
+const makeItem = (overrides: Partial<SubtitleItem> = {}) =>
+  createSubtitleItem({
+    id: "a",
+    start: 1000,
+    end: 3000,
+    text: "Hello\\Nthere",
+    style: "Default",
+    ...overrides,
+  });
+
+const renderPanel = (
+  overrides: Partial<Parameters<typeof SubtitlePanel>[0]> = {},
+) => {
+  const props = {
+    item: makeItem(),
+    styleNames: ["Default", "Sans"],
+    totalCharacters: 1234,
+    selectedStyle: "Default",
+    onStyleChange: vi.fn(),
+    onChange: vi.fn(),
+    ...overrides,
+  };
+  render(
+    <MantineProvider theme={theme}>
+      <SubtitlePanel {...props} />
+    </MantineProvider>,
+  );
+  return props;
+};
+
+const timeInput = (label: "Start" | "End") =>
+  screen.getByLabelText(label) as HTMLInputElement;
+
+const textarea = () =>
+  screen.getByPlaceholderText(
+    "Select a subtitle to edit its text and timing.",
+  ) as HTMLTextAreaElement;
+
+describe("SubtitlePanel", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  beforeEach(() => {
+    // Mantine's autosize textarea subscribes to document.fonts, which jsdom does not provide.
+    Object.defineProperty(document, "fonts", {
+      value: new EventTarget(),
+      configurable: true,
+    });
+    // Mantine's Select scrolls the highlighted option into view, which jsdom does not implement.
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("disables every field and shows the placeholder when nothing is selected", () => {
+    renderPanel({ item: null, selectedStyle: null });
+
+    expect(timeInput("Start").disabled).toBe(true);
+    expect(timeInput("End").disabled).toBe(true);
+    expect(textarea().disabled).toBe(true);
+    expect(
+      screen.getByRole("button", { name: "Bold" }).hasAttribute("disabled"),
+    ).toBe(true);
+    expect(timeInput("Start").value).toBe(formatAssTimeMs(0));
+  });
+
+  it("shows ASS line breaks as newlines and the total character count", () => {
+    renderPanel();
+
+    expect(textarea().value).toBe("Hello\nthere");
+    expect(screen.getByText("Total characters: 1,234")).toBeTruthy();
+    expect(timeInput("Start").value).toBe(formatAssTimeMs(1000));
+    expect(timeInput("End").value).toBe(formatAssTimeMs(3000));
+  });
+
+  it("commits a typed start time on blur and clamps it to the end time", () => {
+    const { onChange } = renderPanel();
+
+    fireEvent.change(timeInput("Start"), { target: { value: "0:00:01.50" } });
+    fireEvent.blur(timeInput("Start"));
+    expect(onChange).toHaveBeenLastCalledWith({ start: 1500 });
+
+    fireEvent.change(timeInput("Start"), { target: { value: "0:00:09.00" } });
+    fireEvent.keyDown(timeInput("Start"), { key: "Enter" });
+    expect(onChange).toHaveBeenLastCalledWith({ start: 3000 });
+  });
+
+  it("clamps a typed end time so it cannot precede the start", () => {
+    const { onChange } = renderPanel();
+
+    fireEvent.change(timeInput("End"), { target: { value: "0:00:00.10" } });
+    fireEvent.blur(timeInput("End"));
+
+    expect(onChange).toHaveBeenLastCalledWith({ end: 1000 });
+  });
+
+  it("reports an invalid time instead of committing it", () => {
+    const { onChange } = renderPanel();
+
+    fireEvent.change(timeInput("Start"), { target: { value: "later" } });
+    fireEvent.blur(timeInput("Start"));
+
+    expect(screen.getByText("Use H:MM:SS.cc")).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(timeInput("Start").value).toBe(formatAssTimeMs(1000));
+  });
+
+  it("groups typing in one editing session into a single text change", () => {
+    const { onChange } = renderPanel();
+
+    fireEvent.change(textarea(), { target: { value: "Hi\nthere" } });
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      { text: "Hi\\Nthere" },
+      "text:a:0",
+    );
+  });
+
+  it("wraps the selected text with a bold override tag", () => {
+    const { onChange } = renderPanel();
+    const field = textarea();
+
+    field.focus();
+    field.setSelectionRange(0, 5);
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      { text: "{\\b1}Hello{\\b0}\\Nthere" },
+      "text:a:2",
+    );
+  });
+
+  it("reports a style chosen from the style select", async () => {
+    const { onStyleChange } = renderPanel();
+
+    // The Select's hidden input and visible input both show "Default"; the visible one comes first.
+    fireEvent.click(screen.getAllByDisplayValue("Default")[0]);
+    fireEvent.click(await screen.findByRole("option", { name: "Sans" }));
+
+    expect(onStyleChange).toHaveBeenCalledWith("Sans");
+  });
+});

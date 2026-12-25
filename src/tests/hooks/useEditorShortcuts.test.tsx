@@ -1,0 +1,186 @@
+import { createStore, Provider } from "jotai";
+import { fireEvent, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useEditorShortcuts } from "../../screens/editor/hooks/useEditorShortcuts";
+import { dialogAtom } from "../../state/ui";
+
+const mocks = vi.hoisted(() => ({
+  save: vi.fn(),
+  saveAs: vi.fn(),
+}));
+
+vi.mock("../../hooks/useSaveDocument", () => ({
+  useSaveDocument: () => ({ save: mocks.save, saveAs: mocks.saveAs }),
+}));
+
+const makeHookArgs = (activeItem: { start: number; end: number } | null) => ({
+  media: {
+    stepFrameBy: vi.fn(),
+    togglePlayback: vi.fn(),
+    seek: vi.fn(),
+  },
+  editing: {
+    activeItem,
+    stepSelection: vi.fn(),
+    insertFollowingSubtitle: vi.fn(),
+    copySelection: vi.fn(),
+    cutSelection: vi.fn(),
+    pasteFromClipboard: vi.fn(),
+    selectAll: vi.fn(),
+    duplicateSelection: vi.fn(),
+    deleteSelection: vi.fn(),
+  },
+  timeline: { zoomBy: vi.fn() },
+});
+
+type HookArgs = ReturnType<typeof makeHookArgs>;
+
+const setup = (activeItem: { start: number; end: number } | null = null) => {
+  const args = makeHookArgs(activeItem);
+  const store = createStore();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <Provider store={store}>{children}</Provider>
+  );
+  const hook = renderHook(() => useEditorShortcuts(args as unknown as never), {
+    wrapper,
+  });
+  return { args: args as HookArgs, hook, store };
+};
+
+/** Dispatches on window; returns true when the shortcut was not prevented. */
+const press = (
+  init: KeyboardEventInit,
+  target: Window | Document | Element = window,
+): boolean => fireEvent.keyDown(target, init);
+
+beforeEach(() => {
+  mocks.save.mockReset();
+  mocks.saveAs.mockReset();
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("useEditorShortcuts", () => {
+  it("saves with Ctrl/Cmd+S and Save As with Ctrl/Cmd+Shift+S, even in a text field", () => {
+    setup();
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+
+    expect(press({ key: "s", ctrlKey: true }, input)).toBe(false);
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+
+    press({ key: "S", metaKey: true, shiftKey: true });
+    expect(mocks.saveAs).toHaveBeenCalledTimes(1);
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves the selection with Alt+Arrow and steps frames with plain Arrow keys", () => {
+    const { args } = setup();
+
+    press({ key: "ArrowDown", altKey: true });
+    press({ key: "ArrowUp", altKey: true });
+    expect(args.editing.stepSelection.mock.calls).toEqual([[1], [-1]]);
+
+    press({ key: "ArrowRight" });
+    press({ key: "ArrowLeft" });
+    expect(args.media.stepFrameBy.mock.calls).toEqual([[1], [-1]]);
+
+    // Shift+Arrow is not a frame step, so the browser default is kept.
+    expect(press({ key: "ArrowRight", shiftKey: true })).toBe(true);
+    expect(args.media.stepFrameBy).toHaveBeenCalledTimes(2);
+  });
+
+  it("inserts a following subtitle on Enter, but leaves Enter on a button alone", () => {
+    const { args } = setup();
+    press({ key: "Enter" });
+    expect(args.editing.insertFollowingSubtitle).toHaveBeenCalledTimes(1);
+
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    expect(press({ key: "Enter" }, button)).toBe(true);
+    expect(args.editing.insertFollowingSubtitle).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles playback on Space and blurs a focused button so it does not click too", () => {
+    const { args } = setup();
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+
+    press({ key: " " }, button);
+    expect(document.activeElement).not.toBe(button);
+    expect(args.media.togglePlayback).toHaveBeenCalledTimes(1);
+  });
+
+  it("zooms with Ctrl+Numpad +/- and steps selection with Ctrl+Numpad 8/2 by key code", () => {
+    const { args } = setup();
+    press({ key: "+", code: "NumpadAdd", ctrlKey: true });
+    press({ key: "-", code: "NumpadSubtract", ctrlKey: true });
+    expect(args.timeline.zoomBy.mock.calls).toEqual([[1.25], [1 / 1.25]]);
+
+    press({ key: "8", code: "Numpad8", ctrlKey: true });
+    press({ key: "2", code: "Numpad2", metaKey: true });
+    expect(args.editing.stepSelection.mock.calls).toEqual([[-1], [1]]);
+  });
+
+  it.each([
+    [{ key: "c", ctrlKey: true }, "copySelection"],
+    [{ key: "x", ctrlKey: true }, "cutSelection"],
+    [{ key: "v", ctrlKey: true }, "pasteFromClipboard"],
+    [{ key: "a", ctrlKey: true }, "selectAll"],
+    [{ key: "d", ctrlKey: true }, "duplicateSelection"],
+    [{ key: "Delete", ctrlKey: true }, "deleteSelection"],
+    [{ key: "Backspace", metaKey: true }, "deleteSelection"],
+  ] as const)("maps %o to editing.%s", (init, action) => {
+    const { args } = setup();
+    expect(press({ ...init })).toBe(false);
+    expect(args.editing[action]).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens Find on Ctrl+F and does not treat Ctrl+Shift+D as duplicate", () => {
+    const { args, store } = setup();
+    press({ key: "f", ctrlKey: true });
+    expect(store.get(dialogAtom)).toBe("find");
+
+    expect(press({ key: "D", ctrlKey: true, shiftKey: true })).toBe(true);
+    expect(args.editing.duplicateSelection).not.toHaveBeenCalled();
+  });
+
+  it("seeks to the active subtitle start (1) or end (2), and ignores them without one", () => {
+    const withItem = setup({ start: 1000, end: 2500 });
+    press({ key: "1", ctrlKey: true });
+    press({ key: "2", ctrlKey: true });
+    expect(withItem.args.media.seek.mock.calls).toEqual([[1000], [2500]]);
+    withItem.hook.unmount();
+
+    const withoutItem = setup(null);
+    expect(press({ key: "1", ctrlKey: true })).toBe(true);
+    expect(withoutItem.args.media.seek).not.toHaveBeenCalled();
+  });
+
+  it("ignores editor shortcuts while typing in a field or a dialog", () => {
+    const { args } = setup();
+    const input = document.createElement("input");
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const inside = document.createElement("span");
+    dialog.appendChild(inside);
+    document.body.append(input, dialog);
+
+    expect(press({ key: "ArrowRight" }, input)).toBe(true);
+    expect(press({ key: "a", ctrlKey: true }, inside)).toBe(true);
+    expect(args.media.stepFrameBy).not.toHaveBeenCalled();
+    expect(args.editing.selectAll).not.toHaveBeenCalled();
+  });
+
+  it("removes the keydown listener on unmount", () => {
+    const { args, hook } = setup();
+    hook.unmount();
+    press({ key: "ArrowRight" });
+    expect(args.media.stepFrameBy).not.toHaveBeenCalled();
+  });
+});

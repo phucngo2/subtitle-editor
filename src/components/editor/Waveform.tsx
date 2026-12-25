@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import WaveSurfer from "wavesurfer.js";
+import { usePlayheadMs } from "../../state/playhead";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
   applyDrag,
@@ -40,7 +41,6 @@ type WaveformProps = {
   selectedIds: Set<string>;
   /** The only item that can be moved or resized. It is null when zero or several items are selected. */
   draggableId: string | null;
-  currentMs: number;
   onSeek: (ms: number) => void;
   /** Called when a drag on empty space ends; the range is in milliseconds. */
   onDraw: (start: number, end: number) => void;
@@ -64,6 +64,20 @@ type DragState = {
   gestureKey: string;
 };
 
+/**
+ * Playhead line. It reads the playhead store itself, so playback ticks re-render only this line
+ * and not the subtitle blocks.
+ */
+const Playhead = ({ pxPerSecond }: { pxPerSecond: number }) => {
+  const currentMs = usePlayheadMs();
+  return (
+    <div
+      className="playhead"
+      style={{ left: msToPx(currentMs, pxPerSecond) }}
+    />
+  );
+};
+
 export const Waveform = ({
   hasMedia,
   peaks,
@@ -72,7 +86,6 @@ export const Waveform = ({
   events,
   selectedIds,
   draggableId,
-  currentMs,
   onSeek,
   onDraw,
   onSelect,
@@ -490,10 +503,7 @@ export const Waveform = ({
               }}
             />
           )}
-          <div
-            className="playhead"
-            style={{ left: msToPx(currentMs, pxPerSecond) }}
-          />
+          <Playhead pxPerSecond={pxPerSecond} />
         </div>
       </div>
     </>

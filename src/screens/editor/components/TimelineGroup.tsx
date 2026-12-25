@@ -26,7 +26,6 @@ export const TimelineGroup = ({
       draggableId={
         editing.selectedIds.length === 1 ? editing.selectedIds[0] : null
       }
-      currentMs={media.currentMs}
       onSeek={media.seek}
       onDraw={editing.drawSubtitle}
       onSelect={editing.selectSubtitle}

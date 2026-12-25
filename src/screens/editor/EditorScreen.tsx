@@ -23,10 +23,7 @@ const clampVideoPercent = (value: number): number =>
  */
 export const EditorScreen = () => {
   const media = useMediaPlayback();
-  const editing = useSubtitleEditing({
-    currentMs: media.currentMs,
-    playSubtitle: media.playSubtitle,
-  });
+  const editing = useSubtitleEditing({ playSubtitle: media.playSubtitle });
   const timeline = useTimeline({
     events: editing.events,
     mediaUrl: media.mediaUrl,

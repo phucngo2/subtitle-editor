@@ -13,7 +13,7 @@ type MediaPlayerGroupProps = {
 /** Media Player group: video frame with subtitle preview and transport controls. */
 export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
   const script = useAtomValue(scriptAtom);
-  const { mediaRef, mediaUrl, mediaDurationMs, currentMs } = media;
+  const { mediaRef, mediaUrl, mediaDurationMs } = media;
 
   return (
     <div className="editor-layout-video">
@@ -41,7 +41,6 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
             videoRef={mediaRef}
             source={mediaUrl}
             script={script}
-            currentMs={currentMs}
           />
         )}
       </div>
@@ -49,7 +48,6 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
         <MediaControls
           videoRef={mediaRef}
           source={mediaUrl}
-          currentMs={currentMs}
           durationMs={mediaDurationMs}
           canPlayCurrent={editing.activeItem !== null}
           canPlayNext={editing.canPlayNext}

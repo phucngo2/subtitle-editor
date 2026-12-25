@@ -3,6 +3,7 @@ import { useAtom, useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { frameRateAtom } from "../../../state/frameRate";
 import { pendingMediaFileAtom } from "../../../state/media";
+import { getPlayheadMs, setPlayheadMs } from "../../../state/playhead";
 import type { SubtitleItem } from "../../../utils/ass/types";
 import { decodeWaveform } from "../../../utils/editor/media";
 import { stepFrame } from "../../../utils/editor/timeline";
@@ -12,7 +13,6 @@ export const useMediaPlayback = () => {
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaDurationMs, setMediaDurationMs] = useState(0);
   const [peaks, setPeaks] = useState<Float32Array | null>(null);
-  const [currentMs, setCurrentMs] = useState(0);
   const frameRate = useAtomValue(frameRateAtom);
   const [pendingMedia, setPendingMedia] = useAtom(pendingMediaFileAtom);
   const mediaRef = useRef<HTMLVideoElement>(null);
@@ -32,7 +32,7 @@ export const useMediaPlayback = () => {
     setMediaUrl(URL.createObjectURL(file));
     setMediaDurationMs(0);
     setPeaks(null);
-    setCurrentMs(0);
+    setPlayheadMs(0);
     notifications.show({
       id: "waveform",
       message: "Decoding waveform…",
@@ -60,7 +60,7 @@ export const useMediaPlayback = () => {
     const video = mediaRef.current;
     if (video && mediaUrl) video.currentTime = ms / 1000;
     playUntilMs.current = null;
-    setCurrentMs(ms);
+    setPlayheadMs(ms);
   };
 
   const togglePlayback = () => {
@@ -85,7 +85,7 @@ export const useMediaPlayback = () => {
     const video = mediaRef.current;
     const hasVideo = video !== null && mediaUrl !== null;
     if (hasVideo) video.pause();
-    const fromMs = hasVideo ? video.currentTime * 1000 : currentMs;
+    const fromMs = hasVideo ? video.currentTime * 1000 : getPlayheadMs();
     seek(stepFrame(fromMs, frameRate, direction));
   };
 
@@ -96,7 +96,7 @@ export const useMediaPlayback = () => {
 
   const handleTimeUpdate = (video: HTMLVideoElement) => {
     const ms = video.currentTime * 1000;
-    setCurrentMs(ms);
+    setPlayheadMs(ms);
     if (playUntilMs.current !== null && ms >= playUntilMs.current) {
       playUntilMs.current = null;
       video.pause();
@@ -108,14 +108,13 @@ export const useMediaPlayback = () => {
     if (!pendingMedia) return;
     setPendingMedia(null);
     void openMedia(pendingMedia);
-  });
+  }, [pendingMedia]);
 
   return {
     mediaRef,
     mediaUrl,
     mediaDurationMs,
     peaks,
-    currentMs,
     openMedia,
     seek,
     togglePlayback,

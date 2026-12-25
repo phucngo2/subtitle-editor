@@ -18,6 +18,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { usePlayheadMs } from "../../state/playhead";
 import { formatAssTimeMs } from "../../utils/ass/ass";
 
 const PLAYBACK_RATES = ["0.5", "0.75", "1", "1.25", "1.5", "2"];
@@ -45,7 +46,6 @@ type MediaControlsProps = {
   videoRef: RefObject<HTMLVideoElement | null>;
   /** Object URL of the loaded media; a new value means a new file was loaded. */
   source: string;
-  currentMs: number;
   durationMs: number;
   canPlayCurrent: boolean;
   canPlayNext: boolean;
@@ -60,7 +60,6 @@ type MediaControlsProps = {
 export const MediaControls = ({
   videoRef,
   source,
-  currentMs,
   durationMs,
   canPlayCurrent,
   canPlayNext,
@@ -71,6 +70,7 @@ export const MediaControls = ({
   onPlayNext,
   onInsertHere,
 }: MediaControlsProps) => {
+  const currentMs = usePlayheadMs();
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);

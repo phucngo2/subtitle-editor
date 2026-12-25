@@ -12,33 +12,24 @@ import engineUrl from "libass-wasm/dist/js/subtitles-octopus-worker.js?url";
 import wasmUrl from "libass-wasm/dist/js/subtitles-octopus-worker.wasm?url";
 import rendererNotices from "libass-wasm/dist/js/COPYRIGHT?raw";
 import fontLicense from "@fontsource/noto-sans/LICENSE?raw";
-import fallbackFontUrl from "@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff2?url";
-import vietnameseFontUrl from "@fontsource/noto-sans/files/noto-sans-vietnamese-400-normal.woff2?url";
-import interLatin400Url from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
-import interLatin700Url from "@fontsource/inter/files/inter-latin-700-normal.woff2?url";
-import interVietnamese400Url from "@fontsource/inter/files/inter-vietnamese-400-normal.woff2?url";
-import interVietnamese700Url from "@fontsource/inter/files/inter-vietnamese-700-normal.woff2?url";
-import livvicLatin400Url from "@fontsource/livvic/files/livvic-latin-400-normal.woff2?url";
-import livvicLatin700Url from "@fontsource/livvic/files/livvic-latin-700-normal.woff2?url";
-import livvicVietnamese400Url from "@fontsource/livvic/files/livvic-vietnamese-400-normal.woff2?url";
-import livvicVietnamese700Url from "@fontsource/livvic/files/livvic-vietnamese-700-normal.woff2?url";
+import { LIBASS_FALLBACK_FONT_URL, LIBASS_FONT_URLS } from "../../config/fonts";
 import { serializeAss } from "../../utils/ass/ass";
 import type { AssScript } from "../../utils/ass/types";
+import { usePlayheadMs } from "../../state/playhead";
 import { getVideoViewport } from "../../utils/editor/media";
 
 type SubtitlePreviewProps = {
   videoRef: RefObject<HTMLVideoElement | null>;
   source: string;
   script: AssScript;
-  currentMs: number;
 };
 
 export const SubtitlePreview = ({
   videoRef,
   source,
   script,
-  currentMs,
 }: SubtitlePreviewProps) => {
+  const currentMs = usePlayheadMs();
   const renderer = useRef<SubtitlesOctopus | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const subtitles = useMemo(() => serializeAss(script), [script]);
@@ -127,18 +118,11 @@ importScripts(${JSON.stringify(new URL(engineUrl, window.location.href).href)});
         canvas,
         subContent: latestSubtitles.current,
         workerUrl,
-        fallbackFont: new URL(fallbackFontUrl, window.location.href).href,
-        fonts: [
-          vietnameseFontUrl,
-          interLatin400Url,
-          interLatin700Url,
-          interVietnamese400Url,
-          interVietnamese700Url,
-          livvicLatin400Url,
-          livvicLatin700Url,
-          livvicVietnamese400Url,
-          livvicVietnamese700Url,
-        ].map((url) => new URL(url, window.location.href).href),
+        fallbackFont: new URL(LIBASS_FALLBACK_FONT_URL, window.location.href)
+          .href,
+        fonts: LIBASS_FONT_URLS.map(
+          (url) => new URL(url, window.location.href).href,
+        ),
         libassMemoryLimit: 64,
         libassGlyphLimit: 16,
         onError: reportError,

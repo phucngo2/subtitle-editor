@@ -6,7 +6,7 @@ import {
   parseAss,
   parseAssTime,
   serializeAss,
-} from "../utils/ass/ass";
+} from "../../utils/ass/ass";
 
 describe("ASS time conversion", () => {
   it("round-trips centisecond timestamps", () => {

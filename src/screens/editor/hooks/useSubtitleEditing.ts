@@ -1,6 +1,7 @@
 import { useAtom, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
 import { editScriptAtom, scriptAtom } from "../../../state/script";
+import { getPlayheadMs } from "../../../state/playhead";
 import { revealAtom, selectedIdsAtom } from "../../../state/ui";
 import { createSubtitleItem } from "../../../utils/ass/ass";
 import type { SubtitleItem } from "../../../utils/ass/types";
@@ -24,14 +25,11 @@ const NEW_SUBTITLE_MS = 2000;
 const FOLLOWING_SUBTITLE_MS = 5000;
 
 type UseSubtitleEditingArgs = {
-  /** Playhead position, used as the start of a subtitle added with "Add subtitle". */
-  currentMs: number;
   playSubtitle: (item: SubtitleItem) => void;
 };
 
 /** Subtitle data, selection and clipboard actions shared by the Toolbar, Text Editor and Subtitle List groups. */
 export const useSubtitleEditing = ({
-  currentMs,
   playSubtitle,
 }: UseSubtitleEditingArgs) => {
   const [script, setScript] = useAtom(scriptAtom);
@@ -127,8 +125,8 @@ export const useSubtitleEditing = ({
 
   const addSubtitle = () => {
     const item = createSubtitleItem({
-      start: Math.round(currentMs),
-      end: Math.round(currentMs) + NEW_SUBTITLE_MS,
+      start: Math.round(getPlayheadMs()),
+      end: Math.round(getPlayheadMs()) + NEW_SUBTITLE_MS,
       style: defaultStyle,
     });
     setScript((s) => ({

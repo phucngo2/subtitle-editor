@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyScript, createSubtitleItem } from "../utils/ass/ass";
+import { createEmptyScript, createSubtitleItem } from "../../utils/ass/ass";
 import {
   applyDrag,
   clampScrollLeft,
@@ -11,9 +11,9 @@ import {
   rulerStepMs,
   scrubTimeMs,
   stepFrame,
-} from "../utils/editor/timeline";
-import { commit, createHistory, redo, undo } from "../utils/editor/history";
-import { getVideoViewport } from "../utils/editor/media";
+} from "../../utils/editor/timeline";
+import { commit, createHistory, redo, undo } from "../../utils/editor/history";
+import { getVideoViewport } from "../../utils/editor/media";
 import {
   duplicateShift,
   createFollowingSubtitle,
@@ -29,12 +29,12 @@ import {
   subtitlesToClipboard,
   shiftSubtitles,
   wrapSelection,
-} from "../utils/editor/subtitles";
+} from "../../utils/editor/subtitles";
 import {
   countMatches,
   findNextMatchId,
   replaceInSubtitles,
-} from "../utils/editor/findReplace";
+} from "../../utils/editor/findReplace";
 
 describe("video subtitle viewport", () => {
   it("fits wide and portrait videos without drawing subtitles in letterbox bars", () => {
