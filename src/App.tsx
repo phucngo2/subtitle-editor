@@ -11,6 +11,7 @@ import { FindReplaceDialog } from "./components/dialogs/FindReplaceDialog";
 import { ShiftTimesDialog } from "./components/dialogs/ShiftTimesDialog";
 import { StylesDialog } from "./components/dialogs/StylesDialog";
 import { SettingsDialog } from "./components/dialogs/SettingsDialog";
+import { hotkeyCapturingAtom } from "./state/hotkeys";
 import { isDirtyAtom } from "./state/script";
 import { dialogAtom } from "./state/ui";
 
@@ -31,6 +32,7 @@ const ALL_ITEMS = [...NAV_ITEMS, ...EDIT_ITEMS];
 
 const App = () => {
   const [dialog, setDialog] = useAtom(dialogAtom);
+  const isCapturingHotkey = useAtomValue(hotkeyCapturingAtom);
   // Keeps the last opened dialog rendered while the modal animates closed, so its content doesn't shrink or vanish.
   const [shownDialog, setShownDialog] = useState<DialogId | null>(null);
   if (dialog && dialog !== shownDialog) setShownDialog(dialog);
@@ -70,6 +72,7 @@ const App = () => {
         <Modal.Root
           opened={dialog !== null}
           onClose={() => setDialog(null)}
+          closeOnEscape={!isCapturingHotkey}
           size={shownDialog && WIDE_DIALOGS.includes(shownDialog) ? "xl" : "lg"}
           centered
           styles={{

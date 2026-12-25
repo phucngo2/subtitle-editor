@@ -12,6 +12,9 @@ export const hotkeyOverridesAtom = atomWithStorage<HotkeyOverrides>(
   {},
 );
 
+/** True while the settings dialog waits for a new key. Stops Esc from closing the dialog. */
+export const hotkeyCapturingAtom = atom(false);
+
 /** The bindings in effect: defaults with overrides applied. */
 export const hotkeyBindingsAtom = atom<HotkeyBindings>((get) =>
   resolveBindings(get(hotkeyOverridesAtom)),

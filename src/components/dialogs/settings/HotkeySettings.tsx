@@ -1,5 +1,5 @@
 import { Button, Fieldset, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useState } from "react";
 import {
   HOTKEY_CATEGORIES,
@@ -8,6 +8,7 @@ import {
 } from "../../../config/hotkeys";
 import {
   hotkeyBindingsAtom,
+  hotkeyCapturingAtom,
   hotkeyOverridesAtom,
 } from "../../../state/hotkeys";
 import {
@@ -25,6 +26,13 @@ export const HotkeySettings = () => {
   const [overrides, setOverrides] = useAtom(hotkeyOverridesAtom);
   const [capture, setCapture] = useState<Capture | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const setCapturing = useSetAtom(hotkeyCapturingAtom);
+
+  useEffect(() => {
+    setCapturing(capture !== null);
+  }, [capture, setCapturing]);
+
+  useEffect(() => () => setCapturing(false), [setCapturing]);
 
   // Capture runs in the capture phase so the key press reaches only this listener, not the editor shortcuts.
   useEffect(() => {
