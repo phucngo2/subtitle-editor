@@ -12,6 +12,7 @@ import { MIN_SUBTITLE_MS, snapToFrame } from "../../../utils/editor/timeline";
 import { eventToBinding, findActionForBinding } from "../../../utils/hotkeys";
 import { notify } from "../../../utils/notify";
 import { MEDIA_ACCEPT, pickFile } from "../../../utils/pickFile";
+import type { Karaoke } from "./useKaraoke";
 import type { MediaPlayback } from "./useMediaPlayback";
 import type { SubtitleEditing } from "./useSubtitleEditing";
 import type { Timeline } from "./useTimeline";
@@ -30,6 +31,7 @@ type UseEditorShortcutsArgs = {
   media: MediaPlayback;
   editing: SubtitleEditing;
   timeline: Timeline;
+  karaoke: Karaoke;
 };
 
 /** How far Alt+Left and Alt+Right move the playhead. */
@@ -40,6 +42,7 @@ export const useEditorShortcuts = ({
   media,
   editing,
   timeline,
+  karaoke,
 }: UseEditorShortcutsArgs) => {
   const undo = useSetAtom(undoAtom);
   const redo = useSetAtom(redoAtom);
@@ -92,6 +95,8 @@ export const useEditorShortcuts = ({
       });
     },
     "subtitle.toggleComment": () => editing.toggleCommentSelection(),
+    "subtitle.karaoke": () =>
+      karaoke.session ? karaoke.cancel() : karaoke.start(),
     "subtitle.startFrameBack": () => editing.nudgeActiveFrame("start", -1),
     "subtitle.startFrameForward": () => editing.nudgeActiveFrame("start", 1),
     "subtitle.endFrameBack": () => editing.nudgeActiveFrame("end", -1),

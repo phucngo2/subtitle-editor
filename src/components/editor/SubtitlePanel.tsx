@@ -8,11 +8,13 @@ import {
   Textarea,
   TextInput,
 } from "@mantine/core";
-import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
+import { Bold, Italic, Music, Strikethrough, Underline } from "lucide-react";
 import { useAtomValue } from "jotai";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { Karaoke } from "../../screens/editor/hooks/useKaraoke";
 import { cpsThresholdsAtom } from "../../state/cps";
 import { spellCheckAtom } from "../../state/spellCheck";
+import { useHotkeyLabels } from "../../hooks/useHotkeyLabels";
 import { formatAssTimeMs } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
@@ -25,6 +27,7 @@ import {
 import { MIN_SUBTITLE_MS } from "../../utils/editor/timeline";
 import { IconButton } from "../IconButton";
 import { ColorPopover } from "./ColorPopover";
+import { KaraokePanel } from "./KaraokePanel";
 import { TIME_FIELD_WIDTH, TimeField } from "./TimeField";
 
 type SubtitlePanelProps = {
@@ -36,6 +39,7 @@ type SubtitlePanelProps = {
   onChange: (patch: Partial<SubtitleItem>, coalesceKey?: string) => void;
   /** Selects the previous (-1) or next (1) subtitle from the text box. */
   onStepSelection: (step: number) => void;
+  karaoke?: Karaoke;
 };
 
 /** Shows ASS line breaks (\N) as real newlines so the text is easy to edit. */
@@ -51,8 +55,10 @@ export const SubtitlePanel = ({
   onStyleChange,
   onChange,
   onStepSelection,
+  karaoke,
 }: SubtitlePanelProps) => {
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const hotkey = useHotkeyLabels();
   const cpsThresholds = useAtomValue(cpsThresholdsAtom);
   const spellCheck = useAtomValue(spellCheckAtom);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
@@ -201,24 +207,48 @@ export const SubtitlePanel = ({
               disabled={!item}
               onApply={(open, close) => applyWrap(open, close)}
             />
+            {karaoke && (
+              <IconButton
+                label="Karaoke timing"
+                shortcut={hotkey("subtitle.karaoke")}
+                icon={Music}
+                disabled={!item || (!karaoke.session && !karaoke.canStart)}
+                pressed={karaoke.session !== null}
+                onClick={() =>
+                  karaoke.session ? karaoke.cancel() : karaoke.start()
+                }
+              />
+            )}
           </Group>
         </Group>
         <div className="subtitle-text-field">
-          <Textarea
-            ref={textRef}
-            autosize
-            spellCheck={spellCheck}
-            minRows={3}
-            maxRows={3}
-            disabled={!item}
-            placeholder="Select a subtitle to edit its text and timing."
-            value={toDisplayText(item?.text ?? "")}
-            onFocus={() => {
-              sessionRef.current += 1;
-            }}
-            onChange={(e) => changeText(e.currentTarget.value)}
-            onKeyDown={onTextKeyDown}
-          />
+          {karaoke?.session ? (
+            <KaraokePanel
+              session={karaoke.session}
+              tag={karaoke.tag}
+              onTagChange={karaoke.setTag}
+              onMark={karaoke.mark}
+              onUndo={karaoke.undo}
+              onApply={karaoke.commit}
+              onCancel={karaoke.cancel}
+            />
+          ) : (
+            <Textarea
+              ref={textRef}
+              autosize
+              spellCheck={spellCheck}
+              minRows={3}
+              maxRows={3}
+              disabled={!item}
+              placeholder="Select a subtitle to edit its text and timing."
+              value={toDisplayText(item?.text ?? "")}
+              onFocus={() => {
+                sessionRef.current += 1;
+              }}
+              onChange={(e) => changeText(e.currentTarget.value)}
+              onKeyDown={onTextKeyDown}
+            />
+          )}
           <Group className="subtitle-text-total" gap="sm">
             <Text size="xs" c="dimmed">
               Characters: {visibleCharCount(item?.text ?? "").toLocaleString()}

@@ -134,6 +134,12 @@ export const HOTKEYS = [
     keys: ["mod+shift+c"],
   },
   {
+    id: "subtitle.karaoke",
+    label: "Karaoke timing",
+    category: "Subtitles",
+    keys: ["mod+k"],
+  },
+  {
     id: "subtitle.startFrameBack",
     label: "Start back one frame",
     category: "Subtitles",
