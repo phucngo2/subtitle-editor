@@ -101,9 +101,7 @@ describe("EditorToolbar", () => {
     expect(screen.getByText("2 subtitle(s) selected.")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Copy" }));
     await userEvent.click(screen.getByRole("button", { name: "Cut" }));
-    await userEvent.click(
-      screen.getByRole("button", { name: "Delete (Ctrl/Cmd + Delete)" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     expect(editing.copySelection).toHaveBeenCalledOnce();
     expect(editing.cutSelection).toHaveBeenCalledOnce();
@@ -113,7 +111,7 @@ describe("EditorToolbar", () => {
   it("keeps copy, cut and delete disabled with an empty selection", () => {
     renderToolbar();
 
-    for (const name of ["Copy", "Cut", "Delete (Ctrl/Cmd + Delete)"]) {
+    for (const name of ["Copy", "Cut", "Delete"]) {
       expect(
         (screen.getByRole("button", { name }) as HTMLButtonElement).disabled,
       ).toBe(true);

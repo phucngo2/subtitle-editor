@@ -20,21 +20,24 @@ import {
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { usePlayheadMs } from "../../state/playhead";
 import { formatAssTimeMs } from "../../utils/ass/ass";
+import { TooltipLabel } from "../IconButton";
 
 const PLAYBACK_RATES = ["0.5", "0.75", "1", "1.25", "1.5", "2"];
 
 /** Wraps a control in a tooltip; the span keeps the tooltip anchor from breaking flex layout. */
 const Hint = ({
   label,
+  shortcut,
   className,
   children,
 }: {
   label: string;
+  shortcut?: string;
   className?: string;
   children: ReactNode;
 }) => (
   <Tooltip
-    label={label}
+    label={<TooltipLabel label={label} shortcut={shortcut} />}
     withArrow
     events={{ hover: true, focus: true, touch: false }}
   >
@@ -112,7 +115,7 @@ export const MediaControls = ({
     <>
       <div className="media-controls" role="group" aria-label="Media controls">
         <Group gap={4} wrap="nowrap">
-          <Hint label="Previous frame (Left arrow)">
+          <Hint label="Previous frame" shortcut="Left arrow">
             <ActionIcon
               variant="subtle"
               aria-label="Previous frame"
@@ -121,7 +124,7 @@ export const MediaControls = ({
               <StepBack size={18} />
             </ActionIcon>
           </Hint>
-          <Hint label="Play / pause (Space)">
+          <Hint label="Play / pause" shortcut="Space">
             <ActionIcon
               variant="subtle"
               aria-label={playing ? "Pause" : "Play"}
@@ -130,7 +133,7 @@ export const MediaControls = ({
               {playing ? <Pause size={18} /> : <Play size={18} />}
             </ActionIcon>
           </Hint>
-          <Hint label="Next frame (Right arrow)">
+          <Hint label="Next frame" shortcut="Right arrow">
             <ActionIcon
               variant="subtle"
               aria-label="Next frame"

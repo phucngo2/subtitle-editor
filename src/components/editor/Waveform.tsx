@@ -6,7 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import WaveSurfer from "wavesurfer.js";
-import { usePlayheadMs } from "../../state/playhead";
+import { getPlayheadMs, usePlayheadMs } from "../../state/playhead";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
   applyDrag,
@@ -16,6 +16,7 @@ import {
   msToPx,
   PEAKS_PER_SECOND,
   pxToMs,
+  snapRange,
   rulerMinorStepMs,
   rulerStepMs,
   scrubTimeMs,
@@ -63,6 +64,19 @@ type DragState = {
   start: number;
   end: number;
   gestureKey: string;
+  /** Holding Alt during the drag turns snapping off. */
+  bypassSnap: boolean;
+};
+
+/** Distance in screen pixels within which a dragged edge snaps to another subtitle edge or the playhead. */
+const SNAP_PX = 8;
+
+/** Edge times of every subtitle except the dragged one, plus the playhead. */
+const snapTargets = (events: SubtitleItem[], exceptId: string): number[] => {
+  const times = [getPlayheadMs()];
+  for (const item of events)
+    if (item.id !== exceptId) times.push(item.start, item.end);
+  return times;
 };
 
 /**
@@ -109,6 +123,7 @@ export const Waveform = ({
 
   // Keep the latest props in refs so window-level drag listeners never read stale values.
   const latest = useRef({
+    events,
     pxPerSecond,
     durationMs,
     onSeek,
@@ -117,6 +132,7 @@ export const Waveform = ({
     onZoomBy,
   });
   latest.current = {
+    events,
     pxPerSecond,
     durationMs,
     onSeek,
@@ -271,6 +287,7 @@ export const Waveform = ({
       start: item.start,
       end: item.end,
       gestureKey: `timing:${gestureCount.current}`,
+      bypassSnap: e.altKey,
     };
 
     // Scrolling moves the content under the pointer, so the delta includes the scroll change.
@@ -280,16 +297,28 @@ export const Waveform = ({
       const {
         pxPerSecond: pps,
         durationMs: duration,
+        events: all,
         onTimingChange: change,
       } = latest.current;
       const scrolled =
         (scrollRef.current?.scrollLeft ?? startScrollLeft) - startScrollLeft;
       const delta = pxToMs(clientX - state.startX + scrolled, pps);
       const next = applyDrag(state, state.mode, delta, duration);
-      change(state.id, next.start, next.end, state.gestureKey);
+      const timing = state.bypassSnap
+        ? next
+        : snapRange(
+            next,
+            state.mode,
+            snapTargets(all, state.id),
+            pxToMs(SNAP_PX, pps),
+          );
+      change(state.id, timing.start, timing.end, state.gestureKey);
     };
     const follower = followPointer(e.clientX, apply);
-    const onMove = (event: PointerEvent) => follower.move(event.clientX);
+    const onMove = (event: PointerEvent) => {
+      if (drag.current) drag.current.bypassSnap = event.altKey;
+      follower.move(event.clientX);
+    };
     const onUp = () => {
       follower.stop();
       drag.current = null;

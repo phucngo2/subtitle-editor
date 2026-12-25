@@ -106,6 +106,17 @@ export const insertAfter = (
   return [...events.slice(0, index + 1), ...items, ...events.slice(index + 1)];
 };
 
+/** Inserts items before `beforeId`, or at the start when it is not found. */
+export const insertBefore = (
+  events: SubtitleItem[],
+  beforeId: string,
+  items: SubtitleItem[],
+): SubtitleItem[] => {
+  const index = events.findIndex((event) => event.id === beforeId);
+  if (index === -1) return [...items, ...events];
+  return [...events.slice(0, index), ...items, ...events.slice(index)];
+};
+
 /** Inserts an item before the first subtitle that starts later, keeping the list in start-time order. */
 export const insertByStart = (
   events: SubtitleItem[],
@@ -158,6 +169,81 @@ export const shiftSubtitles = (
       ? event
       : { ...event, start, end };
   });
+
+/**
+ * Creates a subtitle to precede the one with `beforeId`: it ends where that subtitle starts and begins where the
+ * previous subtitle ends, or `fallbackDurationMs` earlier when it is the first one. Returns null if `beforeId` is unknown.
+ */
+export const createPrecedingSubtitle = (
+  events: SubtitleItem[],
+  beforeId: string,
+  style: string,
+  fallbackDurationMs: number,
+): SubtitleItem | null => {
+  const index = events.findIndex((event) => event.id === beforeId);
+  if (index === -1) return null;
+  const end = events[index].start;
+  const previous = events[index - 1];
+  const start = previous
+    ? Math.min(previous.end, end)
+    : Math.max(0, end - fallbackDurationMs);
+  return createSubtitleItem({ start, end, style });
+};
+
+/**
+ * Splits a subtitle at `atMs`. Both halves keep the text. Returns null when the split point is too close
+ * to either edge, so neither half would be shorter than the minimum length.
+ */
+export const splitSubtitle = (
+  events: SubtitleItem[],
+  id: string,
+  atMs: number,
+  minLengthMs: number,
+): { events: SubtitleItem[]; ids: [string, string] } | null => {
+  const item = events.find((event) => event.id === id);
+  if (!item) return null;
+  if (atMs - item.start < minLengthMs || item.end - atMs < minLengthMs)
+    return null;
+  const second = createSubtitleItem({
+    ...item,
+    id: crypto.randomUUID(),
+    start: atMs,
+    end: item.end,
+  });
+  const next = events.flatMap((event) =>
+    event.id === id ? [{ ...event, end: atMs }, second] : [event],
+  );
+  return { events: next, ids: [id, second.id] };
+};
+
+/**
+ * Joins the given subtitles into one. The result spans from the earliest start to the latest end, and its text is
+ * the non-empty texts joined by a space, in time order. It keeps the list position of the first selected subtitle.
+ * Returns null when fewer than two subtitles are selected.
+ */
+export const joinSubtitles = (
+  events: SubtitleItem[],
+  ids: Set<string>,
+): { events: SubtitleItem[]; id: string } | null => {
+  const selected = events.filter((event) => ids.has(event.id));
+  if (selected.length < 2) return null;
+  const byTime = [...selected].sort((a, b) => a.start - b.start);
+  const joined: SubtitleItem = {
+    ...selected[0],
+    start: Math.min(...selected.map((event) => event.start)),
+    end: Math.max(...selected.map((event) => event.end)),
+    text: byTime
+      .map((event) => event.text)
+      .filter((text) => text.length > 0)
+      .join(" "),
+  };
+  const keepIndex = events.findIndex((event) => ids.has(event.id));
+  const next = events.flatMap((event, index) => {
+    if (index === keepIndex) return [joined];
+    return ids.has(event.id) ? [] : [event];
+  });
+  return { events: next, id: joined.id };
+};
 
 /** Adds incoming styles whose names aren't already defined. */
 export const mergeMissingStyles = (

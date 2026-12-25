@@ -13,6 +13,13 @@ export const SubtitleListGroup = ({ editing }: SubtitleListGroupProps) => (
       selectedIds={editing.selectedSet}
       onSelectionChange={editing.setSelectedIds}
       onMove={editing.moveSubtitle}
+      onInsertBefore={editing.insertSubtitleBefore}
+      onInsertAfter={editing.insertSubtitleAfter}
+      onDuplicate={(id) =>
+        editing.duplicateSubtitles(
+          editing.selectedSet.has(id) ? editing.selectedSet : new Set([id]),
+        )
+      }
       revealRequest={editing.reveal}
     />
   </div>

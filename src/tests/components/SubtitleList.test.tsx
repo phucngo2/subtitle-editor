@@ -62,6 +62,9 @@ const renderList = (
     selectedIds: new Set<string>(),
     onSelectionChange: vi.fn(),
     onMove: vi.fn(),
+    onInsertBefore: vi.fn(),
+    onInsertAfter: vi.fn(),
+    onDuplicate: vi.fn(),
     revealRequest: null,
     ...overrides,
   };

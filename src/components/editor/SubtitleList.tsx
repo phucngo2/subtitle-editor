@@ -3,8 +3,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { Menu } from "@mantine/core";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { GripVertical } from "lucide-react";
 import type { SubtitleItem } from "../../utils/ass/types";
@@ -24,6 +26,10 @@ type SubtitleListProps = {
   selectedIds: Set<string>;
   onSelectionChange: (ids: string[]) => void;
   onMove: (from: number, to: number) => void;
+  onInsertBefore: (id: string) => void;
+  onInsertAfter: (id: string) => void;
+  /** Duplicates the right-clicked row, or the whole selection when that row is selected. */
+  onDuplicate: (id: string) => void;
   /** Scrolls the row with this id into view. A new object is needed for each request. */
   revealRequest?: { id: string } | null;
 };
@@ -34,10 +40,13 @@ type RowContext = {
   overlapIds: Set<string>;
   dropIndex: number | null;
   onSelectionStart: (id: string, event: ReactPointerEvent) => void;
+  onContextMenu: (id: string, event: ReactMouseEvent) => void;
   onReorderStart: (id: string, event: ReactPointerEvent<HTMLElement>) => void;
   onReorderMove: (event: ReactPointerEvent<HTMLElement>) => void;
   onReorderEnd: (event: ReactPointerEvent<HTMLElement>) => void;
 };
+
+type ContextMenuState = { id: string; x: number; y: number };
 
 type ReorderGesture = {
   pointerId: number;
@@ -60,6 +69,9 @@ export const SubtitleList = ({
   selectedIds,
   onSelectionChange,
   onMove,
+  onInsertBefore,
+  onInsertAfter,
+  onDuplicate,
   revealRequest,
 }: SubtitleListProps) => {
   const reorder = useRef<ReorderGesture | null>(null);
@@ -71,6 +83,7 @@ export const SubtitleList = ({
   const latest = useRef({ events, onSelectionChange, onMove });
   latest.current = { events, onSelectionChange, onMove };
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const [menu, setMenu] = useState<ContextMenuState | null>(null);
 
   // The grip uses pointer events rather than native HTML5 drag, which some
   // webviews (including Tauri's) do not deliver reliably.
@@ -182,6 +195,11 @@ export const SubtitleList = ({
       selectedIds,
       overlapIds,
       dropIndex,
+      onContextMenu: (id, event) => {
+        event.preventDefault();
+        if (!selectedIds.has(id)) onSelectionChange([id]);
+        setMenu({ id, x: event.clientX, y: event.clientY });
+      },
       onSelectionStart: (id, event) => {
         if (event.button !== 0) return;
         containerRef.current?.focus({ preventScroll: true });
@@ -259,6 +277,11 @@ export const SubtitleList = ({
     );
   }
 
+  const runMenuAction = (action: (id: string) => void) => {
+    if (menu) action(menu.id);
+    setMenu(null);
+  };
+
   return (
     <div
       ref={containerRef}
@@ -268,6 +291,38 @@ export const SubtitleList = ({
       aria-multiselectable
       tabIndex={0}
     >
+      <Menu
+        opened={menu !== null}
+        onChange={(opened) => {
+          if (!opened) setMenu(null);
+        }}
+        position="bottom-start"
+        withinPortal
+      >
+        <Menu.Target>
+          <span
+            aria-hidden="true"
+            style={{
+              position: "fixed",
+              left: menu?.x ?? 0,
+              top: menu?.y ?? 0,
+              width: 0,
+              height: 0,
+            }}
+          />
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item onClick={() => runMenuAction(onInsertBefore)}>
+            Insert before
+          </Menu.Item>
+          <Menu.Item onClick={() => runMenuAction(onInsertAfter)}>
+            Insert after
+          </Menu.Item>
+          <Menu.Item onClick={() => runMenuAction(onDuplicate)}>
+            Duplicate
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
       <Virtuoso
         ref={listRef}
         data={events}
@@ -307,6 +362,7 @@ const SubtitleRow = ({
         ctx.dropIndex === index ? "drop-target" : "",
       ].join(" ")}
       onPointerDown={(event) => ctx.onSelectionStart(item.id, event)}
+      onContextMenu={(event) => ctx.onContextMenu(item.id, event)}
     >
       <button
         type="button"

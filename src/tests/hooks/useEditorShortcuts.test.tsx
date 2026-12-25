@@ -4,14 +4,21 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEditorShortcuts } from "../../screens/editor/hooks/useEditorShortcuts";
 import { dialogAtom } from "../../state/ui";
+import { MEDIA_ACCEPT } from "../../utils/pickFile";
 
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   saveAs: vi.fn(),
+  pickFile: vi.fn(),
 }));
 
 vi.mock("../../hooks/useSaveDocument", () => ({
   useSaveDocument: () => ({ save: mocks.save, saveAs: mocks.saveAs }),
+}));
+
+vi.mock("../../utils/pickFile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../utils/pickFile")>()),
+  pickFile: mocks.pickFile,
 }));
 
 const makeHookArgs = (activeItem: { start: number; end: number } | null) => ({
@@ -19,6 +26,7 @@ const makeHookArgs = (activeItem: { start: number; end: number } | null) => ({
     stepFrameBy: vi.fn(),
     togglePlayback: vi.fn(),
     seek: vi.fn(),
+    openMedia: vi.fn(),
   },
   editing: {
     activeItem,
@@ -160,6 +168,18 @@ describe("useEditorShortcuts", () => {
 
     expect(press({ key: "D", ctrlKey: true, shiftKey: true })).toBe(true);
     expect(args.editing.duplicateSelection).not.toHaveBeenCalled();
+  });
+
+  it("opens the media picker on Ctrl/Cmd+O and loads the chosen file", async () => {
+    const file = new File(["x"], "clip.mp4", { type: "video/mp4" });
+    mocks.pickFile.mockResolvedValueOnce(file);
+    const { args } = setup();
+
+    press({ key: "o", metaKey: true });
+    await vi.waitFor(() =>
+      expect(args.media.openMedia).toHaveBeenCalledWith(file),
+    );
+    expect(mocks.pickFile).toHaveBeenCalledWith(MEDIA_ACCEPT);
   });
 
   it("seeks to the active subtitle start (1) or end (2), and ignores them without one", () => {

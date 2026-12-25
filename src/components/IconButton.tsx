@@ -1,8 +1,27 @@
 import { ActionIcon, Tooltip, type ActionIconProps } from "@mantine/core";
 import type { LucideIcon } from "lucide-react";
 
+/** Tooltip content: the action name, followed by its hotkey when one is bound. */
+export const TooltipLabel = ({
+  label,
+  shortcut,
+}: {
+  label: string;
+  shortcut?: string;
+}) =>
+  shortcut ? (
+    <>
+      {label}
+      <span className="tooltip-shortcut">{shortcut}</span>
+    </>
+  ) : (
+    label
+  );
+
 type IconButtonProps = {
   label: string;
+  /** Hotkey shown in the tooltip, e.g. "Ctrl/Cmd + Z". */
+  shortcut?: string;
   icon: LucideIcon;
   onClick: () => void;
   disabled?: boolean;
@@ -13,6 +32,7 @@ type IconButtonProps = {
 
 export const IconButton = ({
   label,
+  shortcut,
   icon: Icon,
   onClick,
   disabled,
@@ -21,7 +41,7 @@ export const IconButton = ({
   pressed,
 }: IconButtonProps) => (
   <Tooltip
-    label={label}
+    label={<TooltipLabel label={label} shortcut={shortcut} />}
     withArrow
     events={{ hover: true, focus: true, touch: false }}
   >

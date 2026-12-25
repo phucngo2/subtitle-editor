@@ -11,14 +11,18 @@ import {
   rulerMinorStepMs,
   rulerStepMs,
   scrubTimeMs,
+  snapRange,
   stepFrame,
 } from "../../utils/editor/timeline";
 import { commit, createHistory, redo, undo } from "../../utils/editor/history";
 import { getVideoViewport } from "../../utils/editor/media";
 import {
+  createPrecedingSubtitle,
   duplicateShift,
   createFollowingSubtitle,
   insertAfter,
+  insertBefore,
+  joinSubtitles,
   moveItem,
   mergeMissingStyles,
   overlappingSubtitleIds,
@@ -30,6 +34,7 @@ import {
   totalCharCount,
   subtitlesToClipboard,
   shiftSubtitles,
+  splitSubtitle,
   wrapSelection,
 } from "../../utils/editor/subtitles";
 import {
@@ -497,5 +502,96 @@ describe("find and replace", () => {
   it("does not treat the replacement text as a pattern", () => {
     const result = replaceInSubtitles(events, "world", "$&$1", true, null);
     expect(result.events[0].text).toBe("Hello $&$1");
+  });
+});
+
+describe("insert before and split", () => {
+  const events = [
+    createSubtitleItem({ id: "a", start: 0, end: 1000, text: "one" }),
+    createSubtitleItem({ id: "b", start: 1500, end: 2000, text: "two" }),
+  ];
+
+  it("inserts before the given id, or at the start when it is missing", () => {
+    const item = createSubtitleItem({ id: "x", start: 0, end: 1 });
+    expect(insertBefore(events, "b", [item]).map((e) => e.id)).toEqual([
+      "a",
+      "x",
+      "b",
+    ]);
+    expect(insertBefore(events, "missing", [item])[0].id).toBe("x");
+  });
+
+  it("creates a preceding subtitle that ends at the target and starts at the previous end", () => {
+    const item = createPrecedingSubtitle(events, "b", "Default", 5000);
+    expect([item?.start, item?.end]).toEqual([1000, 1500]);
+    const first = createPrecedingSubtitle(events, "a", "Default", 5000);
+    expect([first?.start, first?.end]).toEqual([0, 0]);
+  });
+
+  it("splits at the playhead, keeping the text in both halves", () => {
+    const result = splitSubtitle(events, "a", 400, 10);
+    expect(result?.events.map((e) => [e.start, e.end, e.text])).toEqual([
+      [0, 400, "one"],
+      [400, 1000, "one"],
+      [1500, 2000, "two"],
+    ]);
+    expect(result?.ids[0]).toBe("a");
+  });
+
+  it("refuses a split that would leave a half shorter than the minimum", () => {
+    expect(splitSubtitle(events, "a", 5, 10)).toBeNull();
+    expect(splitSubtitle(events, "a", 995, 10)).toBeNull();
+    expect(splitSubtitle(events, "missing", 400, 10)).toBeNull();
+  });
+});
+
+describe("joinSubtitles", () => {
+  it("merges the selection into one subtitle spanning all of it", () => {
+    const events = [
+      createSubtitleItem({ id: "a", start: 0, end: 1000, text: "one" }),
+      createSubtitleItem({ id: "b", start: 800, end: 2000, text: "" }),
+      createSubtitleItem({ id: "c", start: 2000, end: 3000, text: "three" }),
+    ];
+    const result = joinSubtitles(events, new Set(["c", "a"]));
+    expect(result?.events.map((e) => [e.start, e.end, e.text])).toEqual([
+      [0, 3000, "one three"],
+      [800, 2000, ""],
+    ]);
+    expect(result?.id).toBe("a");
+  });
+
+  it("needs at least two subtitles", () => {
+    const events = [createSubtitleItem({ id: "a", start: 0, end: 1000 })];
+    expect(joinSubtitles(events, new Set(["a"]))).toBeNull();
+  });
+});
+
+describe("snapRange", () => {
+  const targets = [1000, 3000];
+
+  it("pulls a start edge onto a nearby target and keeps the end fixed", () => {
+    expect(snapRange({ start: 1004, end: 2000 }, "start", targets, 8)).toEqual({
+      start: 1000,
+      end: 2000,
+    });
+  });
+
+  it("leaves the range alone when no target is within the threshold", () => {
+    const range = { start: 1500, end: 2000 };
+    expect(snapRange(range, "end", targets, 8)).toEqual(range);
+  });
+
+  it("snaps a moved block by its closer edge and keeps its length", () => {
+    expect(snapRange({ start: 2996, end: 3996 }, "move", targets, 8)).toEqual({
+      start: 3000,
+      end: 4000,
+    });
+  });
+
+  it("never crosses the minimum length when snapping an edge", () => {
+    expect(snapRange({ start: 995, end: 1000 }, "start", [1000], 8)).toEqual({
+      start: 990,
+      end: 1000,
+    });
   });
 });

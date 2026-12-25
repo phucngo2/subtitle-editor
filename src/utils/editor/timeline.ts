@@ -127,6 +127,53 @@ export const applyDrag = (
 };
 
 /**
+ * Pulls the dragged edge(s) onto the nearest candidate time within `thresholdMs`. A move snaps whichever edge
+ * is closer to a candidate and shifts the whole range by that amount. Edges never cross the minimum length.
+ */
+export const snapRange = (
+  range: { start: number; end: number },
+  mode: DragMode,
+  candidates: number[],
+  thresholdMs: number,
+): { start: number; end: number } => {
+  const nearest = (ms: number): number | null => {
+    let best: number | null = null;
+    let bestDistance = thresholdMs;
+    for (const candidate of candidates) {
+      const distance = Math.abs(candidate - ms);
+      if (distance <= bestDistance) {
+        best = candidate;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  };
+  const { start, end } = range;
+  if (mode === "start") {
+    const target = nearest(start);
+    return target === null
+      ? range
+      : { start: Math.min(target, end - MIN_SUBTITLE_MS), end };
+  }
+  if (mode === "end") {
+    const target = nearest(end);
+    return target === null
+      ? range
+      : { start, end: Math.max(target, start + MIN_SUBTITLE_MS) };
+  }
+  const startTarget = nearest(start);
+  const endTarget = nearest(end);
+  const startDelta = startTarget === null ? null : startTarget - start;
+  const endDelta = endTarget === null ? null : endTarget - end;
+  let delta: number | null = null;
+  if (startDelta !== null && endDelta !== null)
+    delta = Math.abs(startDelta) <= Math.abs(endDelta) ? startDelta : endDelta;
+  else delta = startDelta ?? endDelta;
+  if (delta === null || delta === 0) return range;
+  return { start: start + delta, end: end + delta };
+};
+
+/**
  * Reduces audio to one max-amplitude value (0..1) per window of `peaksPerSecond`.
  * Multiple channels are merged by taking the loudest sample.
  */

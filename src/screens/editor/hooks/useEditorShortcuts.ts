@@ -4,6 +4,7 @@ import { useSaveDocument } from "../../../hooks/useSaveDocument";
 import { dialogAtom } from "../../../state/ui";
 import { redoAtom, undoAtom } from "../../../state/script";
 import { notify } from "../../../utils/notify";
+import { MEDIA_ACCEPT, pickFile } from "../../../utils/pickFile";
 import type { MediaPlayback } from "./useMediaPlayback";
 import type { SubtitleEditing } from "./useSubtitleEditing";
 import type { Timeline } from "./useTimeline";
@@ -50,6 +51,11 @@ export const useEditorShortcuts = ({
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
 
+    if (e.key === " " && e.shiftKey && !e.altKey && !mod) {
+      e.preventDefault();
+      editing.playSelection();
+      return;
+    }
     if (!mod) {
       if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         e.preventDefault();
@@ -67,6 +73,9 @@ export const useEditorShortcuts = ({
       ) {
         e.preventDefault();
         editing.insertFollowingSubtitle();
+      } else if (key === "s" && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        editing.splitAtPlayhead();
       } else if (e.key === " " && !e.altKey && !e.shiftKey) {
         // A focused button would also click on Space, so drop focus first to toggle only once.
         if (e.target instanceof HTMLElement) e.target.blur();
@@ -88,7 +97,10 @@ export const useEditorShortcuts = ({
     else if (key === "v") void editing.pasteFromClipboard();
     else if (key === "a") editing.selectAll();
     else if (key === "d" && !e.shiftKey) editing.duplicateSelection();
+    else if (key === "j") editing.joinSelection();
     else if (key === "f") setDialog("find");
+    else if (key === "o" && !e.shiftKey)
+      void pickFile(MEDIA_ACCEPT).then((file) => media.openMedia(file));
     else if (key === "1" && editing.activeItem)
       media.seek(editing.activeItem.start);
     else if (key === "2" && editing.activeItem)

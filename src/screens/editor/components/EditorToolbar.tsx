@@ -4,9 +4,12 @@ import {
   ClipboardPaste,
   Copy,
   FolderOpen,
+  Merge,
+  Play,
   Plus,
   Redo2,
   Scissors,
+  SplitSquareHorizontal,
   Trash2,
   Undo2,
   ZoomIn,
@@ -15,6 +18,7 @@ import {
 import { IconButton } from "../../../components/IconButton";
 import { NumberField } from "../../../components/NumberField";
 import { frameRateAtom } from "../../../state/frameRate";
+import { MEDIA_ACCEPT } from "../../../utils/pickFile";
 import {
   canRedoAtom,
   canUndoAtom,
@@ -53,7 +57,7 @@ export const EditorToolbar = ({
     >
       <FileButton
         onChange={(file) => void media.openMedia(file)}
-        accept="video/*,audio/*"
+        accept={MEDIA_ACCEPT}
       >
         {(props) => (
           <Button
@@ -66,23 +70,27 @@ export const EditorToolbar = ({
       </FileButton>
       <IconButton
         label="Undo"
+        shortcut="Ctrl/Cmd + Z"
         icon={Undo2}
         disabled={!canUndo}
         onClick={() => undo()}
       />
       <IconButton
         label="Redo"
+        shortcut="Ctrl/Cmd + Y"
         icon={Redo2}
         disabled={!canRedo}
         onClick={() => redo()}
       />
       <IconButton
         label="Zoom out"
+        shortcut="Ctrl/Cmd + Numpad -"
         icon={ZoomOut}
         onClick={() => timeline.zoomBy(1 / 1.25)}
       />
       <IconButton
         label="Zoom in"
+        shortcut="Ctrl/Cmd + Numpad +"
         icon={ZoomIn}
         onClick={() => timeline.zoomBy(1.25)}
       />
@@ -108,23 +116,48 @@ export const EditorToolbar = ({
       />
       <IconButton
         label="Copy"
+        shortcut="Ctrl/Cmd + C"
         icon={Copy}
         disabled={editing.selectedIds.length === 0}
         onClick={() => void editing.copySelection()}
       />
       <IconButton
         label="Cut"
+        shortcut="Ctrl/Cmd + X"
         icon={Scissors}
         disabled={editing.selectedIds.length === 0}
         onClick={() => void editing.cutSelection()}
       />
       <IconButton
         label="Paste"
+        shortcut="Ctrl/Cmd + V"
         icon={ClipboardPaste}
         onClick={() => void editing.pasteFromClipboard()}
       />
       <IconButton
-        label="Delete (Ctrl/Cmd + Delete)"
+        label="Split at playhead"
+        shortcut="S"
+        icon={SplitSquareHorizontal}
+        disabled={editing.activeItem === null}
+        onClick={editing.splitAtPlayhead}
+      />
+      <IconButton
+        label="Join selected"
+        shortcut="Ctrl/Cmd + J"
+        icon={Merge}
+        disabled={editing.selectedIds.length < 2}
+        onClick={editing.joinSelection}
+      />
+      <IconButton
+        label="Play selection"
+        shortcut="Shift + Space"
+        icon={Play}
+        disabled={editing.selectedIds.length === 0}
+        onClick={editing.playSelection}
+      />
+      <IconButton
+        label="Delete"
+        shortcut="Ctrl/Cmd + Delete"
         icon={Trash2}
         color="red"
         disabled={editing.selectedIds.length === 0}

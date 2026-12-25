@@ -13,6 +13,11 @@ import { pendingMediaFileAtom } from "../state/media";
 import { importScriptAtom, isDirtyAtom, newScriptAtom } from "../state/script";
 import { parseAss } from "../utils/ass/ass";
 import { notify } from "../utils/notify";
+import { MEDIA_ACCEPT } from "../utils/pickFile";
+
+const MenuShortcut = ({ children }: { children: string }) => (
+  <span className="tooltip-shortcut">{children}</span>
+);
 
 /** The File menu: New, Open media, Import .ass, Save As and Save. It reports through toasts. */
 export const FileMenu = () => {
@@ -58,12 +63,13 @@ export const FileMenu = () => {
         </Menu.Item>
         <FileButton
           onChange={(file) => file && setPendingMedia(file)}
-          accept="video/*,audio/*"
+          accept={MEDIA_ACCEPT}
         >
           {(props) => (
             <Menu.Item
               {...props}
               leftSection={<FolderOpen size={16} aria-hidden="true" />}
+              rightSection={<MenuShortcut>Ctrl/Cmd + O</MenuShortcut>}
             >
               Open media
             </Menu.Item>
@@ -81,6 +87,7 @@ export const FileMenu = () => {
         </FileButton>
         <Menu.Item
           leftSection={<FileDown size={16} aria-hidden="true" />}
+          rightSection={<MenuShortcut>Ctrl/Cmd + Shift + S</MenuShortcut>}
           onClick={() => void saveAs()}
         >
           Save As
@@ -88,6 +95,7 @@ export const FileMenu = () => {
         <Menu.Item
           fw={isDirty ? 700 : undefined}
           leftSection={<Save size={16} aria-hidden="true" />}
+          rightSection={<MenuShortcut>Ctrl/Cmd + S</MenuShortcut>}
           onClick={() => void save()}
         >
           Save

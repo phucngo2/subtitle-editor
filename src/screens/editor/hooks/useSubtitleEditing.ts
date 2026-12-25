@@ -8,24 +8,31 @@ import type { SubtitleItem } from "../../../utils/ass/types";
 import { notify } from "../../../utils/notify";
 import {
   createFollowingSubtitle,
+  createPrecedingSubtitle,
   duplicateShift,
   insertAfter,
+  insertBefore,
   insertByStart,
+  joinSubtitles,
   mergeMissingStyles,
   moveItem,
   removeEvents,
   setSubtitleStyle,
+  splitSubtitle,
   subtitlesFromClipboard,
   subtitlesToClipboard,
   totalCharCount,
   updateEvent,
 } from "../../../utils/editor/subtitles";
+import { MIN_SUBTITLE_MS } from "../../../utils/editor/timeline";
 
 const NEW_SUBTITLE_MS = 2000;
 const FOLLOWING_SUBTITLE_MS = 5000;
+/** Each half of a split must be at least this long. */
+const MIN_SPLIT_MS = MIN_SUBTITLE_MS;
 
 type UseSubtitleEditingArgs = {
-  playSubtitle: (item: SubtitleItem) => void;
+  playSubtitle: (item: Pick<SubtitleItem, "start" | "end">) => void;
 };
 
 /** Subtitle data, selection and clipboard actions shared by the Toolbar, Text Editor and Subtitle List groups. */
@@ -116,11 +123,70 @@ export const useSubtitleEditing = ({
 
   const selectAll = () => setSelectedIds(events.map((event) => event.id));
 
-  const duplicateSelection = () => {
-    if (selectedSet.size === 0) return;
-    const result = duplicateShift(events, selectedSet);
+  const duplicateSubtitles = (ids: Set<string>) => {
+    if (ids.size === 0) return;
+    const result = duplicateShift(events, ids);
     setScript((s) => ({ ...s, events: result.events }));
     setSelectedIds(result.ids);
+  };
+
+  const duplicateSelection = () => duplicateSubtitles(selectedSet);
+
+  const insertSubtitleBefore = (id: string) => {
+    const item = createPrecedingSubtitle(
+      events,
+      id,
+      defaultStyle,
+      FOLLOWING_SUBTITLE_MS,
+    );
+    if (!item) return;
+    setScript((s) => ({
+      ...s,
+      events: insertBefore(s.events, id, [item]),
+    }));
+    setSelectedIds([item.id]);
+  };
+
+  const insertSubtitleAfter = (id: string) => {
+    const item = createFollowingSubtitle(
+      events,
+      id,
+      defaultStyle,
+      FOLLOWING_SUBTITLE_MS,
+    );
+    if (!item) return;
+    setScript((s) => ({
+      ...s,
+      events: insertAfter(s.events, id, [item]),
+    }));
+    setSelectedIds([item.id]);
+  };
+
+  /** Splits the active subtitle at the playhead. Does nothing when the playhead is too close to an edge. */
+  const splitAtPlayhead = () => {
+    if (activeId === null) return;
+    const result = splitSubtitle(
+      events,
+      activeId,
+      Math.round(getPlayheadMs()),
+      MIN_SPLIT_MS,
+    );
+    if (!result) {
+      notify("Move the playhead inside the subtitle to split it.");
+      return;
+    }
+    setScript((s) => ({ ...s, events: result.events }));
+    setSelectedIds(result.ids);
+  };
+
+  const joinSelection = () => {
+    const result = joinSubtitles(events, selectedSet);
+    if (!result) {
+      notify("Select two or more subtitles to join.");
+      return;
+    }
+    setScript((s) => ({ ...s, events: result.events }));
+    setSelectedIds([result.id]);
   };
 
   const addSubtitle = () => {
@@ -150,19 +216,7 @@ export const useSubtitleEditing = ({
   };
 
   const insertFollowingSubtitle = () => {
-    if (activeId === null) return;
-    const item = createFollowingSubtitle(
-      events,
-      activeId,
-      defaultStyle,
-      FOLLOWING_SUBTITLE_MS,
-    );
-    if (!item) return;
-    setScript((s) => ({
-      ...s,
-      events: insertAfter(s.events, activeId, [item]),
-    }));
-    setSelectedIds([item.id]);
+    if (activeId !== null) insertSubtitleAfter(activeId);
   };
 
   const deleteSelection = () => {
@@ -221,6 +275,16 @@ export const useSubtitleEditing = ({
     playSubtitle(next);
   };
 
+  /** Plays from the earliest start to the latest end of the selection. */
+  const playSelection = () => {
+    const selected = events.filter((event) => selectedSet.has(event.id));
+    if (selected.length === 0) return;
+    playSubtitle({
+      start: Math.min(...selected.map((event) => event.start)),
+      end: Math.max(...selected.map((event) => event.end)),
+    });
+  };
+
   return {
     script,
     events,
@@ -236,15 +300,21 @@ export const useSubtitleEditing = ({
     selectAll,
     stepSelection,
     duplicateSelection,
+    duplicateSubtitles,
     addSubtitle,
     drawSubtitle,
     insertFollowingSubtitle,
+    insertSubtitleBefore,
+    insertSubtitleAfter,
+    splitAtPlayhead,
+    joinSelection,
     deleteSelection,
     copySelection,
     cutSelection,
     pasteFromClipboard,
     playCurrent,
     playNext,
+    playSelection,
     moveSubtitle,
     patchSubtitle,
     patchActive,

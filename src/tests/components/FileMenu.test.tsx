@@ -75,11 +75,15 @@ describe("FileMenu", () => {
     renderMenu();
 
     await openMenu();
-    await userEvent.click(screen.getByRole("menuitem", { name: "Save As" }));
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Save As Ctrl/Cmd + Shift + S" }),
+    );
     expect(saveMocks.saveAs).toHaveBeenCalledTimes(1);
 
     await openMenu();
-    await userEvent.click(screen.getByRole("menuitem", { name: "Save" }));
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Save Ctrl/Cmd + S" }),
+    );
     expect(saveMocks.save).toHaveBeenCalledTimes(1);
   });
 
