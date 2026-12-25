@@ -1,0 +1,129 @@
+import { notifications } from "@mantine/notifications";
+import { useAtom, useAtomValue } from "jotai";
+import { useEffect, useRef, useState } from "react";
+import { frameRateAtom } from "../../../state/frameRate";
+import { pendingMediaFileAtom } from "../../../state/media";
+import type { SubtitleItem } from "../../../utils/ass/types";
+import { decodeWaveform } from "../../../utils/editor/media";
+import { stepFrame } from "../../../utils/editor/timeline";
+
+/** Media loading, transport and playhead state for the Media Player group. */
+export const useMediaPlayback = () => {
+  const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mediaDurationMs, setMediaDurationMs] = useState(0);
+  const [peaks, setPeaks] = useState<Float32Array | null>(null);
+  const [currentMs, setCurrentMs] = useState(0);
+  const frameRate = useAtomValue(frameRateAtom);
+  const [pendingMedia, setPendingMedia] = useAtom(pendingMediaFileAtom);
+  const mediaRef = useRef<HTMLVideoElement>(null);
+  /** Set by "Play Current" / "Play Next"; playback pauses once the video reaches this time. */
+  const playUntilMs = useRef<number | null>(null);
+  const loadId = useRef(0);
+
+  // Release the previous object URL when a new media file is loaded or the screen unmounts.
+  useEffect(() => {
+    if (!mediaUrl) return;
+    return () => URL.revokeObjectURL(mediaUrl);
+  }, [mediaUrl]);
+
+  const openMedia = async (file: File | null) => {
+    if (!file) return;
+    const id = ++loadId.current;
+    setMediaUrl(URL.createObjectURL(file));
+    setMediaDurationMs(0);
+    setPeaks(null);
+    setCurrentMs(0);
+    notifications.show({
+      id: "waveform",
+      message: "Decoding waveform…",
+      loading: true,
+      autoClose: false,
+    });
+    try {
+      const decoded = await decodeWaveform(file);
+      if (id !== loadId.current) return;
+      setPeaks(decoded.peaks);
+      notifications.hide("waveform");
+    } catch {
+      if (id !== loadId.current) return;
+      notifications.update({
+        id: "waveform",
+        message:
+          "Waveform unavailable for this file. Playback and editing still work.",
+        loading: false,
+        autoClose: true,
+      });
+    }
+  };
+
+  const seek = (ms: number) => {
+    const video = mediaRef.current;
+    if (video && mediaUrl) video.currentTime = ms / 1000;
+    playUntilMs.current = null;
+    setCurrentMs(ms);
+  };
+
+  const togglePlayback = () => {
+    const video = mediaRef.current;
+    if (!video || !mediaUrl) return;
+    playUntilMs.current = null;
+    if (video.paused) void video.play();
+    else video.pause();
+  };
+
+  /** Seeks to a subtitle, plays it, and pauses when its end time is reached. */
+  const playSubtitle = (item: Pick<SubtitleItem, "start" | "end">) => {
+    const video = mediaRef.current;
+    if (!video || !mediaUrl) return;
+    seek(item.start);
+    playUntilMs.current = item.end;
+    void video.play();
+  };
+
+  /** Pauses playback and moves the cursor one frame forward or back, like Aegisub's Left/Right keys. */
+  const stepFrameBy = (direction: 1 | -1) => {
+    const video = mediaRef.current;
+    const hasVideo = video !== null && mediaUrl !== null;
+    if (hasVideo) video.pause();
+    const fromMs = hasVideo ? video.currentTime * 1000 : currentMs;
+    seek(stepFrame(fromMs, frameRate, direction));
+  };
+
+  const handleLoadedMetadata = (video: HTMLVideoElement) => {
+    const seconds = video.duration;
+    if (Number.isFinite(seconds)) setMediaDurationMs(seconds * 1000);
+  };
+
+  const handleTimeUpdate = (video: HTMLVideoElement) => {
+    const ms = video.currentTime * 1000;
+    setCurrentMs(ms);
+    if (playUntilMs.current !== null && ms >= playUntilMs.current) {
+      playUntilMs.current = null;
+      video.pause();
+    }
+  };
+
+  // Loads media picked in the File dialog.
+  useEffect(() => {
+    if (!pendingMedia) return;
+    setPendingMedia(null);
+    void openMedia(pendingMedia);
+  });
+
+  return {
+    mediaRef,
+    mediaUrl,
+    mediaDurationMs,
+    peaks,
+    currentMs,
+    openMedia,
+    seek,
+    togglePlayback,
+    playSubtitle,
+    stepFrameBy,
+    handleLoadedMetadata,
+    handleTimeUpdate,
+  };
+};
+
+export type MediaPlayback = ReturnType<typeof useMediaPlayback>;

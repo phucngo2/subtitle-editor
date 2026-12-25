@@ -6,7 +6,7 @@ import { TopNav } from "./components/TopNav";
 import { EDIT_ITEMS, NAV_ITEMS, type DialogId } from "./config/navigation";
 import { theme } from "./config/theme";
 import { useDraggableModal } from "./hooks/useDraggableModal";
-import { EditorScreen } from "./screens/EditorScreen";
+import { EditorScreen } from "./screens/editor/EditorScreen";
 import { FindReplaceDialog } from "./dialogs/FindReplaceDialog";
 import { ShiftTimesDialog } from "./dialogs/ShiftTimesDialog";
 import { StylesDialog } from "./dialogs/StylesDialog";
