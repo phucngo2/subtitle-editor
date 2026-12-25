@@ -34,20 +34,16 @@ button:disabled,
   overflow: hidden;
 }
 
-/* Frosted-glass bar surface shared by the top nav and dialog header/footer, themed via Mantine's color scheme attribute.
+/* Translucent bar surface for the top nav, themed via Mantine's color scheme attribute.
    Border widths/styles are set per element; the colour comes from here. */
 .glass-bar {
   background: rgba(255, 255, 255, 0.55);
-  border-color: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.12);
 }
 
 [data-mantine-color-scheme="dark"] .glass-bar {
   background: rgba(30, 30, 30, 0.55);
   border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
 }
 
 /* Sticky top bar. */
