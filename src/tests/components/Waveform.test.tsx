@@ -57,7 +57,12 @@ const renderWaveform = (overrides: Partial<WaveformProps> = {}) => {
   };
 };
 
-const pointer = (clientX: number) => ({ clientX, button: 0, pointerId: 1 });
+const pointer = (clientX: number, clientY = 90) => ({
+  clientX,
+  clientY,
+  button: 0,
+  pointerId: 1,
+});
 
 describe("Waveform", () => {
   beforeEach(() => {
@@ -246,15 +251,28 @@ describe("Waveform", () => {
     expect(props.onDraw).toHaveBeenCalledTimes(1);
   });
 
+  it("presses above or below the subtitle lane scrub instead of drawing", () => {
+    const { props, container, track } = renderWaveform();
+
+    for (const clientY of [10, 140]) {
+      fireEvent.pointerDown(track(), { ...pointer(300), clientY });
+      fireEvent.pointerMove(window, { ...pointer(600), clientY });
+      expect(container.querySelector(".subtitle-draft")).toBeNull();
+      fireEvent.pointerUp(window, { ...pointer(600), clientY });
+    }
+    expect(props.onSeek).toHaveBeenLastCalledWith(6000);
+    expect(props.onDraw).not.toHaveBeenCalled();
+  });
+
   it("scrubs from the ruler and clamps the seek time to the media duration", () => {
     const { props, container } = renderWaveform();
     const ruler = container.querySelector(".waveform-ruler")!;
 
-    fireEvent.pointerDown(ruler, pointer(500));
+    fireEvent.pointerDown(ruler, { ...pointer(500), clientY: 10 });
     expect(props.onSeek).toHaveBeenLastCalledWith(5000);
 
-    fireEvent.pointerMove(window, pointer(5000));
-    fireEvent.pointerUp(window, pointer(5000));
+    fireEvent.pointerMove(window, { ...pointer(5000), clientY: 10 });
+    fireEvent.pointerUp(window, { ...pointer(5000), clientY: 10 });
     expect(props.onSeek).toHaveBeenLastCalledWith(10000);
   });
 

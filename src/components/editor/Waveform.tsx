@@ -41,6 +41,10 @@ const TRACK_HEIGHT = 150;
 /** The wave sits under the ruler, so it gets the rest of the track. */
 const WAVE_HEIGHT = TRACK_HEIGHT - RULER_HEIGHT;
 const BLOCK_HEIGHT = 44;
+/** The band where subtitle blocks sit. Only presses inside it draw; presses above or below scrub the playhead. */
+const SUBTITLE_LANE_TOP =
+  RULER_HEIGHT + (TRACK_HEIGHT - RULER_HEIGHT - BLOCK_HEIGHT) / 2;
+const SUBTITLE_LANE_BOTTOM = SUBTITLE_LANE_TOP + BLOCK_HEIGHT;
 const BLOCK_OVERSCAN_PX = 200;
 /** Peak opacity of the spectrum colour; the wave is drawn on top of it. */
 const SPECTRUM_MAX_ALPHA = 0.85;
@@ -461,10 +465,12 @@ export const Waveform = ({
     window.addEventListener("pointercancel", onUp);
   };
 
-  /** Pointer down on the ruler scrubs; on the wave area it draws a new subtitle. */
+  /** Pointer down inside the subtitle lane draws a new subtitle; anywhere else on the track scrubs the playhead. */
   const handleTrackPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest(".waveform-ruler")) startScrub(e);
-    else startDraw(e);
+    const top = trackRef.current?.getBoundingClientRect().top ?? 0;
+    const y = e.clientY - top;
+    if (y >= SUBTITLE_LANE_TOP && y < SUBTITLE_LANE_BOTTOM) startDraw(e);
+    else startScrub(e);
   };
 
   /**
