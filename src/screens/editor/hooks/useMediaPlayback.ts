@@ -13,6 +13,7 @@ export const useMediaPlayback = () => {
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaDurationMs, setMediaDurationMs] = useState(0);
   const [peaks, setPeaks] = useState<Float32Array | null>(null);
+  const [spectrum, setSpectrum] = useState<Uint8Array | null>(null);
   const frameRate = useAtomValue(frameRateAtom);
   const [pendingMedia, setPendingMedia] = useAtom(pendingMediaFileAtom);
   const mediaRef = useRef<HTMLVideoElement>(null);
@@ -32,6 +33,7 @@ export const useMediaPlayback = () => {
     setMediaUrl(URL.createObjectURL(file));
     setMediaDurationMs(0);
     setPeaks(null);
+    setSpectrum(null);
     setPlayheadMs(0);
     notifications.show({
       id: "waveform",
@@ -43,6 +45,7 @@ export const useMediaPlayback = () => {
       const decoded = await decodeWaveform(file);
       if (id !== loadId.current) return;
       setPeaks(decoded.peaks);
+      setSpectrum(decoded.spectrum);
       notifications.hide("waveform");
     } catch {
       if (id !== loadId.current) return;
@@ -115,6 +118,7 @@ export const useMediaPlayback = () => {
     mediaUrl,
     mediaDurationMs,
     peaks,
+    spectrum,
     openMedia,
     seek,
     togglePlayback,

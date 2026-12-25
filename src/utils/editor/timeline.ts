@@ -98,21 +98,19 @@ export const rulerStepMs = (pxPerSecond: number): number => {
   );
 };
 
-const MIN_MINOR_TICK_PX = 12;
+const MIN_MINOR_TICK_PX = 4;
 
 /**
- * Spacing of the unlabeled ticks between labeled ones, or `null` when even the finest split
- * would be too tight to read.
+ * Spacing of the unlabeled ticks between labeled ones (`divisions` intervals per label), or `null`
+ * when those ticks would be too tight to read.
  */
 export const rulerMinorStepMs = (
   stepMs: number,
   pxPerSecond: number,
+  divisions: number,
 ): number | null => {
-  for (const divisions of [5, 2]) {
-    const minor = stepMs / divisions;
-    if ((minor / 1000) * pxPerSecond >= MIN_MINOR_TICK_PX) return minor;
-  }
-  return null;
+  const minor = stepMs / divisions;
+  return (minor / 1000) * pxPerSecond >= MIN_MINOR_TICK_PX ? minor : null;
 };
 
 /** Formats a ruler label as `m:ss`, adding `.mmm` milliseconds when the tick interval is under one second. */

@@ -437,6 +437,11 @@ button:disabled,
   font-size: var(--mantine-font-size-sm);
 }
 
+.waveform-spectrum {
+  position: absolute;
+  pointer-events: none;
+}
+
 .waveform-wave {
   position: absolute;
   top: 0;

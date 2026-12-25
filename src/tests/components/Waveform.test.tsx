@@ -25,6 +25,9 @@ const renderWaveform = (overrides: Partial<WaveformProps> = {}) => {
   const props: WaveformProps = {
     hasMedia: true,
     peaks: null,
+    spectrum: null,
+    showWaveform: true,
+    showSpectrum: true,
     durationMs: 10000,
     pxPerSecond: 100,
     frameRate: 1000,
@@ -301,5 +304,22 @@ describe("Waveform", () => {
 
     const playhead = track().querySelector<HTMLElement>(".playhead")!;
     expect(playhead.style.left).toBe("250px");
+  });
+
+  it("hides the wave and the spectrum when their toggles are off", () => {
+    const { track, rerenderWith } = renderWaveform({
+      peaks: new Float32Array(10),
+      spectrum: new Uint8Array(48),
+    });
+    expect(
+      track().querySelector<HTMLElement>(".waveform-wave")!.style.display,
+    ).toBe("");
+    expect(track().querySelector(".waveform-spectrum")).not.toBeNull();
+
+    rerenderWith({ showWaveform: false, showSpectrum: false });
+    expect(
+      track().querySelector<HTMLElement>(".waveform-wave")!.style.display,
+    ).toBe("none");
+    expect(track().querySelector(".waveform-spectrum")).toBeNull();
   });
 });

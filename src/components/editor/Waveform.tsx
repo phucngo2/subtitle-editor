@@ -7,6 +7,10 @@ import {
 } from "react";
 import WaveSurfer from "wavesurfer.js";
 import { getPlayheadMs } from "../../state/playhead";
+import {
+  DEFAULT_RULER_DIVISIONS,
+  type RulerDivisions,
+} from "../../state/timelineDisplay";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
   applyDrag,
@@ -24,6 +28,11 @@ import {
   scrubTimeMs,
   type DragMode,
 } from "../../utils/editor/timeline";
+import {
+  SPECTRUM_BANDS,
+  SPECTRUM_COLUMNS_PER_SECOND,
+  SPECTRUM_PALETTE,
+} from "../../utils/editor/spectrum";
 import { plainSubtitleText } from "../../utils/editor/subtitles";
 import { Playhead } from "./Playhead";
 
@@ -33,6 +42,8 @@ const TRACK_HEIGHT = 150;
 const WAVE_HEIGHT = TRACK_HEIGHT - RULER_HEIGHT;
 const BLOCK_HEIGHT = 44;
 const BLOCK_OVERSCAN_PX = 200;
+/** Peak opacity of the spectrum colour; the wave is drawn on top of it. */
+const SPECTRUM_MAX_ALPHA = 0.85;
 /** A drag shorter than this on empty space counts as a click and seeks instead of drawing. */
 const MIN_DRAW_MS = 100;
 
@@ -40,8 +51,16 @@ type WaveformProps = {
   /** False until media is opened; the timeline is hidden and a hint is shown instead. */
   hasMedia: boolean;
   peaks: Float32Array | null;
+  /** Frequency-by-time grid drawn behind the wave; null until audio is decoded. */
+  spectrum: Uint8Array | null;
+  /** Hides the wave without unloading it, so it returns instantly when turned back on. */
+  showWaveform: boolean;
+  /** Hides the spectrum canvas. */
+  showSpectrum: boolean;
   durationMs: number;
   pxPerSecond: number;
+  /** Tick intervals between two ruler labels. */
+  rulerDivisions?: RulerDivisions;
   /** Video frame rate; drags and new subtitles snap to its frame boundaries. */
   frameRate: number;
   events: SubtitleItem[];
@@ -87,8 +106,12 @@ const snapTargets = (events: SubtitleItem[], exceptId: string): number[] => {
 export const Waveform = ({
   hasMedia,
   peaks,
+  spectrum,
+  showWaveform,
+  showSpectrum,
   durationMs,
   pxPerSecond,
+  rulerDivisions = DEFAULT_RULER_DIVISIONS,
   frameRate,
   events,
   selectedIds,
@@ -135,7 +158,8 @@ export const Waveform = ({
     onZoomBy,
   };
 
-  const trackWidth = msToPx(durationMs, pxPerSecond);
+  // The ruler always spans the viewport, even when the media is shorter than the visible area.
+  const trackWidth = Math.max(msToPx(durationMs, pxPerSecond), viewportWidth);
   const trackHeight = TRACK_HEIGHT;
 
   useEffect(() => {
@@ -198,6 +222,44 @@ export const Waveform = ({
     if (!waveLoaded.current) return;
     wavesurfer.current?.zoom(pxPerSecond);
   }, [pxPerSecond]);
+
+  // The spectrum is only painted for the visible part of the track, so long media at high zoom
+  // never needs a canvas wider than the viewport.
+  const spectrumLeft = Math.max(0, Math.floor(scrollLeft));
+  const spectrumWidth = Math.max(
+    0,
+    Math.min(viewportWidth, trackWidth - spectrumLeft),
+  );
+  const spectrumRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = spectrumRef.current;
+    if (!canvas || !spectrum || spectrumWidth <= 0) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    canvas.width = spectrumWidth;
+    canvas.height = WAVE_HEIGHT;
+    const image = ctx.createImageData(spectrumWidth, WAVE_HEIGHT);
+    const data = image.data;
+    const columns = spectrum.length / SPECTRUM_BANDS;
+    for (let x = 0; x < spectrumWidth; x++) {
+      const col = Math.floor(
+        ((spectrumLeft + x) / pxPerSecond) * SPECTRUM_COLUMNS_PER_SECOND,
+      );
+      if (col < 0 || col >= columns) continue;
+      for (let y = 0; y < WAVE_HEIGHT; y++) {
+        // Low frequencies sit at the bottom of the track.
+        const band =
+          SPECTRUM_BANDS - 1 - Math.floor((y * SPECTRUM_BANDS) / WAVE_HEIGHT);
+        const value = spectrum[col * SPECTRUM_BANDS + band];
+        const i = (y * spectrumWidth + x) * 4;
+        data[i] = SPECTRUM_PALETTE[value * 3];
+        data[i + 1] = SPECTRUM_PALETTE[value * 3 + 1];
+        data[i + 2] = SPECTRUM_PALETTE[value * 3 + 2];
+        data[i + 3] = Math.round((value / 255) * SPECTRUM_MAX_ALPHA * 255);
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+  }, [spectrum, pxPerSecond, spectrumLeft, spectrumWidth]);
 
   // Ctrl/Cmd + wheel zooms. It needs a non-passive listener so preventDefault stops page zoom.
   useEffect(() => {
@@ -351,11 +413,12 @@ export const Waveform = ({
       0,
       pxToMs(scrollLeft - BLOCK_OVERSCAN_PX, pxPerSecond),
     );
-    const toMs = Math.min(
-      durationMs,
-      pxToMs(scrollLeft + viewportWidth + BLOCK_OVERSCAN_PX, pxPerSecond),
+    const toMs = pxToMs(
+      scrollLeft + viewportWidth + BLOCK_OVERSCAN_PX,
+      pxPerSecond,
     );
-    const minorMs = rulerMinorStepMs(stepMs, pxPerSecond) ?? stepMs;
+    const minorMs =
+      rulerMinorStepMs(stepMs, pxPerSecond, rulerDivisions) ?? stepMs;
     const ticks: { ms: number; left: number; label: string | null }[] = [];
     for (
       let ms = Math.floor(fromMs / minorMs) * minorMs;
@@ -370,7 +433,7 @@ export const Waveform = ({
       });
     }
     return ticks;
-  }, [durationMs, pxPerSecond, scrollLeft, viewportWidth]);
+  }, [pxPerSecond, rulerDivisions, scrollLeft, viewportWidth]);
 
   const startScrub = (e: ReactPointerEvent<HTMLDivElement>) => {
     const track = trackRef.current;
@@ -464,6 +527,19 @@ export const Waveform = ({
           style={{ width: trackWidth, height: trackHeight }}
           onPointerDown={handleTrackPointerDown}
         >
+          {spectrum && showSpectrum && (
+            <canvas
+              ref={spectrumRef}
+              className="waveform-spectrum"
+              aria-hidden="true"
+              style={{
+                top: RULER_HEIGHT,
+                left: spectrumLeft,
+                width: spectrumWidth,
+                height: WAVE_HEIGHT,
+              }}
+            />
+          )}
           <div
             ref={waveRef}
             className="waveform-wave"
@@ -471,12 +547,16 @@ export const Waveform = ({
               top: RULER_HEIGHT,
               width: trackWidth,
               height: WAVE_HEIGHT,
+              display: showWaveform ? undefined : "none",
             }}
           />
           <div
             className="waveform-center-line"
             aria-hidden="true"
-            style={{ top: RULER_HEIGHT + WAVE_HEIGHT / 2 }}
+            style={{
+              top: RULER_HEIGHT + WAVE_HEIGHT / 2,
+              display: showWaveform ? undefined : "none",
+            }}
           />
           <div
             className="waveform-ruler"

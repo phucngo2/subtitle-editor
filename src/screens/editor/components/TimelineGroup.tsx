@@ -1,7 +1,14 @@
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { frameRateAtom } from "../../../state/frameRate";
+import {
+  normalizeRulerDivisions,
+  rulerDivisionsAtom,
+  showSpectrumAtom,
+  showWaveformAtom,
+} from "../../../state/timelineDisplay";
 import { Waveform } from "../../../components/editor/Waveform";
+import { fitSpectrumToDuration } from "../../../utils/editor/spectrum";
 import {
   fitPeaksToDuration,
   PEAKS_PER_SECOND,
@@ -23,6 +30,11 @@ export const TimelineGroup = ({
   timeline,
 }: TimelineGroupProps) => {
   const frameRate = useAtomValue(frameRateAtom);
+  const showWaveform = useAtomValue(showWaveformAtom);
+  const showSpectrum = useAtomValue(showSpectrumAtom);
+  const rulerDivisions = normalizeRulerDivisions(
+    useAtomValue(rulerDivisionsAtom),
+  );
   // Peaks follow the media length so waveform time lines up with the ruler and blocks.
   const peaks = useMemo(
     () =>
@@ -30,13 +42,23 @@ export const TimelineGroup = ({
       fitPeaksToDuration(media.peaks, media.mediaDurationMs, PEAKS_PER_SECOND),
     [media.peaks, media.mediaDurationMs],
   );
+  const spectrum = useMemo(
+    () =>
+      media.spectrum &&
+      fitSpectrumToDuration(media.spectrum, media.mediaDurationMs),
+    [media.spectrum, media.mediaDurationMs],
+  );
   return (
     <div className="editor-layout-wave" ref={timeline.waveWrapRef}>
       <Waveform
         hasMedia={media.mediaUrl !== null}
         peaks={peaks}
+        spectrum={spectrum}
+        showWaveform={showWaveform}
+        showSpectrum={showSpectrum}
         durationMs={timeline.timelineMs}
         pxPerSecond={timeline.effectivePx}
+        rulerDivisions={rulerDivisions}
         frameRate={frameRate}
         events={editing.events}
         selectedIds={editing.selectedSet}

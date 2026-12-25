@@ -25,6 +25,7 @@ const deferred = <T,>(): Deferred<T> => {
 
 const decoded = (value: number) => ({
   peaks: Float32Array.of(value),
+  spectrum: new Uint8Array(0),
   durationMs: 2000,
 });
 

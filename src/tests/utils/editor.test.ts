@@ -349,9 +349,14 @@ describe("zoom floor", () => {
 });
 
 describe("ruler", () => {
-  it("adds unlabeled minor ticks only when they keep at least 12 px apart", () => {
-    expect(rulerMinorStepMs(1000, 60)).toBe(200);
-    expect(rulerMinorStepMs(1000, 10)).toBeNull();
+  it("adds unlabeled minor ticks only when they keep at least 4 px apart", () => {
+    expect(rulerMinorStepMs(1000, 60, 5)).toBe(200);
+    expect(rulerMinorStepMs(1000, 10, 5)).toBeNull();
+  });
+
+  it("splits each label interval into the chosen number of divisions", () => {
+    expect(rulerMinorStepMs(1000, 200, 2)).toBe(500);
+    expect(rulerMinorStepMs(1000, 200, 10)).toBe(100);
   });
 
   it("picks a step that keeps labels at least 80 px apart", () => {

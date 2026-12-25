@@ -7,6 +7,7 @@ import {
 } from "@mantine/core";
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 import { SpellCheckSettings } from "./SpellCheckSettings";
+import { TimelineSettings } from "./TimelineSettings";
 
 type ColorSchemeOption = "light" | "dark" | "auto";
 
@@ -52,6 +53,14 @@ export const GeneralSettings = () => {
           Helpers for typing subtitle text.
         </Text>
         <SpellCheckSettings />
+      </Stack>
+
+      <Stack gap="xs">
+        <Text fw={500}>Timeline</Text>
+        <Text size="sm" c="dimmed">
+          What the timeline draws under the subtitle blocks.
+        </Text>
+        <TimelineSettings />
       </Stack>
     </Stack>
   );
