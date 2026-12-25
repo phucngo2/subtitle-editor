@@ -16,6 +16,7 @@ import {
   msToPx,
   PEAKS_PER_SECOND,
   pxToMs,
+  rulerMinorStepMs,
   rulerStepMs,
   scrubTimeMs,
   type DragMode,
@@ -98,6 +99,8 @@ export const Waveform = ({
   const wavesurfer = useRef<WaveSurfer | null>(null);
   const [scrollLeft, setScrollLeft] = useState(0);
   const [viewportWidth, setViewportWidth] = useState(0);
+  // Which edge stays put when a block is narrower than its minimum visible width (see the block render).
+  const [anchors, setAnchors] = useState<Record<string, "start" | "end">>({});
   const [draft, setDraft] = useState<{ start: number; end: number } | null>(
     null,
   );
@@ -254,6 +257,11 @@ export const Waveform = ({
     }
     // A plain press makes the block the active one and drags it straight away.
     if (item.id !== draggableId) onSelect(item.id, false);
+    // Dragging a start edge keeps the end fixed; any other drag keeps the start fixed.
+    setAnchors((prev) => ({
+      ...prev,
+      [item.id]: mode === "start" ? "end" : "start",
+    }));
     gestureCount.current += 1;
     const startScrollLeft = scrollRef.current?.scrollLeft ?? 0;
     drag.current = {
@@ -317,16 +325,18 @@ export const Waveform = ({
       durationMs,
       pxToMs(scrollLeft + viewportWidth + BLOCK_OVERSCAN_PX, pxPerSecond),
     );
-    const ticks: { ms: number; left: number; label: string }[] = [];
+    const minorMs = rulerMinorStepMs(stepMs, pxPerSecond) ?? stepMs;
+    const ticks: { ms: number; left: number; label: string | null }[] = [];
     for (
-      let ms = Math.floor(fromMs / stepMs) * stepMs;
+      let ms = Math.floor(fromMs / minorMs) * minorMs;
       ms <= toMs;
-      ms += stepMs
+      ms += minorMs
     ) {
+      const major = ms % stepMs === 0;
       ticks.push({
         ms,
         left: msToPx(ms, pxPerSecond),
-        label: formatRulerLabel(ms, stepMs),
+        label: major ? formatRulerLabel(ms, stepMs) : null,
       });
     }
     return ticks;
@@ -441,7 +451,11 @@ export const Waveform = ({
             {rulerTicks.map((tick) => (
               <span
                 key={tick.ms}
-                className="waveform-ruler-tick"
+                className={
+                  tick.label === null
+                    ? "waveform-ruler-tick minor"
+                    : "waveform-ruler-tick"
+                }
                 style={{ left: tick.left }}
               >
                 {tick.label}
@@ -449,11 +463,16 @@ export const Waveform = ({
             ))}
           </div>
           {visibleEvents.map((item) => {
-            const left = msToPx(item.start, pxPerSecond);
+            // A block narrower than its minimum visible width is drawn from the edge that is not being dragged,
+            // so dragging one edge never moves the other.
             const width = Math.max(
               6,
               msToPx(item.end - item.start, pxPerSecond),
             );
+            const left =
+              anchors[item.id] === "end"
+                ? msToPx(item.end, pxPerSecond) - width
+                : msToPx(item.start, pxPerSecond);
             const selected = selectedIds.has(item.id);
             const draggable = item.id === draggableId;
             return (

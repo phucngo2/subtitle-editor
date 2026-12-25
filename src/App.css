@@ -439,6 +439,14 @@ button:disabled,
   pointer-events: none;
 }
 
+/* Unlabeled tick between labeled ones: a short line at the bottom of the ruler. */
+.waveform-ruler-tick.minor {
+  top: auto;
+  bottom: 0;
+  height: 6px;
+  padding-left: 0;
+}
+
 .subtitle-block {
   position: absolute;
   display: flex;
@@ -481,7 +489,8 @@ button:disabled,
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 8px;
+  /* Never more than half the block, so start and end handles don't overlap on tiny blocks. */
+  width: min(8px, 50%);
   cursor: ew-resize;
 }
 

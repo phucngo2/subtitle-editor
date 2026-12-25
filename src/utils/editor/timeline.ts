@@ -68,6 +68,23 @@ export const rulerStepMs = (pxPerSecond: number): number => {
   );
 };
 
+const MIN_MINOR_TICK_PX = 12;
+
+/**
+ * Spacing of the unlabeled ticks between labeled ones, or `null` when even the finest split
+ * would be too tight to read.
+ */
+export const rulerMinorStepMs = (
+  stepMs: number,
+  pxPerSecond: number,
+): number | null => {
+  for (const divisions of [5, 2]) {
+    const minor = stepMs / divisions;
+    if ((minor / 1000) * pxPerSecond >= MIN_MINOR_TICK_PX) return minor;
+  }
+  return null;
+};
+
 /** Formats a ruler label as `m:ss`, adding `.f` decimals when the tick interval is under one second. */
 export const formatRulerLabel = (ms: number, stepMs: number): string => {
   const totalSeconds = Math.floor(ms / 1000);

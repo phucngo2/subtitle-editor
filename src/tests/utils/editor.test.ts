@@ -8,6 +8,7 @@ import {
   edgeScrollSpeed,
   fitZoom,
   formatRulerLabel,
+  rulerMinorStepMs,
   rulerStepMs,
   scrubTimeMs,
   stepFrame,
@@ -244,6 +245,11 @@ describe("zoom floor", () => {
 });
 
 describe("ruler", () => {
+  it("adds unlabeled minor ticks only when they keep at least 12 px apart", () => {
+    expect(rulerMinorStepMs(1000, 60)).toBe(200);
+    expect(rulerMinorStepMs(1000, 10)).toBeNull();
+  });
+
   it("picks a step that keeps labels at least 80 px apart", () => {
     const step = rulerStepMs(60);
     expect((step / 1000) * 60).toBeGreaterThanOrEqual(80);
