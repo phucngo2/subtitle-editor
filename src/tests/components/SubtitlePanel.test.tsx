@@ -84,25 +84,21 @@ describe("SubtitlePanel", () => {
     expect(timeInput("End").value).toBe(formatAssTimeMs(3000));
   });
 
-  it("commits a typed start time on blur and clamps it to the end time", () => {
+  it("shifts End along when Start is typed past it, keeping the length", () => {
     const { onChange } = renderPanel();
-
-    fireEvent.change(timeInput("Start"), { target: { value: "0:00:01.50" } });
-    fireEvent.blur(timeInput("Start"));
-    expect(onChange).toHaveBeenLastCalledWith({ start: 1500 });
 
     fireEvent.change(timeInput("Start"), { target: { value: "0:00:09.00" } });
     fireEvent.keyDown(timeInput("Start"), { key: "Enter" });
-    expect(onChange).toHaveBeenLastCalledWith({ start: 3000 });
+    expect(onChange).toHaveBeenLastCalledWith({ start: 9000, end: 11000 });
   });
 
-  it("clamps a typed end time so it cannot precede the start", () => {
+  it("shifts Start along when End is typed before it, clamped at zero", () => {
     const { onChange } = renderPanel();
 
     fireEvent.change(timeInput("End"), { target: { value: "0:00:00.10" } });
     fireEvent.blur(timeInput("End"));
 
-    expect(onChange).toHaveBeenLastCalledWith({ end: 1000 });
+    expect(onChange).toHaveBeenLastCalledWith({ start: 0, end: 100 });
   });
 
   it("reports an invalid time instead of committing it", () => {

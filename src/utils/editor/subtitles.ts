@@ -18,6 +18,44 @@ export const setSubtitleStyle = (
 ): SubtitleItem[] =>
   events.map((event) => (ids.has(event.id) ? { ...event, style } : event));
 
+/**
+ * Ids of unselected subtitles whose time range overlaps any selected subtitle.
+ * Selected time ranges are merged first, so each lookup is a binary search.
+ */
+export const overlappingSubtitleIds = (
+  events: SubtitleItem[],
+  selectedIds: Set<string>,
+): Set<string> => {
+  const spans = events
+    .filter((event) => selectedIds.has(event.id))
+    .map((event) => [event.start, event.end] as const)
+    .sort((a, b) => a[0] - b[0]);
+  const merged: [number, number][] = [];
+  for (const [start, end] of spans) {
+    const last = merged[merged.length - 1];
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+
+  const overlaps = (event: SubtitleItem) => {
+    // First merged span that ends after this subtitle starts.
+    let low = 0;
+    let high = merged.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (merged[mid][1] > event.start) high = mid;
+      else low = mid + 1;
+    }
+    return low < merged.length && merged[low][0] < event.end;
+  };
+
+  const ids = new Set<string>();
+  if (merged.length === 0) return ids;
+  for (const event of events)
+    if (!selectedIds.has(event.id) && overlaps(event)) ids.add(event.id);
+  return ids;
+};
+
 /** Keeps the range endpoint last so it remains the active subtitle. */
 export const selectSubtitleRange = (
   events: SubtitleItem[],

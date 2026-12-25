@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatAssTimeMs, parseAssTime } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { wrapSelection } from "../../utils/editor/subtitles";
+import { MIN_SUBTITLE_MS } from "../../utils/editor/timeline";
 import { IconButton } from "../IconButton";
 
 type SubtitlePanelProps = {
@@ -27,15 +28,11 @@ const STYLE_FIELD_WIDTH = 120;
 const TimeField = ({
   label,
   ms,
-  min,
-  max,
   disabled,
   onCommit,
 }: {
   label: string;
   ms: number;
-  min?: number;
-  max?: number;
   disabled: boolean;
   onCommit: (ms: number) => void;
 }) => {
@@ -51,10 +48,7 @@ const TimeField = ({
 
   const commit = () => {
     try {
-      // Out-of-range values are clamped so Start never passes End and End never precedes Start.
-      let value = parseAssTime(draft);
-      if (max !== undefined) value = Math.min(value, max);
-      if (min !== undefined) value = Math.max(value, min);
+      const value = parseAssTime(draft);
       onCommit(value);
       setDraft(formatAssTimeMs(value));
       setError(false);
@@ -133,16 +127,30 @@ export const SubtitlePanel = ({
             <TimeField
               label="Start"
               ms={item?.start ?? 0}
-              max={item?.end}
               disabled={!item}
-              onCommit={(start) => onChange({ start })}
+              // Moving Start past End shifts End so the block keeps its length instead of collapsing.
+              onCommit={(start) => {
+                if (!item) return;
+                if (start <= item.end) return onChange({ start });
+                const length = Math.max(item.end - item.start, MIN_SUBTITLE_MS);
+                onChange({ start, end: start + length });
+              }}
             />
             <TimeField
               label="End"
               ms={item?.end ?? 0}
-              min={item?.start}
               disabled={!item}
-              onCommit={(end) => onChange({ end })}
+              // Moving End before Start shifts Start back, keeping the length and never going below 0.
+              onCommit={(end) => {
+                if (!item) return;
+                if (end >= item.start) return onChange({ end });
+                const length = Math.max(item.end - item.start, MIN_SUBTITLE_MS);
+                const start = Math.max(0, end - length);
+                onChange({
+                  start,
+                  end: Math.max(end, start + MIN_SUBTITLE_MS),
+                });
+              }}
             />
             <TextInput
               label="Duration"

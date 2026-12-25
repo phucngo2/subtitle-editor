@@ -12,6 +12,7 @@ import { formatAssTimeMs } from "../../utils/ass/ass";
 import {
   CPS_DANGER,
   CPS_WARNING,
+  overlappingSubtitleIds,
   plainSubtitleText,
   selectSubtitleRange,
   subtitleCharsPerSecond,
@@ -30,6 +31,7 @@ type SubtitleListProps = {
 type RowContext = {
   events: SubtitleItem[];
   selectedIds: Set<string>;
+  overlapIds: Set<string>;
   dropIndex: number | null;
   onSelectionStart: (id: string, event: ReactPointerEvent) => void;
   onReorderStart: (id: string, event: ReactPointerEvent<HTMLElement>) => void;
@@ -169,10 +171,16 @@ export const SubtitleList = ({
   }, [revealRequest]);
 
   // Virtuoso re-renders visible rows only when this context changes.
+  const overlapIds = useMemo(
+    () => overlappingSubtitleIds(events, selectedIds),
+    [events, selectedIds],
+  );
+
   const context = useMemo<RowContext>(
     () => ({
       events,
       selectedIds,
+      overlapIds,
       dropIndex,
       onSelectionStart: (id, event) => {
         if (event.button !== 0) return;
@@ -238,7 +246,7 @@ export const SubtitleList = ({
           onMove(from, gesture.target);
       },
     }),
-    [events, selectedIds, dropIndex, onSelectionChange, onMove],
+    [events, selectedIds, overlapIds, dropIndex, onSelectionChange, onMove],
   );
 
   if (events.length === 0) {
@@ -295,6 +303,7 @@ const SubtitleRow = ({
       className={[
         "subtitle-row",
         selected ? "selected" : "",
+        !selected && ctx.overlapIds.has(item.id) ? "overlap" : "",
         ctx.dropIndex === index ? "drop-target" : "",
       ].join(" ")}
       onPointerDown={(event) => ctx.onSelectionStart(item.id, event)}

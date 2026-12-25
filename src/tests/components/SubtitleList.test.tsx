@@ -157,6 +157,19 @@ describe("SubtitleList", () => {
     fireEvent.pointerUp(window, { pointerId: 2 });
   });
 
+  it("highlights unselected rows that overlap the selection in time", () => {
+    const events = [
+      createSubtitleItem({ id: "a", start: 0, end: 2000, text: "A" }),
+      createSubtitleItem({ id: "b", start: 1500, end: 2500, text: "B" }),
+      createSubtitleItem({ id: "c", start: 3000, end: 3500, text: "C" }),
+    ];
+    renderList({ events, selectedIds: new Set(["a"]) });
+    expect(row("a").classList.contains("selected")).toBe(true);
+    expect(row("a").classList.contains("overlap")).toBe(false);
+    expect(row("b").classList.contains("overlap")).toBe(true);
+    expect(row("c").classList.contains("overlap")).toBe(false);
+  });
+
   it("toggles a row in the selection with ctrl-click", () => {
     const { props } = renderList({ selectedIds: new Set(["a"]) });
 

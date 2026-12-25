@@ -568,7 +568,12 @@ button:disabled,
   cursor: grabbing;
 }
 .subtitle-row.selected {
-  background: var(--mantine-color-orange-light);
+  background: var(--mantine-color-blue-light);
+}
+
+/* Unselected subtitles that overlap the selection in time. */
+.subtitle-row.overlap {
+  background: var(--mantine-color-yellow-light);
 }
 
 .subtitle-row.drop-target {

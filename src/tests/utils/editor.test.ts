@@ -20,6 +20,7 @@ import {
   insertAfter,
   moveItem,
   mergeMissingStyles,
+  overlappingSubtitleIds,
   plainSubtitleText,
   selectSubtitleRange,
   setSubtitleStyle,
@@ -114,6 +115,36 @@ describe("subtitle selection", () => {
     const history = commit(createHistory(events), changed);
     expect(undo(history).present).toEqual(events);
     expect(redo(undo(history)).present).toEqual(changed);
+  });
+});
+
+describe("overlapping subtitles", () => {
+  const span = (id: string, start: number, end: number) =>
+    createSubtitleItem({ id, start, end, text: id });
+
+  it("finds unselected subtitles that overlap any selected one in time", () => {
+    const events = [
+      span("a", 0, 1000),
+      span("b", 900, 1500),
+      span("c", 1500, 2000),
+      span("d", 2500, 3000),
+      span("e", 2800, 2900),
+    ];
+    expect([...overlappingSubtitleIds(events, new Set(["a"]))]).toEqual(["b"]);
+    expect(
+      [...overlappingSubtitleIds(events, new Set(["a", "d"]))].sort(),
+    ).toEqual(["b", "e"]);
+  });
+
+  it("treats touching ends as non-overlapping and never lists selected rows", () => {
+    const events = [span("a", 0, 1000), span("b", 1000, 2000)];
+    expect(overlappingSubtitleIds(events, new Set(["a"])).size).toBe(0);
+    expect(overlappingSubtitleIds(events, new Set(["a", "b"])).size).toBe(0);
+  });
+
+  it("returns nothing when no subtitle is selected", () => {
+    const events = [span("a", 0, 1000), span("b", 500, 1500)];
+    expect(overlappingSubtitleIds(events, new Set()).size).toBe(0);
   });
 });
 
