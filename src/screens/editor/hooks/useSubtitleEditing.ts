@@ -1,6 +1,7 @@
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
 import { editScriptAtom, scriptAtom } from "../../../state/script";
+import { frameRateAtom } from "../../../state/frameRate";
 import { getPlayheadMs } from "../../../state/playhead";
 import { revealAtom, selectedIdsAtom } from "../../../state/ui";
 import { createSubtitleItem } from "../../../utils/ass/ass";
@@ -24,7 +25,7 @@ import {
   totalCharCount,
   updateEvent,
 } from "../../../utils/editor/subtitles";
-import { MIN_SUBTITLE_MS } from "../../../utils/editor/timeline";
+import { MIN_SUBTITLE_MS, snapToFrame } from "../../../utils/editor/timeline";
 
 const NEW_SUBTITLE_MS = 2000;
 const FOLLOWING_SUBTITLE_MS = 5000;
@@ -43,6 +44,7 @@ export const useSubtitleEditing = ({
   const editScript = useSetAtom(editScriptAtom);
   const [selectedIds, setSelectedIds] = useAtom(selectedIdsAtom);
   const [reveal, setReveal] = useAtom(revealAtom);
+  const frameRate = useAtomValue(frameRateAtom);
 
   const events = script.events;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -168,7 +170,7 @@ export const useSubtitleEditing = ({
     const result = splitSubtitle(
       events,
       activeId,
-      Math.round(getPlayheadMs()),
+      snapToFrame(getPlayheadMs(), frameRate),
       MIN_SPLIT_MS,
     );
     if (!result) {

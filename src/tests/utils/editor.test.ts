@@ -6,8 +6,10 @@ import {
   clampZoom,
   computePeaks,
   edgeScrollSpeed,
+  fitPeaksToDuration,
   fitZoom,
   formatRulerLabel,
+  quantizeRange,
   rulerMinorStepMs,
   rulerStepMs,
   scrubTimeMs,
@@ -261,10 +263,11 @@ describe("ruler", () => {
     expect(rulerStepMs(400)).toBeLessThan(rulerStepMs(10));
   });
 
-  it("formats labels with tenths only for sub-second steps", () => {
+  it("formats labels with milliseconds only for sub-second steps", () => {
     expect(formatRulerLabel(65_000, 5_000)).toBe("1:05");
     expect(formatRulerLabel(3_600_000 + 2_000, 1_000)).toBe("1:00:02");
-    expect(formatRulerLabel(1_500, 100)).toBe("0:01.5");
+    expect(formatRulerLabel(1_500, 100)).toBe("0:01.500");
+    expect(formatRulerLabel(1_050, 50)).toBe("0:01.050");
   });
 });
 
@@ -275,6 +278,49 @@ describe("computePeaks", () => {
     expect(Array.from(computePeaks([left, right], 4, 2))).toEqual(
       [0.5, 0.9].map((v) => Math.fround(v)),
     );
+  });
+
+  it("keeps window edges exact when the sample rate is not a multiple of the peak rate", () => {
+    // 22050 Hz at 100 peaks/s is 220.5 samples per window, so sample 220 belongs to window 0
+    // and sample 221 to window 1.
+    const samples = new Array(441).fill(0);
+    samples[220] = 0.7;
+    samples[221] = 0.4;
+    expect(Array.from(computePeaks([samples], 22050, 100))).toEqual(
+      [0.7, 0.4].map((v) => Math.fround(v)),
+    );
+  });
+});
+
+describe("fitPeaksToDuration", () => {
+  it("pads short peaks with silence and cuts long peaks to the media length", () => {
+    const peaks = new Float32Array([0.5, 0.6, 0.7, 0.8, 0.9]);
+    const padded = fitPeaksToDuration(peaks, 80, 100);
+    expect(padded.length).toBe(8);
+    expect(Array.from(padded)).toEqual(
+      [0.5, 0.6, 0.7, 0.8, 0.9, 0, 0, 0].map((v) => Math.fround(v)),
+    );
+    expect(fitPeaksToDuration(peaks, 30, 100).length).toBe(3);
+  });
+});
+
+describe("quantizeRange", () => {
+  it("rounds the dragged edges to frame boundaries at 25 fps", () => {
+    expect(
+      quantizeRange({ start: 1010, end: 2000 }, "start", 25, 10_000),
+    ).toEqual({ start: 1000, end: 2000 });
+    expect(
+      quantizeRange({ start: 1000, end: 2990 }, "end", 25, 10_000),
+    ).toEqual({ start: 1000, end: 3000 });
+    expect(
+      quantizeRange({ start: 1010, end: 2050 }, "move", 25, 10_000),
+    ).toEqual({ start: 1000, end: 2040 });
+  });
+
+  it("keeps the minimum subtitle length when framing would collapse it", () => {
+    expect(
+      quantizeRange({ start: 1990, end: 2000 }, "start", 25, 10_000),
+    ).toEqual({ start: 1990, end: 2000 });
   });
 });
 

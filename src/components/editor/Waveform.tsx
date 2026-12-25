@@ -16,7 +16,9 @@ import {
   msToPx,
   PEAKS_PER_SECOND,
   pxToMs,
+  quantizeRange,
   snapRange,
+  snapToFrame,
   rulerMinorStepMs,
   rulerStepMs,
   scrubTimeMs,
@@ -39,6 +41,8 @@ type WaveformProps = {
   peaks: Float32Array | null;
   durationMs: number;
   pxPerSecond: number;
+  /** Video frame rate; drags and new subtitles snap to its frame boundaries. */
+  frameRate: number;
   events: SubtitleItem[];
   selectedIds: Set<string>;
   /** The only item that can be moved or resized. It is null when zero or several items are selected. */
@@ -98,6 +102,7 @@ export const Waveform = ({
   peaks,
   durationMs,
   pxPerSecond,
+  frameRate,
   events,
   selectedIds,
   draggableId,
@@ -126,6 +131,7 @@ export const Waveform = ({
     events,
     pxPerSecond,
     durationMs,
+    frameRate,
     onSeek,
     onDraw,
     onTimingChange,
@@ -135,6 +141,7 @@ export const Waveform = ({
     events,
     pxPerSecond,
     durationMs,
+    frameRate,
     onSeek,
     onDraw,
     onTimingChange,
@@ -297,17 +304,24 @@ export const Waveform = ({
       const {
         pxPerSecond: pps,
         durationMs: duration,
+        frameRate: fps,
         events: all,
         onTimingChange: change,
       } = latest.current;
       const scrolled =
         (scrollRef.current?.scrollLeft ?? startScrollLeft) - startScrollLeft;
       const delta = pxToMs(clientX - state.startX + scrolled, pps);
-      const next = applyDrag(state, state.mode, delta, duration);
+      const framed = quantizeRange(
+        applyDrag(state, state.mode, delta, duration),
+        state.mode,
+        fps,
+        duration,
+      );
+      // Snapping runs after framing so a snapped edge wins over the frame grid.
       const timing = state.bypassSnap
-        ? next
+        ? framed
         : snapRange(
-            next,
+            framed,
             state.mode,
             snapTargets(all, state.id),
             pxToMs(SNAP_PX, pps),
@@ -432,7 +446,11 @@ export const Waveform = ({
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
       if (range.end - range.start >= MIN_DRAW_MS) {
-        latest.current.onDraw(range.start, range.end);
+        const { durationMs: duration, frameRate: fps } = latest.current;
+        latest.current.onDraw(
+          Math.min(duration, snapToFrame(range.start, fps)),
+          Math.min(duration, snapToFrame(range.end, fps)),
+        );
       } else {
         latest.current.onSeek(anchor);
       }

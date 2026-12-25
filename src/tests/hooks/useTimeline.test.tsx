@@ -70,6 +70,6 @@ describe("useTimeline", () => {
   it("caps zoom at the maximum pixels per second", () => {
     render(<Harness events={[]} mediaUrl={null} mediaDurationMs={0} />);
     act(() => latest?.zoomBy(100));
-    expect(latest?.effectivePx).toBe(400);
+    expect(latest?.effectivePx).toBe(1200);
   });
 });

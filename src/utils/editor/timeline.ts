@@ -1,5 +1,5 @@
 export const MIN_PX_PER_SECOND = 10;
-export const MAX_PX_PER_SECOND = 400;
+export const MAX_PX_PER_SECOND = 1200;
 export const DEFAULT_PX_PER_SECOND = 60;
 /** Waveform resolution: one peak value per this many seconds of audio. */
 export const PEAKS_PER_SECOND = 100;
@@ -35,6 +35,36 @@ export const msToPx = (ms: number, pxPerSecond: number): number => {
 
 export const pxToMs = (px: number, pxPerSecond: number): number => {
   return (px / pxPerSecond) * 1000;
+};
+
+/** Rounds `ms` to the nearest video frame boundary. */
+export const snapToFrame = (ms: number, fps: number): number => {
+  return Math.round((ms * fps) / 1000) * (1000 / fps);
+};
+
+/**
+ * Moves the dragged edge(s) of a range onto frame boundaries within `[0, durationMs]`.
+ * Keeps the minimum subtitle length, so an edge may sit one frame off its boundary there.
+ */
+export const quantizeRange = (
+  range: { start: number; end: number },
+  mode: DragMode,
+  fps: number,
+  durationMs: number,
+): { start: number; end: number } => {
+  const toFrame = (ms: number) => clamp(snapToFrame(ms, fps), 0, durationMs);
+  const { start, end } = range;
+  if (mode === "start") {
+    return {
+      start: Math.min(toFrame(start), end - MIN_SUBTITLE_MS),
+      end,
+    };
+  }
+  if (mode === "end") {
+    return { start, end: Math.max(toFrame(end), start + MIN_SUBTITLE_MS) };
+  }
+  const newStart = toFrame(start);
+  return { start: newStart, end: Math.max(newStart, toFrame(end)) };
 };
 
 const FRAME_EPSILON = 1e-6;
@@ -85,7 +115,7 @@ export const rulerMinorStepMs = (
   return null;
 };
 
-/** Formats a ruler label as `m:ss`, adding `.f` decimals when the tick interval is under one second. */
+/** Formats a ruler label as `m:ss`, adding `.mmm` milliseconds when the tick interval is under one second. */
 export const formatRulerLabel = (ms: number, stepMs: number): string => {
   const totalSeconds = Math.floor(ms / 1000);
   const hours = Math.floor(totalSeconds / 3600);
@@ -96,8 +126,8 @@ export const formatRulerLabel = (ms: number, stepMs: number): string => {
       ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
       : `${minutes}:${String(seconds).padStart(2, "0")}`;
   if (stepMs >= 1000) return clock;
-  const tenths = Math.floor((ms % 1000) / 100);
-  return `${clock}.${tenths}`;
+  const millis = Math.floor(ms % 1000);
+  return `${clock}.${String(millis).padStart(3, "0")}`;
 };
 
 /** Returns the new timing for a subtitle dragged by `deltaMs` within `[0, durationMs]`. */
@@ -174,9 +204,21 @@ export const snapRange = (
 };
 
 /**
- * Reduces audio to one max-amplitude value (0..1) per window of `peaksPerSecond`.
- * Multiple channels are merged by taking the loudest sample.
+ * Fits peaks to exactly `durationMs` of timeline: longer audio is cut and shorter audio is
+ * padded with silence, so waveform time matches the media time the ruler and blocks use.
  */
+export const fitPeaksToDuration = (
+  peaks: Float32Array,
+  durationMs: number,
+  peaksPerSecond: number,
+): Float32Array => {
+  if (durationMs <= 0) return peaks;
+  const count = Math.ceil((durationMs / 1000) * peaksPerSecond);
+  const fitted = new Float32Array(count);
+  fitted.set(peaks.subarray(0, Math.min(count, peaks.length)));
+  return fitted;
+};
+
 /** Width of the band at each scroll edge where the pointer starts auto-scrolling the timeline. */
 export const EDGE_SCROLL_MARGIN_PX = 48;
 export const EDGE_SCROLL_MAX_PX = 24;
@@ -219,18 +261,24 @@ export const clampScrollLeft = (
 ): number =>
   Math.min(Math.max(0, scrollWidth - clientWidth), Math.max(0, scrollLeft));
 
+/**
+ * Reduces audio to one max-amplitude value (0..1) per window of `peaksPerSecond`.
+ * Window edges are computed from the exact sample rate, so peak `i` always covers
+ * the time `i / peaksPerSecond` even when the rate is not a multiple of `peaksPerSecond`.
+ * Multiple channels are merged by taking the loudest sample.
+ */
 export const computePeaks = (
   channels: ArrayLike<number>[],
   sampleRate: number,
   peaksPerSecond: number,
 ): Float32Array => {
   const length = channels[0]?.length ?? 0;
-  const samplesPerPeak = Math.max(1, Math.floor(sampleRate / peaksPerSecond));
+  const samplesPerPeak = sampleRate / peaksPerSecond;
   const count = Math.ceil(length / samplesPerPeak);
   const peaks = new Float32Array(count);
   for (let i = 0; i < count; i++) {
-    const from = i * samplesPerPeak;
-    const to = Math.min(length, from + samplesPerPeak);
+    const from = Math.ceil(i * samplesPerPeak);
+    const to = Math.min(length, Math.ceil((i + 1) * samplesPerPeak));
     let max = 0;
     for (const channel of channels) {
       for (let s = from; s < to; s++) {

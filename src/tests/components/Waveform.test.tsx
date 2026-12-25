@@ -27,6 +27,7 @@ const renderWaveform = (overrides: Partial<WaveformProps> = {}) => {
     peaks: null,
     durationMs: 10000,
     pxPerSecond: 100,
+    frameRate: 1000,
     events: [],
     selectedIds: new Set<string>(),
     draggableId: null,
@@ -198,6 +199,33 @@ describe("Waveform", () => {
       2000,
       "timing:1",
     );
+  });
+
+  it("snaps a dragged edge to the video frame grid", () => {
+    const item = createSubtitleItem({
+      id: "a",
+      start: 1000,
+      end: 2000,
+      text: "A",
+    });
+    const { props, container } = renderWaveform({
+      events: [item],
+      selectedIds: new Set(["a"]),
+      draggableId: "a",
+      frameRate: 25,
+    });
+    const startHandle = container.querySelector(".subtitle-handle.start")!;
+
+    fireEvent.pointerDown(startHandle, pointer(0));
+    fireEvent.pointerMove(window, pointer(45));
+    // 1450 ms rounds to the 40 ms frame at 1440 ms.
+    expect(props.onTimingChange).toHaveBeenLastCalledWith(
+      "a",
+      1440,
+      2000,
+      "timing:1",
+    );
+    fireEvent.pointerUp(window, pointer(45));
   });
 
   it("draws a new range on the wave area, but a plain click seeks instead", () => {
