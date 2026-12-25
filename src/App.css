@@ -145,6 +145,16 @@ button:disabled,
   padding-block: var(--mantine-spacing-md);
 }
 
+/* Extends the scroll area to the modal edges so the scrollbar sits on the right edge. */
+.settings-dialog-body {
+  margin-inline: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
+}
+
+/* Tab content keeps the modal's inline padding inside the scroll area. */
+.settings-dialog-tabs {
+  padding-inline: var(--mb-padding, var(--mantine-spacing-md));
+}
+
 /* Extends the divider to the modal edges by cancelling the modal body padding. */
 .styles-dialog-footer {
   flex-shrink: 0;
