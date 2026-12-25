@@ -11,6 +11,7 @@ import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { GripVertical } from "lucide-react";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { formatAssTimeMs } from "../../utils/ass/ass";
+import { useHotkeyLabels } from "../../hooks/useHotkeyLabels";
 import {
   CPS_DANGER,
   CPS_WARNING,
@@ -48,6 +49,10 @@ type RowContext = {
 
 type ContextMenuState = { id: string; x: number; y: number };
 
+/** The hotkey shown at the right of a menu item. Nothing is rendered when the action is unbound. */
+const menuShortcut = (text: string) =>
+  text ? <span className="tooltip-shortcut">{text}</span> : undefined;
+
 type ReorderGesture = {
   pointerId: number;
   id: string;
@@ -84,6 +89,7 @@ export const SubtitleList = ({
   latest.current = { events, onSelectionChange, onMove };
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
+  const hotkey = useHotkeyLabels();
 
   // The grip uses pointer events rather than native HTML5 drag, which some
   // webviews (including Tauri's) do not deliver reliably.
@@ -312,13 +318,22 @@ export const SubtitleList = ({
           />
         </Menu.Target>
         <Menu.Dropdown>
-          <Menu.Item onClick={() => runMenuAction(onInsertBefore)}>
+          <Menu.Item
+            onClick={() => runMenuAction(onInsertBefore)}
+            rightSection={menuShortcut(hotkey("subtitle.insertBefore"))}
+          >
             Insert before
           </Menu.Item>
-          <Menu.Item onClick={() => runMenuAction(onInsertAfter)}>
+          <Menu.Item
+            onClick={() => runMenuAction(onInsertAfter)}
+            rightSection={menuShortcut(hotkey("subtitle.insertFollowing"))}
+          >
             Insert after
           </Menu.Item>
-          <Menu.Item onClick={() => runMenuAction(onDuplicate)}>
+          <Menu.Item
+            onClick={() => runMenuAction(onDuplicate)}
+            rightSection={menuShortcut(hotkey("edit.duplicate"))}
+          >
             Duplicate
           </Menu.Item>
         </Menu.Dropdown>

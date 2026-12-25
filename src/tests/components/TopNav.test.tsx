@@ -53,13 +53,13 @@ describe("TopNav", () => {
 
     await userEvent.hover(screen.getByRole("button", { name: "Edit" }));
     await userEvent.click(
-      await screen.findByRole("menuitem", { name: "Find & Replace" }),
+      await screen.findByRole("menuitem", { name: /^Find & Replace/ }),
     );
     expect(store.get(dialogAtom)).toBe("find");
 
     await userEvent.hover(screen.getByRole("button", { name: "Edit" }));
     await userEvent.click(
-      await screen.findByRole("menuitem", { name: "Time Shift" }),
+      await screen.findByRole("menuitem", { name: /^Time Shift/ }),
     );
     expect(store.get(dialogAtom)).toBe("shift");
   });

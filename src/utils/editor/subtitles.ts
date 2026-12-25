@@ -320,36 +320,88 @@ export const subtitleCharsPerSecond = (item: SubtitleItem): number | null => {
 };
 
 /**
- * Aegisub's "duplicate and shift": copies the selected lines, places the copies right after the
- * selection, and moves them forward by the selection's time span. Returns the new list and the copy ids.
+ * Aegisub's "duplicate and shift": copies the selected lines and places the copies right after the
+ * selection, moved forward by the selection's time span. With direction -1 ("shift backward") the copies
+ * go before the selection and move earlier by the span, stopping at 0 ms. Returns the new list and the copy ids.
  */
 export const duplicateShift = (
   events: SubtitleItem[],
   ids: Set<string>,
+  direction: 1 | -1 = 1,
 ): { events: SubtitleItem[]; ids: string[] } => {
   const selected = events.filter((event) => ids.has(event.id));
   if (selected.length === 0) return { events, ids: [] };
-  const span =
-    Math.max(...selected.map((event) => event.end)) -
-    Math.min(...selected.map((event) => event.start));
+  const earliest = Math.min(...selected.map((event) => event.start));
+  const span = Math.max(...selected.map((event) => event.end)) - earliest;
+  const offset = direction === 1 ? span : -Math.min(span, earliest);
   const copies = selected.map((event) =>
     createSubtitleItem({
       ...event,
       id: crypto.randomUUID(),
-      start: event.start + span,
-      end: event.end + span,
+      start: event.start + offset,
+      end: event.end + offset,
     }),
   );
-  let lastIndex = -1;
-  events.forEach((event, index) => {
-    if (ids.has(event.id)) lastIndex = index;
+  const indexes = events.flatMap((event, index) =>
+    ids.has(event.id) ? [index] : [],
+  );
+  const result =
+    direction === 1
+      ? [
+          ...events.slice(0, indexes[indexes.length - 1] + 1),
+          ...copies,
+          ...events.slice(indexes[indexes.length - 1] + 1),
+        ]
+      : [
+          ...events.slice(0, indexes[0]),
+          ...copies,
+          ...events.slice(indexes[0]),
+        ];
+  return { events: result, ids: copies.map((copy) => copy.id) };
+};
+
+/**
+ * Aegisub's "paste over": the selected lines, in list order, take the text, style, and other fields of
+ * the source lines in order. Their own start and end times are kept. Extra source lines are ignored.
+ */
+export const pasteOverSubtitles = (
+  events: SubtitleItem[],
+  ids: Set<string>,
+  source: SubtitleItem[],
+): SubtitleItem[] => {
+  let next = 0;
+  return events.map((event) => {
+    if (!ids.has(event.id) || next >= source.length) return event;
+    const from = source[next++];
+    return {
+      ...event,
+      layer: from.layer,
+      style: from.style,
+      name: from.name,
+      marginL: from.marginL,
+      marginR: from.marginR,
+      marginV: from.marginV,
+      effect: from.effect,
+      text: from.text,
+    };
   });
-  return {
-    events: [
-      ...events.slice(0, lastIndex + 1),
-      ...copies,
-      ...events.slice(lastIndex + 1),
-    ],
-    ids: copies.map((copy) => copy.id),
-  };
+};
+
+/** The nearest subtitle start or end after (direction 1) or before (-1) a time, or null when there is none. */
+export const findBoundary = (
+  events: SubtitleItem[],
+  ms: number,
+  direction: 1 | -1,
+): number | null => {
+  let best: number | null = null;
+  for (const event of events) {
+    for (const time of [event.start, event.end]) {
+      const isCandidate = direction === 1 ? time > ms : time < ms;
+      if (!isCandidate) continue;
+      if (best === null || (direction === 1 ? time < best : time > best)) {
+        best = time;
+      }
+    }
+  }
+  return best;
 };

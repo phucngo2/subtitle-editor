@@ -5,7 +5,7 @@ import { frameRateAtom } from "../../../state/frameRate";
 import { getPlayheadMs } from "../../../state/playhead";
 import { revealAtom, selectedIdsAtom } from "../../../state/ui";
 import { createSubtitleItem } from "../../../utils/ass/ass";
-import type { SubtitleItem } from "../../../utils/ass/types";
+import type { AssScript, SubtitleItem } from "../../../utils/ass/types";
 import { notify } from "../../../utils/notify";
 import {
   createFollowingSubtitle,
@@ -17,6 +17,7 @@ import {
   joinSubtitles,
   mergeMissingStyles,
   moveItem,
+  pasteOverSubtitles,
   removeEvents,
   setSubtitleStyle,
   splitSubtitle,
@@ -125,14 +126,15 @@ export const useSubtitleEditing = ({
 
   const selectAll = () => setSelectedIds(events.map((event) => event.id));
 
-  const duplicateSubtitles = (ids: Set<string>) => {
+  const duplicateSubtitles = (ids: Set<string>, direction: 1 | -1 = 1) => {
     if (ids.size === 0) return;
-    const result = duplicateShift(events, ids);
+    const result = duplicateShift(events, ids, direction);
     setScript((s) => ({ ...s, events: result.events }));
     setSelectedIds(result.ids);
   };
 
   const duplicateSelection = () => duplicateSubtitles(selectedSet);
+  const duplicateSelectionBackward = () => duplicateSubtitles(selectedSet, -1);
 
   const insertSubtitleBefore = (id: string) => {
     const item = createPrecedingSubtitle(
@@ -221,6 +223,10 @@ export const useSubtitleEditing = ({
     if (activeId !== null) insertSubtitleAfter(activeId);
   };
 
+  const insertPrecedingSubtitle = () => {
+    if (activeId !== null) insertSubtitleBefore(activeId);
+  };
+
   const deleteSelection = () => {
     if (selectedSet.size === 0) return;
     setScript((s) => ({ ...s, events: removeEvents(s.events, selectedSet) }));
@@ -244,19 +250,25 @@ export const useSubtitleEditing = ({
     if (await copySelection()) deleteSelection();
   };
 
-  const pasteFromClipboard = async () => {
+  const readClipboardScript = async (): Promise<AssScript | null> => {
     let text: string;
     try {
       text = await navigator.clipboard.readText();
     } catch {
       notify("Could not read the clipboard.");
-      return;
+      return null;
     }
     const parsed = subtitlesFromClipboard(text);
     if (parsed.events.length === 0) {
       notify("Clipboard has no .ass subtitles.");
-      return;
+      return null;
     }
+    return parsed;
+  };
+
+  const pasteFromClipboard = async () => {
+    const parsed = await readClipboardScript();
+    if (!parsed) return;
     setScript((s) => ({
       ...s,
       styles: mergeMissingStyles(s.styles, parsed.styles),
@@ -264,6 +276,24 @@ export const useSubtitleEditing = ({
     }));
     setSelectedIds(parsed.events.map((event) => event.id));
     notify(`Pasted ${parsed.events.length} subtitle(s)`);
+  };
+
+  const pasteOverSelection = async () => {
+    const ids = new Set(selectedSet);
+    if (ids.size === 0) {
+      notify("Select subtitles to paste over.");
+      return;
+    }
+    const parsed = await readClipboardScript();
+    if (!parsed) return;
+    setScript((s) => ({
+      ...s,
+      styles: mergeMissingStyles(s.styles, parsed.styles),
+      events: pasteOverSubtitles(s.events, ids, parsed.events),
+    }));
+    notify(
+      `Pasted over ${Math.min(ids.size, parsed.events.length)} subtitle(s)`,
+    );
   };
 
   const playCurrent = () => {
@@ -302,10 +332,12 @@ export const useSubtitleEditing = ({
     selectAll,
     stepSelection,
     duplicateSelection,
+    duplicateSelectionBackward,
     duplicateSubtitles,
     addSubtitle,
     drawSubtitle,
     insertFollowingSubtitle,
+    insertPrecedingSubtitle,
     insertSubtitleBefore,
     insertSubtitleAfter,
     splitAtPlayhead,
@@ -314,6 +346,7 @@ export const useSubtitleEditing = ({
     copySelection,
     cutSelection,
     pasteFromClipboard,
+    pasteOverSelection,
     playCurrent,
     playNext,
     playSelection,

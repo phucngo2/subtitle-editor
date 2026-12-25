@@ -18,6 +18,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import { useHotkeyLabels } from "../../hooks/useHotkeyLabels";
 import { usePlayheadMs } from "../../state/playhead";
 import { formatAssTimeMs } from "../../utils/ass/ass";
 import { TooltipLabel } from "../IconButton";
@@ -110,12 +111,13 @@ export const MediaControls = ({
   }, [videoRef, source, volume, muted, rate]);
 
   const shownMs = scrubMs ?? currentMs;
+  const hotkey = useHotkeyLabels();
 
   return (
     <>
       <div className="media-controls" role="group" aria-label="Media controls">
         <Group gap={4} wrap="nowrap">
-          <Hint label="Previous frame" shortcut="Left arrow">
+          <Hint label="Previous frame" shortcut={hotkey("nav.framePrev")}>
             <ActionIcon
               variant="subtle"
               aria-label="Previous frame"
@@ -124,7 +126,7 @@ export const MediaControls = ({
               <StepBack size={18} />
             </ActionIcon>
           </Hint>
-          <Hint label="Play / pause" shortcut="Space">
+          <Hint label="Play / pause" shortcut={hotkey("playback.toggle")}>
             <ActionIcon
               variant="subtle"
               aria-label={playing ? "Pause" : "Play"}
@@ -133,7 +135,7 @@ export const MediaControls = ({
               {playing ? <Pause size={18} /> : <Play size={18} />}
             </ActionIcon>
           </Hint>
-          <Hint label="Next frame" shortcut="Right arrow">
+          <Hint label="Next frame" shortcut={hotkey("nav.frameNext")}>
             <ActionIcon
               variant="subtle"
               aria-label="Next frame"

@@ -9,6 +9,7 @@ import {
   Save,
 } from "lucide-react";
 import { useSaveDocument } from "../hooks/useSaveDocument";
+import { useHotkeyLabels } from "../hooks/useHotkeyLabels";
 import { pendingMediaFileAtom } from "../state/media";
 import { importScriptAtom, isDirtyAtom, newScriptAtom } from "../state/script";
 import { parseAss } from "../utils/ass/ass";
@@ -26,6 +27,7 @@ export const FileMenu = () => {
   const importScript = useSetAtom(importScriptAtom);
   const newScript = useSetAtom(newScriptAtom);
   const { save, saveAs, unlinkTarget } = useSaveDocument(notify);
+  const hotkey = useHotkeyLabels();
 
   // A new script has no file yet, so the next Save asks where to write it instead of overwriting the old file.
   const handleNew = () => {
@@ -58,6 +60,7 @@ export const FileMenu = () => {
         <Menu.Item
           leftSection={<FilePlus size={16} aria-hidden="true" />}
           onClick={handleNew}
+          rightSection={<MenuShortcut>{hotkey("file.new")}</MenuShortcut>}
         >
           New
         </Menu.Item>
@@ -69,7 +72,7 @@ export const FileMenu = () => {
             <Menu.Item
               {...props}
               leftSection={<FolderOpen size={16} aria-hidden="true" />}
-              rightSection={<MenuShortcut>Ctrl/Cmd + O</MenuShortcut>}
+              rightSection={<MenuShortcut>{hotkey("file.open")}</MenuShortcut>}
             >
               Open media
             </Menu.Item>
@@ -87,7 +90,7 @@ export const FileMenu = () => {
         </FileButton>
         <Menu.Item
           leftSection={<FileDown size={16} aria-hidden="true" />}
-          rightSection={<MenuShortcut>Ctrl/Cmd + Shift + S</MenuShortcut>}
+          rightSection={<MenuShortcut>{hotkey("file.saveAs")}</MenuShortcut>}
           onClick={() => void saveAs()}
         >
           Save As
@@ -95,7 +98,7 @@ export const FileMenu = () => {
         <Menu.Item
           fw={isDirty ? 700 : undefined}
           leftSection={<Save size={16} aria-hidden="true" />}
-          rightSection={<MenuShortcut>Ctrl/Cmd + S</MenuShortcut>}
+          rightSection={<MenuShortcut>{hotkey("file.save")}</MenuShortcut>}
           onClick={() => void save()}
         >
           Save

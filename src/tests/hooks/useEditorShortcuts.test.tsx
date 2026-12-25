@@ -13,7 +13,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../../hooks/useSaveDocument", () => ({
-  useSaveDocument: () => ({ save: mocks.save, saveAs: mocks.saveAs }),
+  useSaveDocument: () => ({
+    save: mocks.save,
+    saveAs: mocks.saveAs,
+    unlinkTarget: vi.fn(),
+  }),
 }));
 
 vi.mock("../../utils/pickFile", async (importOriginal) => ({
@@ -30,6 +34,7 @@ const makeHookArgs = (activeItem: { start: number; end: number } | null) => ({
   },
   editing: {
     activeItem,
+    events: [],
     stepSelection: vi.fn(),
     insertFollowingSubtitle: vi.fn(),
     copySelection: vi.fn(),
@@ -37,7 +42,14 @@ const makeHookArgs = (activeItem: { start: number; end: number } | null) => ({
     pasteFromClipboard: vi.fn(),
     selectAll: vi.fn(),
     duplicateSelection: vi.fn(),
+    duplicateSelectionBackward: vi.fn(),
+    pasteOverSelection: vi.fn(),
     deleteSelection: vi.fn(),
+    splitAtPlayhead: vi.fn(),
+    joinSelection: vi.fn(),
+    playSelection: vi.fn(),
+    playCurrent: vi.fn(),
+    patchActive: vi.fn(),
   },
   timeline: { zoomBy: vi.fn() },
 });
@@ -161,13 +173,27 @@ describe("useEditorShortcuts", () => {
     expect(args.editing[action]).toHaveBeenCalledTimes(1);
   });
 
-  it("opens Find on Ctrl+F and does not treat Ctrl+Shift+D as duplicate", () => {
+  it("splits at the playhead on S only, leaving Ctrl+D for duplicate", () => {
+    const { args } = setup();
+    press({ key: "s" });
+    expect(args.editing.splitAtPlayhead).toHaveBeenCalledTimes(1);
+
+    expect(press({ key: "d", ctrlKey: true })).toBe(false);
+    expect(args.editing.splitAtPlayhead).toHaveBeenCalledTimes(1);
+    expect(args.editing.duplicateSelection).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens Find on Ctrl+F and runs duplicate-backward and paste-over on Ctrl+Shift+D and Ctrl+Shift+V", () => {
     const { args, store } = setup();
     press({ key: "f", ctrlKey: true });
     expect(store.get(dialogAtom)).toBe("find");
 
-    expect(press({ key: "D", ctrlKey: true, shiftKey: true })).toBe(true);
+    press({ key: "D", ctrlKey: true, shiftKey: true });
+    expect(args.editing.duplicateSelectionBackward).toHaveBeenCalledTimes(1);
     expect(args.editing.duplicateSelection).not.toHaveBeenCalled();
+
+    press({ key: "V", ctrlKey: true, shiftKey: true });
+    expect(args.editing.pasteOverSelection).toHaveBeenCalledTimes(1);
   });
 
   it("opens the media picker on Ctrl/Cmd+O and loads the chosen file", async () => {
@@ -190,7 +216,8 @@ describe("useEditorShortcuts", () => {
     withItem.hook.unmount();
 
     const withoutItem = setup(null);
-    expect(press({ key: "1", ctrlKey: true })).toBe(true);
+    // The binding is owned by the app, so it is consumed even when there is nothing to seek.
+    expect(press({ key: "1", ctrlKey: true })).toBe(false);
     expect(withoutItem.args.media.seek).not.toHaveBeenCalled();
   });
 

@@ -1,8 +1,15 @@
-import { useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useRef } from "react";
+import { GLOBAL_HOTKEYS, type HotkeyId } from "../../../config/hotkeys";
 import { useSaveDocument } from "../../../hooks/useSaveDocument";
+import { frameRateAtom } from "../../../state/frameRate";
+import { hotkeyBindingsAtom } from "../../../state/hotkeys";
+import { getPlayheadMs } from "../../../state/playhead";
+import { newScriptAtom, redoAtom, undoAtom } from "../../../state/script";
 import { dialogAtom } from "../../../state/ui";
-import { redoAtom, undoAtom } from "../../../state/script";
+import { findBoundary } from "../../../utils/editor/subtitles";
+import { MIN_SUBTITLE_MS, snapToFrame } from "../../../utils/editor/timeline";
+import { eventToBinding, findActionForBinding } from "../../../utils/hotkeys";
 import { notify } from "../../../utils/notify";
 import { MEDIA_ACCEPT, pickFile } from "../../../utils/pickFile";
 import type { MediaPlayback } from "./useMediaPlayback";
@@ -25,7 +32,10 @@ type UseEditorShortcutsArgs = {
   timeline: Timeline;
 };
 
-/** Registers Aegisub-style editor keyboard shortcuts. */
+/** How far Alt+Left and Alt+Right move the playhead. */
+const JUMP_MS = 5000;
+
+/** Runs the editor keyboard shortcuts defined in the hotkey registry. Bindings can be remapped in Settings. */
 export const useEditorShortcuts = ({
   media,
   editing,
@@ -33,83 +43,94 @@ export const useEditorShortcuts = ({
 }: UseEditorShortcutsArgs) => {
   const undo = useSetAtom(undoAtom);
   const redo = useSetAtom(redoAtom);
+  const newScript = useSetAtom(newScriptAtom);
   const setDialog = useSetAtom(dialogAtom);
-  const { save, saveAs } = useSaveDocument(notify);
+  const frameRate = useAtomValue(frameRateAtom);
+  const bindings = useAtomValue(hotkeyBindingsAtom);
+  const { save, saveAs, unlinkTarget } = useSaveDocument(notify);
 
-  // Keyboard shortcuts follow Aegisub's defaults where this editor has the feature. They apply only when
-  // focus is not in a text field, so native text editing still works there.
+  const seekToBoundary = (direction: 1 | -1) => {
+    const ms = findBoundary(editing.events, getPlayheadMs(), direction);
+    if (ms !== null) media.seek(ms);
+  };
+
+  const actions: Partial<Record<HotkeyId, () => void>> = {
+    "file.new": () => {
+      newScript();
+      unlinkTarget();
+    },
+    "file.open": () =>
+      void pickFile(MEDIA_ACCEPT).then((file) => media.openMedia(file)),
+    "file.save": () => void save(),
+    "file.saveAs": () => void saveAs(),
+    "edit.undo": () => undo(),
+    "edit.redo": () => redo(),
+    "edit.cut": () => void editing.cutSelection(),
+    "edit.copy": () => void editing.copySelection(),
+    "edit.paste": () => void editing.pasteFromClipboard(),
+    "edit.pasteOver": () => void editing.pasteOverSelection(),
+    "edit.selectAll": () => editing.selectAll(),
+    "edit.delete": () => editing.deleteSelection(),
+    "edit.duplicate": () => editing.duplicateSelection(),
+    "edit.duplicateBackward": () => editing.duplicateSelectionBackward(),
+    "edit.join": () => editing.joinSelection(),
+    "edit.find": () => setDialog("find"),
+    "edit.timeShift": () => setDialog("shift"),
+    "subtitle.insertFollowing": () => editing.insertFollowingSubtitle(),
+    "subtitle.insertBefore": () => editing.insertPrecedingSubtitle(),
+    "subtitle.split": () => editing.splitAtPlayhead(),
+    "subtitle.setStart": () => {
+      const item = editing.activeItem;
+      if (!item) return;
+      const start = snapToFrame(getPlayheadMs(), frameRate);
+      // Moves the end along when the playhead passes it, keeping the subtitle at least MIN_SUBTITLE_MS long.
+      editing.patchActive({
+        start,
+        end: Math.max(item.end, start + MIN_SUBTITLE_MS),
+      });
+    },
+    "subtitle.moveUp": () => editing.stepSelection(-1),
+    "subtitle.moveDown": () => editing.stepSelection(1),
+    "playback.toggle": () => media.togglePlayback(),
+    "playback.playSelection": () => editing.playSelection(),
+    "playback.playLine": () => editing.playCurrent(),
+    "nav.framePrev": () => media.stepFrameBy(-1),
+    "nav.frameNext": () => media.stepFrameBy(1),
+    "nav.boundaryPrev": () => seekToBoundary(-1),
+    "nav.boundaryNext": () => seekToBoundary(1),
+    "nav.jumpPrev": () => media.seek(Math.max(0, getPlayheadMs() - JUMP_MS)),
+    "nav.jumpNext": () => media.seek(getPlayheadMs() + JUMP_MS),
+    "nav.gotoStart": () => {
+      if (editing.activeItem) media.seek(editing.activeItem.start);
+    },
+    "nav.gotoEnd": () => {
+      if (editing.activeItem) media.seek(editing.activeItem.end);
+    },
+    "view.zoomIn": () => timeline.zoomBy(1.25),
+    "view.zoomOut": () => timeline.zoomBy(1 / 1.25),
+  };
+
   // The handler reads the latest state through a ref, so one window listener serves every render.
   const onKeyDown = (e: KeyboardEvent) => {
-    // Save is handled before the text-field check so it also works while a subtitle is being edited.
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-      e.preventDefault();
-      if (e.shiftKey) void saveAs();
-      else void save();
+    const binding = eventToBinding(e);
+    if (!binding) return;
+    const id = findActionForBinding(bindings, binding);
+    if (!id) return;
+    // Global shortcuts (save) also work while a subtitle text field is focused.
+    if (!GLOBAL_HOTKEYS.has(id) && isEditableTarget(e.target)) return;
+    // Enter on a focused button keeps its native click.
+    if (
+      id === "subtitle.insertFollowing" &&
+      e.target instanceof HTMLButtonElement
+    )
       return;
-    }
-    if (isEditableTarget(e.target)) return;
-    const mod = e.ctrlKey || e.metaKey;
-    const key = e.key.toLowerCase();
-
-    if (e.key === " " && e.shiftKey && !e.altKey && !mod) {
-      e.preventDefault();
-      editing.playSelection();
-      return;
-    }
-    if (!mod) {
-      if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-        e.preventDefault();
-        editing.stepSelection(e.key === "ArrowUp" ? -1 : 1);
-      } else if (
-        !e.altKey &&
-        !e.shiftKey &&
-        (e.key === "ArrowLeft" || e.key === "ArrowRight")
-      ) {
-        e.preventDefault();
-        media.stepFrameBy(e.key === "ArrowRight" ? 1 : -1);
-      } else if (
-        e.key === "Enter" &&
-        !(e.target instanceof HTMLButtonElement)
-      ) {
-        e.preventDefault();
-        editing.insertFollowingSubtitle();
-      } else if (key === "s" && !e.altKey && !e.shiftKey) {
-        e.preventDefault();
-        editing.splitAtPlayhead();
-      } else if (e.key === " " && !e.altKey && !e.shiftKey) {
-        // A focused button would also click on Space, so drop focus first to toggle only once.
-        if (e.target instanceof HTMLElement) e.target.blur();
-        e.preventDefault();
-        media.togglePlayback();
-      }
-      return;
-    }
-
-    // Keypad keys are matched by physical code so Ctrl+Numpad works regardless of NumLock.
-    if (e.code === "Numpad8" || e.code === "Numpad2")
-      editing.stepSelection(e.code === "Numpad8" ? -1 : 1);
-    else if (e.code === "NumpadAdd") timeline.zoomBy(1.25);
-    else if (e.code === "NumpadSubtract") timeline.zoomBy(1 / 1.25);
-    else if (key === "z" && !e.shiftKey) undo();
-    else if (key === "y" || (key === "z" && e.shiftKey)) redo();
-    else if (key === "c") void editing.copySelection();
-    else if (key === "x") void editing.cutSelection();
-    else if (key === "v") void editing.pasteFromClipboard();
-    else if (key === "a") editing.selectAll();
-    else if (key === "d" && !e.shiftKey) editing.duplicateSelection();
-    else if (key === "j") editing.joinSelection();
-    else if (key === "f") setDialog("find");
-    else if (key === "o" && !e.shiftKey)
-      void pickFile(MEDIA_ACCEPT).then((file) => media.openMedia(file));
-    else if (key === "1" && editing.activeItem)
-      media.seek(editing.activeItem.start);
-    else if (key === "2" && editing.activeItem)
-      media.seek(editing.activeItem.end);
-    // Cmd on macOS sends Backspace for the Delete key, so both keys are accepted with the modifier.
-    else if (e.key === "Delete" || e.key === "Backspace")
-      editing.deleteSelection();
-    else return;
+    const action = actions[id];
+    if (!action) return;
+    // A focused button would also click on Space, so drop focus first to toggle only once.
+    if (id === "playback.toggle" && e.target instanceof HTMLElement)
+      e.target.blur();
     e.preventDefault();
+    action();
   };
 
   const handlerRef = useRef(onKeyDown);

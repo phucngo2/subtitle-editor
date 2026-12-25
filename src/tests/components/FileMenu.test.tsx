@@ -48,7 +48,7 @@ const renderMenu = (store = seedStore()) => {
 
 const openMenu = async () => {
   await userEvent.hover(screen.getByRole("button", { name: "File" }));
-  await screen.findByRole("menuitem", { name: "New" });
+  await screen.findByRole("menuitem", { name: /^New/ });
 };
 
 const fileInput = (accept: string) =>
@@ -65,7 +65,7 @@ describe("FileMenu", () => {
     const store = renderMenu();
 
     await openMenu();
-    await userEvent.click(screen.getByRole("menuitem", { name: "New" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /^New/ }));
 
     expect(store.get(scriptAtom).events).toEqual([]);
     expect(saveMocks.unlinkTarget).toHaveBeenCalledTimes(1);

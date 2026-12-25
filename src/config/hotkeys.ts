@@ -1,0 +1,227 @@
+export type HotkeyCategory =
+  "File" | "Edit" | "Subtitles" | "Playback" | "Navigation" | "View";
+
+export type HotkeyDefinition = {
+  readonly id: string;
+  readonly label: string;
+  readonly category: HotkeyCategory;
+  /** Default bindings. The first one is the primary hotkey shown in menus and tooltips. */
+  readonly keys: readonly string[];
+};
+
+/**
+ * Every editor action that has a keyboard shortcut. Bindings use the format made by eventToBinding,
+ * for example "mod+shift+s" (mod is Ctrl on Windows and Linux, Cmd on macOS).
+ * Most defaults follow Aegisub's shortcuts. Where Aegisub uses a key for another action,
+ * that action moved to a new key.
+ */
+export const HOTKEYS = [
+  { id: "file.new", label: "New", category: "File", keys: ["mod+n"] },
+  {
+    id: "file.open",
+    label: "Open media",
+    category: "File",
+    keys: ["mod+o", "mod+0"],
+  },
+  { id: "file.save", label: "Save", category: "File", keys: ["mod+s", "f2"] },
+  {
+    id: "file.saveAs",
+    label: "Save As",
+    category: "File",
+    keys: ["mod+shift+s"],
+  },
+
+  { id: "edit.undo", label: "Undo", category: "Edit", keys: ["mod+z"] },
+  {
+    id: "edit.redo",
+    label: "Redo",
+    category: "Edit",
+    keys: ["mod+y", "mod+shift+z"],
+  },
+  { id: "edit.cut", label: "Cut", category: "Edit", keys: ["mod+x"] },
+  { id: "edit.copy", label: "Copy", category: "Edit", keys: ["mod+c"] },
+  { id: "edit.paste", label: "Paste", category: "Edit", keys: ["mod+v"] },
+  {
+    id: "edit.selectAll",
+    label: "Select all",
+    category: "Edit",
+    keys: ["mod+a"],
+  },
+  {
+    id: "edit.delete",
+    label: "Delete subtitles",
+    category: "Edit",
+    keys: ["mod+delete", "mod+backspace"],
+  },
+  {
+    id: "edit.duplicate",
+    label: "Duplicate",
+    category: "Edit",
+    keys: ["mod+d"],
+  },
+  {
+    id: "edit.duplicateBackward",
+    label: "Duplicate and shift backward",
+    category: "Edit",
+    keys: ["mod+shift+d"],
+  },
+  {
+    id: "edit.pasteOver",
+    label: "Paste over",
+    category: "Edit",
+    keys: ["mod+shift+v"],
+  },
+  {
+    id: "edit.join",
+    label: "Join subtitles",
+    category: "Edit",
+    keys: ["mod+j"],
+  },
+  {
+    id: "edit.find",
+    label: "Find & Replace",
+    category: "Edit",
+    keys: ["mod+f", "mod+h"],
+  },
+  {
+    id: "edit.timeShift",
+    label: "Time Shift",
+    category: "Edit",
+    keys: ["mod+i"],
+  },
+
+  {
+    id: "subtitle.insertFollowing",
+    label: "Insert following subtitle",
+    category: "Subtitles",
+    keys: ["enter"],
+  },
+  {
+    id: "subtitle.insertBefore",
+    label: "Insert preceding subtitle",
+    category: "Subtitles",
+    keys: [],
+  },
+  {
+    id: "subtitle.split",
+    label: "Split at playhead",
+    category: "Subtitles",
+    keys: ["s"],
+  },
+  {
+    id: "subtitle.setStart",
+    label: "Set start to playhead",
+    category: "Subtitles",
+    keys: ["mod+6"],
+  },
+  {
+    id: "subtitle.moveUp",
+    label: "Select previous subtitle",
+    category: "Subtitles",
+    keys: ["alt+arrowup", "mod+numpad8"],
+  },
+  {
+    id: "subtitle.moveDown",
+    label: "Select next subtitle",
+    category: "Subtitles",
+    keys: ["alt+arrowdown", "mod+numpad2"],
+  },
+
+  {
+    id: "playback.toggle",
+    label: "Play / pause",
+    category: "Playback",
+    keys: ["space", "mod+p"],
+  },
+  {
+    id: "playback.playSelection",
+    label: "Play selection",
+    category: "Playback",
+    keys: ["shift+space"],
+  },
+  {
+    id: "playback.playLine",
+    label: "Play current line",
+    category: "Playback",
+    keys: ["r"],
+  },
+
+  {
+    id: "nav.framePrev",
+    label: "Previous frame",
+    category: "Navigation",
+    keys: ["arrowleft", "mod+numpad4"],
+  },
+  {
+    id: "nav.frameNext",
+    label: "Next frame",
+    category: "Navigation",
+    keys: ["arrowright", "mod+numpad6"],
+  },
+  {
+    id: "nav.boundaryPrev",
+    label: "Previous subtitle edge",
+    category: "Navigation",
+    keys: ["mod+arrowleft"],
+  },
+  {
+    id: "nav.boundaryNext",
+    label: "Next subtitle edge",
+    category: "Navigation",
+    keys: ["mod+arrowright"],
+  },
+  {
+    id: "nav.jumpPrev",
+    label: "Jump back 5 seconds",
+    category: "Navigation",
+    keys: ["alt+arrowleft"],
+  },
+  {
+    id: "nav.jumpNext",
+    label: "Jump forward 5 seconds",
+    category: "Navigation",
+    keys: ["alt+arrowright"],
+  },
+  {
+    id: "nav.gotoStart",
+    label: "Go to subtitle start",
+    category: "Navigation",
+    keys: ["mod+1"],
+  },
+  {
+    id: "nav.gotoEnd",
+    label: "Go to subtitle end",
+    category: "Navigation",
+    keys: ["mod+2"],
+  },
+
+  {
+    id: "view.zoomIn",
+    label: "Zoom in",
+    category: "View",
+    keys: ["mod+numpadadd"],
+  },
+  {
+    id: "view.zoomOut",
+    label: "Zoom out",
+    category: "View",
+    keys: ["mod+numpadsubtract"],
+  },
+] as const satisfies readonly HotkeyDefinition[];
+
+export type HotkeyId = (typeof HOTKEYS)[number]["id"];
+
+/** Actions that still run while focus is in a text field, such as Save while editing a subtitle. */
+export const GLOBAL_HOTKEYS: ReadonlySet<HotkeyId> = new Set<HotkeyId>([
+  "file.save",
+  "file.saveAs",
+]);
+
+export const HOTKEY_CATEGORIES: readonly HotkeyCategory[] = [
+  "File",
+  "Edit",
+  "Subtitles",
+  "Playback",
+  "Navigation",
+  "View",
+];

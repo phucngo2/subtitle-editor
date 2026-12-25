@@ -21,6 +21,8 @@ import { getVideoViewport } from "../../utils/editor/media";
 import {
   createPrecedingSubtitle,
   duplicateShift,
+  findBoundary,
+  pasteOverSubtitles,
   createFollowingSubtitle,
   insertAfter,
   insertBefore,
@@ -197,6 +199,95 @@ describe("duplicateShift", () => {
       [3000, 4000],
     ]);
     expect(result.ids).toHaveLength(2);
+  });
+});
+
+describe("duplicateShift backward", () => {
+  it("places copies before the selection, shifted back by the span", () => {
+    const a = createSubtitleItem({ id: "a", start: 2000, end: 3000 });
+    const b = createSubtitleItem({ id: "b", start: 3500, end: 4000 });
+    const result = duplicateShift([a, b], new Set(["a", "b"]), -1);
+    expect(result.events.map((e) => [e.start, e.end])).toEqual([
+      [0, 1000],
+      [1500, 2000],
+      [2000, 3000],
+      [3500, 4000],
+    ]);
+    expect(result.ids).toHaveLength(2);
+  });
+
+  it("clamps the shift so copies never start before 0 ms", () => {
+    const a = createSubtitleItem({ id: "a", start: 500, end: 1500 });
+    const result = duplicateShift([a], new Set(["a"]), -1);
+    expect(result.events.map((e) => [e.start, e.end])).toEqual([
+      [0, 1000],
+      [500, 1500],
+    ]);
+  });
+});
+
+describe("pasteOverSubtitles", () => {
+  it("keeps times and takes text and style from the source lines in order", () => {
+    const a = createSubtitleItem({
+      id: "a",
+      start: 0,
+      end: 1000,
+      text: "old a",
+      style: "Default",
+    });
+    const b = createSubtitleItem({
+      id: "b",
+      start: 2000,
+      end: 3000,
+      text: "old b",
+      style: "Default",
+    });
+    const src1 = createSubtitleItem({
+      id: "s1",
+      start: 9000,
+      end: 9500,
+      text: "new 1",
+      style: "Top",
+    });
+    const src2 = createSubtitleItem({
+      id: "s2",
+      start: 9600,
+      end: 9900,
+      text: "new 2",
+      style: "Bottom",
+    });
+    const result = pasteOverSubtitles([a, b], new Set(["a", "b"]), [
+      src1,
+      src2,
+    ]);
+    expect(result.map((e) => [e.start, e.end, e.text, e.style])).toEqual([
+      [0, 1000, "new 1", "Top"],
+      [2000, 3000, "new 2", "Bottom"],
+    ]);
+  });
+
+  it("ignores extra source lines and leaves unselected lines alone", () => {
+    const a = createSubtitleItem({ id: "a", start: 0, end: 1000, text: "old" });
+    const b = createSubtitleItem({
+      id: "b",
+      start: 2000,
+      end: 3000,
+      text: "keep",
+    });
+    const src1 = createSubtitleItem({
+      id: "s1",
+      start: 0,
+      end: 1000,
+      text: "new",
+    });
+    const src2 = createSubtitleItem({
+      id: "s2",
+      start: 0,
+      end: 1000,
+      text: "extra",
+    });
+    const result = pasteOverSubtitles([a, b], new Set(["a"]), [src1, src2]);
+    expect(result.map((e) => e.text)).toEqual(["new", "keep"]);
   });
 });
 
@@ -639,5 +730,22 @@ describe("snapRange", () => {
       start: 990,
       end: 1000,
     });
+  });
+});
+
+describe("findBoundary", () => {
+  const events = [
+    createSubtitleItem({ start: 1000, end: 2000 }),
+    createSubtitleItem({ start: 3000, end: 4000 }),
+  ];
+
+  it("finds the nearest start or end after and before the time", () => {
+    expect(findBoundary(events, 1500, 1)).toBe(2000);
+    expect(findBoundary(events, 1500, -1)).toBe(1000);
+  });
+
+  it("returns null when there is no boundary in that direction", () => {
+    expect(findBoundary(events, 4000, 1)).toBeNull();
+    expect(findBoundary(events, 500, -1)).toBeNull();
   });
 });

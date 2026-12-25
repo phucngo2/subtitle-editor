@@ -18,6 +18,7 @@ import {
 import { IconButton } from "../../../components/IconButton";
 import { NumberField } from "../../../components/NumberField";
 import { frameRateAtom } from "../../../state/frameRate";
+import { useHotkeyLabels } from "../../../hooks/useHotkeyLabels";
 import { MEDIA_ACCEPT } from "../../../utils/pickFile";
 import {
   canRedoAtom,
@@ -41,6 +42,7 @@ export const EditorToolbar = ({
   editing,
   timeline,
 }: EditorToolbarProps) => {
+  const hotkey = useHotkeyLabels();
   const canUndo = useAtomValue(canUndoAtom);
   const canRedo = useAtomValue(canRedoAtom);
   const undo = useSetAtom(undoAtom);
@@ -70,27 +72,27 @@ export const EditorToolbar = ({
       </FileButton>
       <IconButton
         label="Undo"
-        shortcut="Ctrl/Cmd + Z"
+        shortcut={hotkey("edit.undo")}
         icon={Undo2}
         disabled={!canUndo}
         onClick={() => undo()}
       />
       <IconButton
         label="Redo"
-        shortcut="Ctrl/Cmd + Y"
+        shortcut={hotkey("edit.redo")}
         icon={Redo2}
         disabled={!canRedo}
         onClick={() => redo()}
       />
       <IconButton
         label="Zoom out"
-        shortcut="Ctrl/Cmd + Numpad -"
+        shortcut={hotkey("view.zoomOut")}
         icon={ZoomOut}
         onClick={() => timeline.zoomBy(1 / 1.25)}
       />
       <IconButton
         label="Zoom in"
-        shortcut="Ctrl/Cmd + Numpad +"
+        shortcut={hotkey("view.zoomIn")}
         icon={ZoomIn}
         onClick={() => timeline.zoomBy(1.25)}
       />
@@ -116,48 +118,48 @@ export const EditorToolbar = ({
       />
       <IconButton
         label="Copy"
-        shortcut="Ctrl/Cmd + C"
+        shortcut={hotkey("edit.copy")}
         icon={Copy}
         disabled={editing.selectedIds.length === 0}
         onClick={() => void editing.copySelection()}
       />
       <IconButton
         label="Cut"
-        shortcut="Ctrl/Cmd + X"
+        shortcut={hotkey("edit.cut")}
         icon={Scissors}
         disabled={editing.selectedIds.length === 0}
         onClick={() => void editing.cutSelection()}
       />
       <IconButton
         label="Paste"
-        shortcut="Ctrl/Cmd + V"
+        shortcut={hotkey("edit.paste")}
         icon={ClipboardPaste}
         onClick={() => void editing.pasteFromClipboard()}
       />
       <IconButton
         label="Split at playhead"
-        shortcut="S"
+        shortcut={hotkey("subtitle.split")}
         icon={SplitSquareHorizontal}
         disabled={editing.activeItem === null}
         onClick={editing.splitAtPlayhead}
       />
       <IconButton
         label="Join selected"
-        shortcut="Ctrl/Cmd + J"
+        shortcut={hotkey("edit.join")}
         icon={Merge}
         disabled={editing.selectedIds.length < 2}
         onClick={editing.joinSelection}
       />
       <IconButton
         label="Play selection"
-        shortcut="Shift + Space"
+        shortcut={hotkey("playback.playSelection")}
         icon={Play}
         disabled={editing.selectedIds.length === 0}
         onClick={editing.playSelection}
       />
       <IconButton
         label="Delete"
-        shortcut="Ctrl/Cmd + Delete"
+        shortcut={hotkey("edit.delete")}
         icon={Trash2}
         color="red"
         disabled={editing.selectedIds.length === 0}
