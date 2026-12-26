@@ -3,6 +3,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import {
   FileDown,
   FilePlus,
+  FileText,
   FileUp,
   Files,
   FolderOpen,
@@ -12,15 +13,18 @@ import { useSaveDocument } from "../hooks/useSaveDocument";
 import { useHotkeyLabels } from "../hooks/useHotkeyLabels";
 import { pendingMediaFileAtom } from "../state/media";
 import { importScriptAtom, isDirtyAtom, newScriptAtom } from "../state/script";
+import { dialogAtom } from "../state/ui";
 import { parseAss } from "../utils/ass/ass";
 import { notify } from "../utils/notify";
 import { MEDIA_ACCEPT } from "../utils/pickFile";
 import { MenuShortcut } from "./MenuShortcut";
 
-/** The File menu: New, Open media, Import .ass, Save As and Save. It reports through toasts. */
+/** The File menu: New, Open media, Import .ass, Save As, Save and Export Text. It reports through toasts. */
 export const FileMenu = () => {
   const isDirty = useAtomValue(isDirtyAtom);
   const setPendingMedia = useSetAtom(pendingMediaFileAtom);
+  const setDialog = useSetAtom(dialogAtom);
+
   const importScript = useSetAtom(importScriptAtom);
   const newScript = useSetAtom(newScriptAtom);
   const { save, saveAs, unlinkTarget } = useSaveDocument(notify);
@@ -99,6 +103,13 @@ export const FileMenu = () => {
           onClick={() => void save()}
         >
           Save
+        </Menu.Item>
+        <Menu.Divider />
+        <Menu.Item
+          leftSection={<FileText size={16} aria-hidden="true" />}
+          onClick={() => setDialog("exportText")}
+        >
+          Export Text
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>

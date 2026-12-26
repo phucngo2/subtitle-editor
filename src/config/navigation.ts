@@ -1,6 +1,7 @@
 import {
   Captions,
   Clock,
+  FileText,
   Palette,
   Replace,
   Settings,
@@ -9,7 +10,8 @@ import {
 } from "lucide-react";
 import type { HotkeyId } from "./hotkeys";
 
-export type DialogId = "styles" | "settings" | "find" | "shift" | "lead";
+export type DialogId =
+  "styles" | "settings" | "find" | "shift" | "lead" | "exportText";
 
 type DialogItem = {
   id: DialogId;
@@ -33,6 +35,11 @@ export const EDIT_ITEMS: DialogItem[] = [
     icon: StretchHorizontal,
     hotkey: "edit.leadIn",
   },
+];
+
+/** Dialogs opened from the File menu. They appear in the modal title only. */
+export const FILE_ITEMS: DialogItem[] = [
+  { id: "exportText", label: "Export Text", icon: FileText },
 ];
 
 export const APP_ICON = Captions;

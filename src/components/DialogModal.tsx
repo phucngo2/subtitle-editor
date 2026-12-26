@@ -1,11 +1,17 @@
 import { Group, Modal } from "@mantine/core";
 import { useAtom, useAtomValue } from "jotai";
 import { useState, type ReactNode } from "react";
-import { EDIT_ITEMS, NAV_ITEMS, type DialogId } from "../config/navigation";
+import {
+  EDIT_ITEMS,
+  FILE_ITEMS,
+  NAV_ITEMS,
+  type DialogId,
+} from "../config/navigation";
 import { useDraggableModal } from "../hooks/useDraggableModal";
 import { hotkeyCapturingAtom } from "../state/hotkeys";
 import { dialogAtom } from "../state/ui";
 import { FindReplaceDialog } from "./dialogs/FindReplaceDialog";
+import { ExportTextDialog } from "./dialogs/ExportTextDialog";
 import { ShiftTimesDialog } from "./dialogs/ShiftTimesDialog";
 import { LeadInOutDialog } from "./dialogs/LeadInOutDialog";
 import { StylesDialog } from "./dialogs/StylesDialog";
@@ -19,9 +25,10 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   find: <FindReplaceDialog />,
   shift: <ShiftTimesDialog />,
   lead: <LeadInOutDialog />,
+  exportText: <ExportTextDialog />,
 };
 
-const ALL_ITEMS = [...NAV_ITEMS, ...EDIT_ITEMS];
+const ALL_ITEMS = [...NAV_ITEMS, ...EDIT_ITEMS, ...FILE_ITEMS];
 
 export const DialogModal = () => {
   const [dialog, setDialog] = useAtom(dialogAtom);
