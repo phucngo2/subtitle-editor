@@ -84,7 +84,7 @@ describe("FindReplaceDialog", () => {
     const store = seedStore(["a"]);
     renderDialog(store);
 
-    await userEvent.click(screen.getByRole("radio", { name: "All subtitles" }));
+    await userEvent.click(screen.getByRole("radio", { name: "All" }));
     await userEvent.type(findInput(), "hello");
     await userEvent.type(replaceInput(), "Hey");
     await userEvent.click(screen.getByRole("button", { name: "Replace" }));

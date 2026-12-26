@@ -50,8 +50,10 @@ import {
 import {
   countMatches,
   findNextMatchId,
+  highlightSegments,
   replaceInSubtitles,
 } from "../../utils/editor/findReplace";
+import { scopeIds } from "../../utils/editor/scope";
 
 describe("video subtitle viewport", () => {
   it("fits wide and portrait videos without drawing subtitles in letterbox bars", () => {
@@ -830,5 +832,59 @@ describe("colorTags", () => {
 
   it("returns null for an invalid color", () => {
     expect(colorTags("red")).toBeNull();
+  });
+});
+
+describe("scopeIds", () => {
+  const events = [
+    createSubtitleItem({ id: "a", style: "Default", start: 0, end: 1000 }),
+    createSubtitleItem({ id: "b", style: "Sign", start: 0, end: 1000 }),
+    createSubtitleItem({ id: "c", style: "Default", start: 0, end: 1000 }),
+  ];
+
+  it("uses the selection snapshot for selected mode", () => {
+    expect([...scopeIds(events, "selected", new Set(["b"]), [])]).toEqual([
+      "b",
+    ]);
+  });
+
+  it("returns every subtitle whose style is picked", () => {
+    expect([...scopeIds(events, "styles", new Set(), ["Default"])]).toEqual([
+      "a",
+      "c",
+    ]);
+  });
+
+  it("returns nothing when no style is picked", () => {
+    expect(scopeIds(events, "styles", new Set(), []).size).toBe(0);
+  });
+});
+
+describe("highlightSegments", () => {
+  it("marks matches case-insensitively by default", () => {
+    expect(highlightSegments("Hello hello", "HELLO", false)).toEqual([
+      { text: "Hello", match: true },
+      { text: " ", match: false },
+      { text: "hello", match: true },
+    ]);
+  });
+
+  it("respects match case", () => {
+    expect(
+      highlightSegments("Hello hello", "hello", true).filter((s) => s.match),
+    ).toEqual([{ text: "hello", match: true }]);
+  });
+
+  it("treats regex characters in the query literally", () => {
+    expect(highlightSegments("a.b axb", "a.b", false)).toEqual([
+      { text: "a.b", match: true },
+      { text: " axb", match: false },
+    ]);
+  });
+
+  it("returns the whole text unmarked for an empty query", () => {
+    expect(highlightSegments("abc", "", false)).toEqual([
+      { text: "abc", match: false },
+    ]);
   });
 });

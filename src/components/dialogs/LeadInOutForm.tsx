@@ -1,8 +1,9 @@
-import { Button, Group, SegmentedControl, Stack, Text } from "@mantine/core";
+import { Button, Group, Stack, Text } from "@mantine/core";
 import { useState } from "react";
 import { NumberField } from "../NumberField";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { applyLeadInOut } from "../../utils/editor/subtitles";
+import { ScopeField, useScope } from "./ScopeField";
 
 type LeadInOutFormProps = {
   events: SubtitleItem[];
@@ -21,17 +22,9 @@ export const LeadInOutForm = ({
 }: LeadInOutFormProps) => {
   const [leadInMs, setLeadInMs] = useState(0);
   const [leadOutMs, setLeadOutMs] = useState(0);
-  // The scope is fixed to the selection at open, like the Time Shift dialog.
-  const [selectionScope] = useState(() => new Set(selectedIds));
-  const [scopeMode, setScopeMode] = useState<"all" | "selected">(
-    selectedIds.length > 0 ? "selected" : "all",
-  );
-
-  const ids =
-    scopeMode === "selected"
-      ? selectionScope
-      : new Set(events.map((event) => event.id));
-  const affected = [...ids].length;
+  const scopeField = useScope(events, selectedIds);
+  const ids = scopeField.ids;
+  const affected = ids.size;
   const canApply = (leadInMs > 0 || leadOutMs > 0) && affected > 0;
 
   const apply = () => {
@@ -40,7 +33,7 @@ export const LeadInOutForm = ({
   };
 
   return (
-    <Stack gap="md" className="dialog-content">
+    <Stack gap="md">
       <NumberField
         label="Lead in"
         description="Extends each subtitle's start earlier by this amount, stopping before the previous subtitle."
@@ -60,18 +53,7 @@ export const LeadInOutForm = ({
         allowDecimal={false}
         step={100}
       />
-      <SegmentedControl
-        value={scopeMode}
-        onChange={(value) => setScopeMode(value as "all" | "selected")}
-        data={[
-          { value: "all", label: "All subtitles" },
-          {
-            value: "selected",
-            label: "Selected",
-            disabled: selectionScope.size === 0,
-          },
-        ]}
-      />
+      <ScopeField {...scopeField} />{" "}
       <Text size="sm" c="dimmed">
         {affected} subtitle(s) will be affected.
       </Text>

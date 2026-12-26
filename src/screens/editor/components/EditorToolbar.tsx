@@ -3,6 +3,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   ClipboardPaste,
   Copy,
+  CopyPlus,
   FolderOpen,
   Merge,
   Play,
@@ -64,6 +65,7 @@ export const EditorToolbar = ({
         {(props) => (
           <Button
             {...props}
+            variant="default"
             leftSection={<FolderOpen size={16} aria-hidden="true" />}
           >
             Open media
@@ -97,7 +99,6 @@ export const EditorToolbar = ({
         onClick={() => timeline.zoomBy(1.25)}
       />
       <NumberField
-        size="xs"
         w={130}
         min={1}
         max={240}
@@ -105,9 +106,6 @@ export const EditorToolbar = ({
         decimalScale={3}
         suffix=" fps"
         aria-label="Frame rate"
-        styles={{
-          input: { height: "calc(2.125rem * var(--mantine-scale))" },
-        }}
         value={frameRate}
         onChange={(value) => {
           if (typeof value === "number" && value > 0) setFrameRate(value);
@@ -116,8 +114,14 @@ export const EditorToolbar = ({
       <IconButton
         label="Add subtitle"
         icon={Plus}
-        variant="filled"
         onClick={editing.addSubtitle}
+      />
+      <IconButton
+        label="Duplicate"
+        shortcut={hotkey("edit.duplicate")}
+        icon={CopyPlus}
+        disabled={editing.selectedIds.length === 0}
+        onClick={editing.duplicateSelection}
       />
       <IconButton
         label="Copy"
@@ -164,8 +168,6 @@ export const EditorToolbar = ({
         label="Delete"
         shortcut={hotkey("edit.delete")}
         icon={Trash2}
-        variant="filled"
-        color="red"
         disabled={editing.selectedIds.length === 0}
         onClick={editing.deleteSelection}
       />

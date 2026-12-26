@@ -65,6 +65,7 @@ button:disabled,
 
 .top-nav-label {
   margin-left: 6px;
+  font-size: var(--mantine-font-size-xs);
 }
 
 /* Red dot for an available update. It sits inside the Settings button so it moves with the press. */
@@ -125,7 +126,10 @@ button:disabled,
   gap: var(--mantine-spacing-md);
   flex: 0 0 240px;
   min-width: 0;
-  padding: var(--mantine-spacing-md);
+  /* Starts at the header's bottom border so the divider has no gap; the top padding keeps the content in place. */
+  margin-top: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
+  padding: var(--mb-padding, var(--mantine-spacing-md))
+    var(--mb-padding, var(--mantine-spacing-md)) 0;
   border-right: 1px solid var(--mantine-color-default-border);
   overflow-y: auto;
 }
@@ -144,15 +148,10 @@ button:disabled,
   height: 100%;
 }
 
-/* Form padding sits inside the scroll area so content stays aligned with the modal. */
+/* Form padding sits inside the scroll area; the top starts flush under the header and the sides match the modal padding. */
 .styles-dialog-form {
-  padding: var(--mantine-spacing-md)
+  padding: 0 var(--mb-padding, var(--mantine-spacing-md))
     var(--mb-padding, var(--mantine-spacing-md));
-}
-
-/* Vertical padding matching the Styles dialog body; Mantine already supplies the side padding. */
-.dialog-content {
-  padding-block: var(--mantine-spacing-md);
 }
 
 /* Sidebar and content pane fill the modal body. The pane's scrollbar sits on the modal's right edge. */
@@ -168,7 +167,9 @@ button:disabled,
   display: flex;
   flex-direction: column;
   flex: 0 0 200px;
-  padding: var(--mantine-spacing-md);
+  /* Starts at the header's bottom border so the divider has no gap; the top padding keeps the nav in line with the content. */
+  margin-top: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
+  padding: var(--mb-padding, var(--mantine-spacing-md));
   border-right: 1px solid var(--mantine-color-default-border);
 }
 
@@ -183,7 +184,7 @@ button:disabled,
 
 .settings-content-inner {
   min-width: 0;
-  padding: var(--mantine-spacing-md)
+  padding: 0 var(--mb-padding, var(--mantine-spacing-md))
     var(--mb-padding, var(--mantine-spacing-md));
 }
 
@@ -698,6 +699,13 @@ button:disabled,
 
 .subtitle-text-field textarea {
   padding-bottom: 24px;
+}
+
+/* Find matches: yellow behind the text, with dark text so it stays readable in dark mode. */
+.find-match {
+  background: rgba(255, 214, 0, 0.6);
+  color: #000;
+  border-radius: 2px;
 }
 
 .subtitle-text-total {

@@ -1,13 +1,7 @@
-import {
-  Button,
-  Checkbox,
-  Group,
-  SegmentedControl,
-  Stack,
-  Text,
-  TextInput,
-} from "@mantine/core";
-import { useState } from "react";
+import { Button, Checkbox, Group, Stack, Text, TextInput } from "@mantine/core";
+import { useEffect, useState } from "react";
+import { useSetAtom } from "jotai";
+import { findHighlightAtom } from "../../state/findHighlight";
 import {
   countMatches,
   findMatchingIds,
@@ -15,6 +9,7 @@ import {
   replaceInSubtitles,
 } from "../../utils/editor/findReplace";
 import type { SubtitleItem } from "../../utils/ass/types";
+import { ScopeField, useScope } from "./ScopeField";
 
 type FindReplaceFormProps = {
   events: SubtitleItem[];
@@ -36,14 +31,17 @@ export const FindReplaceForm = ({
   const [query, setQuery] = useState("");
   const [replacement, setReplacement] = useState("");
   const [matchCase, setMatchCase] = useState(false);
-  // The scope is fixed to the selection at open, because finding a match changes the selection.
-  const [selectionScope] = useState(() => new Set(selectedIds));
-  const [scopeMode, setScopeMode] = useState<"all" | "selected">(
-    selectedIds.length > 0 ? "selected" : "all",
-  );
+  const scopeField = useScope(events, selectedIds);
   const [status, setStatus] = useState<string | null>(null);
+  const setHighlight = useSetAtom(findHighlightAtom);
 
-  const scope = scopeMode === "selected" ? selectionScope : null;
+  useEffect(() => {
+    setHighlight(query ? { query, matchCase } : null);
+  }, [query, matchCase, setHighlight]);
+  // The form unmounts when the dialog closes, which clears the highlight.
+  useEffect(() => () => setHighlight(null), [setHighlight]);
+
+  const scope = scopeField.ids;
   const matchingIds = findMatchingIds(events, query, matchCase, scope);
   const occurrences = events
     .filter((event) => matchingIds.includes(event.id))
@@ -96,7 +94,7 @@ export const FindReplaceForm = ({
   const canAct = query.length > 0 && matchingIds.length > 0;
 
   return (
-    <Stack gap="md" className="dialog-content">
+    <Stack gap="md">
       <TextInput
         label="Find"
         value={query}
@@ -114,26 +112,12 @@ export const FindReplaceForm = ({
         value={replacement}
         onChange={(e) => setReplacement(e.currentTarget.value)}
       />
-      <Group justify="space-between" align="center" wrap="wrap">
-        <Checkbox
-          label="Match case"
-          checked={matchCase}
-          onChange={(e) => setMatchCase(e.currentTarget.checked)}
-        />
-        <SegmentedControl
-          size="xs"
-          value={scopeMode}
-          onChange={(value) => setScopeMode(value as "all" | "selected")}
-          data={[
-            { value: "all", label: "All subtitles" },
-            {
-              value: "selected",
-              label: "Selected",
-              disabled: selectionScope.size === 0,
-            },
-          ]}
-        />
-      </Group>
+      <Checkbox
+        label="Match case"
+        checked={matchCase}
+        onChange={(e) => setMatchCase(e.currentTarget.checked)}
+      />
+      <ScopeField {...scopeField} />
       <Text size="sm" c="dimmed">
         {status ??
           (query

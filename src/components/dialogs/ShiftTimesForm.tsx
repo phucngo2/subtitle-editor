@@ -1,15 +1,9 @@
-import {
-  Button,
-  Checkbox,
-  Group,
-  SegmentedControl,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { Button, Checkbox, Group, Stack, Text } from "@mantine/core";
 import { useState } from "react";
 import { NumberField } from "../NumberField";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { shiftSubtitles } from "../../utils/editor/subtitles";
+import { ScopeField, useScope } from "./ScopeField";
 
 type ShiftTimesFormProps = {
   events: SubtitleItem[];
@@ -29,16 +23,9 @@ export const ShiftTimesForm = ({
   const [offsetMs, setOffsetMs] = useState(0);
   const [moveStart, setMoveStart] = useState(true);
   const [moveEnd, setMoveEnd] = useState(true);
-  // The scope is fixed to the selection at open, like the Find & replace dialog.
-  const [selectionScope] = useState(() => new Set(selectedIds));
-  const [scopeMode, setScopeMode] = useState<"all" | "selected">(
-    selectedIds.length > 0 ? "selected" : "all",
-  );
-
-  const ids = scopeMode === "selected" ? selectionScope : null;
-  const affected = ids
-    ? events.filter((event) => ids.has(event.id)).length
-    : events.length;
+  const scopeField = useScope(events, selectedIds);
+  const ids = scopeField.ids;
+  const affected = ids.size;
   const canApply = offsetMs !== 0 && (moveStart || moveEnd) && affected > 0;
 
   const apply = () => {
@@ -52,7 +39,7 @@ export const ShiftTimesForm = ({
   };
 
   return (
-    <Stack gap="md" className="dialog-content">
+    <Stack gap="md">
       <NumberField
         label="Offset"
         description="Negative values move subtitles earlier."
@@ -76,18 +63,7 @@ export const ShiftTimesForm = ({
           onChange={(e) => setMoveEnd(e.currentTarget.checked)}
         />
       </Group>
-      <SegmentedControl
-        value={scopeMode}
-        onChange={(value) => setScopeMode(value as "all" | "selected")}
-        data={[
-          { value: "all", label: "All subtitles" },
-          {
-            value: "selected",
-            label: "Selected",
-            disabled: selectionScope.size === 0,
-          },
-        ]}
-      />
+      <ScopeField {...scopeField} />{" "}
       <Text size="sm" c="dimmed">
         {affected} subtitle(s) will be affected.
       </Text>

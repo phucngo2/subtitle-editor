@@ -76,3 +76,18 @@ export const replaceInSubtitles = (
   });
   return { events: count === 0 ? events : next, count };
 };
+
+/** Splits `text` into alternating plain and matched parts, for highlighting occurrences of `query`. */
+export const highlightSegments = (
+  text: string,
+  query: string,
+  matchCase: boolean,
+): { text: string; match: boolean }[] => {
+  if (!query) return [{ text, match: false }];
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // split() with a capture group puts the matches at odd indexes.
+  return text
+    .split(new RegExp(`(${escaped})`, matchCase ? "" : "i"))
+    .map((part, index) => ({ text: part, match: index % 2 === 1 }))
+    .filter((part) => part.text !== "");
+};

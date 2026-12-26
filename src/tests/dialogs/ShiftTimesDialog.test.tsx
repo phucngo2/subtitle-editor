@@ -60,7 +60,7 @@ describe("ShiftTimesDialog", () => {
     const store = seedStore(["a"]);
     renderDialog(store);
 
-    await userEvent.click(screen.getByRole("radio", { name: "All subtitles" }));
+    await userEvent.click(screen.getByRole("radio", { name: "All" }));
     await userEvent.clear(offsetInput());
     await userEvent.type(offsetInput(), "-1500");
     expect(screen.getByText("2 subtitle(s) will be affected.")).toBeTruthy();

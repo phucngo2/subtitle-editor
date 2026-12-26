@@ -5,6 +5,7 @@ import type {
 import { useAtomValue } from "jotai";
 import { GripVertical, MessageSquare } from "lucide-react";
 import { cpsThresholdsAtom } from "../../state/cps";
+import { findHighlightAtom } from "../../state/findHighlight";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { formatAssTimeMs } from "../../utils/ass/ass";
 import {
@@ -14,6 +15,7 @@ import {
   subtitleCharsPerSecond,
   visibleCharCount,
 } from "../../utils/editor/subtitles";
+import { highlightSegments } from "../../utils/editor/findReplace";
 
 export type RowContext = {
   events: SubtitleItem[];
@@ -39,6 +41,8 @@ export const SubtitleRow = ({
   const selected = ctx.selectedIds.has(item.id);
   const cps = subtitleCharsPerSecond(item);
   const cpsThresholds = useAtomValue(cpsThresholdsAtom);
+  const highlight = useAtomValue(findHighlightAtom);
+  const plainText = plainSubtitleText(item.text);
   return (
     <div
       role="option"
@@ -102,7 +106,23 @@ export const SubtitleRow = ({
       </span>
       <span className="subtitle-row-style">{item.style}</span>
       <span className="subtitle-row-text">
-        {plainSubtitleText(item.text) || "(empty)"}
+        {plainText
+          ? highlight?.query
+            ? highlightSegments(
+                plainText,
+                highlight.query,
+                highlight.matchCase,
+              ).map((segment, i) =>
+                segment.match ? (
+                  <mark key={i} className="find-match">
+                    {segment.text}
+                  </mark>
+                ) : (
+                  <span key={i}>{segment.text}</span>
+                ),
+              )
+            : plainText
+          : "(empty)"}
       </span>
     </div>
   );

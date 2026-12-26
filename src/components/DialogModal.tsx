@@ -55,20 +55,31 @@ export const DialogModal = () => {
       onClose={() => setDialog(null)}
       closeOnEscape={!isCapturingHotkey}
       size={shownDialog && WIDE_DIALOGS.includes(shownDialog) ? "xl" : "lg"}
+      padding="sm"
       centered
       styles={{
         header: {
           borderBottom: "1px solid var(--mantine-color-default-border)",
+          // Equal padding on all sides, so the header matches the body and footer gaps.
+          minHeight: "auto",
+          paddingInlineEnd: "var(--mb-padding)",
         },
       }}
     >
       <Modal.Overlay />
-      <Modal.Content style={drag.contentStyle}>
+      {/* Mantine applies `style` to both the wrapper and the content, so the offset goes on the content only. */}
+      <Modal.Content
+        ref={drag.contentRef}
+        styles={{ content: drag.contentStyle }}
+      >
         <Modal.Header {...drag.headerProps}>
           <Modal.Title>{title}</Modal.Title>
           <Modal.CloseButton />
         </Modal.Header>
-        <Modal.Body>{shownDialog && DIALOG_CONTENT[shownDialog]}</Modal.Body>
+        {/* The body's top padding matches the header's bottom padding. Mantine removes it next to a header. */}
+        <Modal.Body style={{ paddingTop: "var(--mb-padding)" }}>
+          {shownDialog && DIALOG_CONTENT[shownDialog]}
+        </Modal.Body>
       </Modal.Content>
     </Modal.Root>
   );

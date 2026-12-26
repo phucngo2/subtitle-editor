@@ -5,7 +5,6 @@ import {
   Stack,
   Switch,
   Text,
-  Textarea,
   TextInput,
 } from "@mantine/core";
 import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
@@ -25,6 +24,7 @@ import {
 import { MIN_SUBTITLE_MS } from "../../utils/editor/timeline";
 import { IconButton } from "../IconButton";
 import { ColorPopover } from "./ColorPopover";
+import { HighlightedTextarea } from "./HighlightedTextarea";
 import { TIME_FIELD_WIDTH, TimeField } from "./TimeField";
 
 type SubtitlePanelProps = {
@@ -204,8 +204,8 @@ export const SubtitlePanel = ({
           </Group>
         </Group>
         <div className="subtitle-text-field">
-          <Textarea
-            ref={textRef}
+          <HighlightedTextarea
+            textareaRef={textRef}
             autosize
             spellCheck={spellCheck}
             minRows={3}
