@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
+import { MOCK_UPDATE_VERSION } from "../config/update";
 
 export type AvailableUpdate = {
   version: string;
@@ -18,6 +19,9 @@ export const isMobileUserAgent = (userAgent: string) =>
  * Any failure resolves to null so the app stays silent.
  */
 export const checkForUpdate = async (): Promise<AvailableUpdate | null> => {
+  if (import.meta.env.DEV && MOCK_UPDATE_VERSION) {
+    return { version: MOCK_UPDATE_VERSION };
+  }
   if (!isTauri()) return null;
   if (isMobileUserAgent(navigator.userAgent)) {
     const version = await fetchLatestVersion();

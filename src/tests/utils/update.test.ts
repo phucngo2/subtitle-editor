@@ -33,11 +33,13 @@ describe("isMobileUserAgent", () => {
 
 describe("checkForUpdate", () => {
   beforeEach(() => {
+    vi.stubEnv("DEV", false);
     tauri.isTauri.mockReturnValue(true);
     tauri.check.mockReset();
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
 
