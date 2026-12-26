@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { TopNav } from "../../components/TopNav";
 import { theme } from "../../config/theme";
 import { scriptAtom } from "../../state/script";
+import { latestVersionAtom } from "../../state/update";
 import { dialogAtom } from "../../state/ui";
 
 const renderNav = (store = createStore()) => {
@@ -25,6 +26,24 @@ describe("TopNav", () => {
 
     expect(screen.getByText("Subtitle Editor")).toBeTruthy();
     expect(screen.queryByText("Unsaved changes")).toBeNull();
+  });
+
+  it("marks the settings button when a newer release is available", () => {
+    const store = createStore();
+    store.set(latestVersionAtom, "999.0.0");
+    renderNav(store);
+
+    expect(
+      screen.getByRole("button", { name: "Settings, update available" }),
+    ).toBeTruthy();
+  });
+
+  it("does not mark the settings button when the app is up to date", () => {
+    const store = createStore();
+    store.set(latestVersionAtom, "0.0.1");
+    renderNav(store);
+
+    expect(screen.getByRole("button", { name: "Settings" })).toBeTruthy();
   });
 
   it("shows the unsaved badge once the script has been edited", () => {

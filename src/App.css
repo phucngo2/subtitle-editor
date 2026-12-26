@@ -67,6 +67,22 @@ button:disabled,
   margin-left: 6px;
 }
 
+/* Red dot for an available update. It sits inside the Settings button so it moves with the press. */
+.top-nav-update {
+  position: relative;
+}
+
+.top-nav-update-dot {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--mantine-color-red-6);
+}
+
 /* Small screens show only the nav icons; each button keeps an aria-label. */
 @media (max-width: 768px) {
   .top-nav-label {

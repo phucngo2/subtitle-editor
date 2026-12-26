@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { DialogModal } from "./components/DialogModal";
 import { TopNav } from "./components/TopNav";
 import { theme } from "./config/theme";
+import { useUpdateCheck } from "./hooks/useUpdateCheck";
 import { EditorScreen } from "./screens/editor/EditorScreen";
 import { isDirtyAtom } from "./state/script";
 
@@ -14,6 +15,7 @@ import "./App.css";
 
 const App = () => {
   const isDirty = useAtomValue(isDirtyAtom);
+  useUpdateCheck();
 
   // Marks the tab title and warns before closing the page while there are unsaved changes.
   useEffect(() => {

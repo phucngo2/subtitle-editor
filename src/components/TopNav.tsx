@@ -4,12 +4,14 @@ import { Pencil } from "lucide-react";
 import { APP_ICON, EDIT_ITEMS, NAV_ITEMS } from "../config/navigation";
 import { useHotkeyLabels } from "../hooks/useHotkeyLabels";
 import { isDirtyAtom } from "../state/script";
+import { updateAvailableAtom } from "../state/update";
 import { FileMenu } from "./FileMenu";
 import { dialogAtom } from "../state/ui";
 
 export const TopNav = () => {
   const AppIcon = APP_ICON;
   const isDirty = useAtomValue(isDirtyAtom);
+  const hasUpdate = useAtomValue(updateAvailableAtom);
   const setDialog = useSetAtom(dialogAtom);
   const hotkey = useHotkeyLabels();
   const editMenu = (
@@ -65,18 +67,26 @@ export const TopNav = () => {
           )}
           <FileMenu />
           {editMenu}
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
-            <Button
-              key={id}
-              variant="subtle"
-              size="compact-md"
-              aria-label={label}
-              onClick={() => setDialog(id)}
-            >
-              <Icon size={18} aria-hidden="true" />
-              <span className="top-nav-label">{label}</span>
-            </Button>
-          ))}
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+            const showUpdate = id === "settings" && hasUpdate;
+            return (
+              <Button
+                key={id}
+                variant="subtle"
+                size="compact-md"
+                className={showUpdate ? "top-nav-update" : undefined}
+                pr={showUpdate ? 22 : undefined}
+                aria-label={showUpdate ? `${label}, update available` : label}
+                onClick={() => setDialog(id)}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span className="top-nav-label">{label}</span>
+                {showUpdate && (
+                  <span className="top-nav-update-dot" aria-hidden="true" />
+                )}
+              </Button>
+            );
+          })}
         </Group>
       </Group>
     </header>
