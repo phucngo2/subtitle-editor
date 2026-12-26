@@ -101,7 +101,7 @@ export const SubtitlePanel = ({
   return (
     <Stack className="subtitle-panel" gap="sm">
       <Stack className="subtitle-box" gap="sm">
-        <Group align="flex-end" gap="md" wrap="wrap">
+        <Group align="flex-end" gap="xs" wrap="wrap">
           <Group
             className="subtitle-fields"
             align="flex-start"
@@ -110,7 +110,6 @@ export const SubtitlePanel = ({
           >
             <Select
               label="Style"
-              size="xs"
               w={STYLE_FIELD_WIDTH}
               disabled={!item}
               data={styleNames}
@@ -151,7 +150,6 @@ export const SubtitlePanel = ({
             />
             <TextInput
               label="Duration"
-              size="xs"
               w={TIME_FIELD_WIDTH}
               disabled={!item}
               readOnly
@@ -159,7 +157,7 @@ export const SubtitlePanel = ({
                 Math.max(0, (item?.end ?? 0) - (item?.start ?? 0)),
               )}
             />
-            <Input.Wrapper label="Comment" size="xs">
+            <Input.Wrapper label="Comment">
               <Group h={30} align="center">
                 <Switch
                   aria-label="Comment"

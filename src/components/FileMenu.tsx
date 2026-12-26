@@ -52,7 +52,7 @@ export const FileMenu = () => {
   return (
     <Menu trigger="click-hover" position="bottom" withinPortal>
       <Menu.Target>
-        <Button variant="subtle" size="compact-md" aria-label="File">
+        <Button variant="subtle" aria-label="File">
           <Files size={18} aria-hidden="true" />
           <span className="top-nav-label">File</span>
         </Button>

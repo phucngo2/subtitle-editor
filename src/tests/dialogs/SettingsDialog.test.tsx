@@ -7,12 +7,14 @@ import { SettingsDialog } from "../../components/dialogs/SettingsDialog";
 import { theme } from "../../config/theme";
 
 describe("SettingsDialog", () => {
-  it("shows the app version", () => {
+  it("shows the app version in the Updates section", async () => {
     render(
       <MantineProvider theme={theme}>
         <SettingsDialog />
       </MantineProvider>,
     );
+
+    await userEvent.click(screen.getByText("Updates"));
 
     expect(screen.getByText(`Version ${packageJson.version}`)).toBeTruthy();
   });
@@ -34,7 +36,7 @@ describe("SettingsDialog", () => {
     expect(localStorage.getItem("mantine-color-scheme-value")).toBe("dark");
   });
 
-  it("turns the update check off and persists it", async () => {
+  it("turns the automatic update check off and persists it", async () => {
     localStorage.removeItem("app.updateCheck");
     render(
       <MantineProvider theme={theme}>
@@ -42,6 +44,7 @@ describe("SettingsDialog", () => {
       </MantineProvider>,
     );
 
+    await userEvent.click(screen.getByText("Updates"));
     const toggle = document.querySelector<HTMLInputElement>(
       'input[type="checkbox"]',
     )!;

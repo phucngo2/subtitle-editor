@@ -31,7 +31,6 @@ export const IconButton = ({
   >
     <span className="icon-button-tooltip">
       <ActionIcon
-        size="lg"
         variant={variant}
         color={color}
         disabled={disabled}

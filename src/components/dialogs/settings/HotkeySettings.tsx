@@ -81,7 +81,6 @@ export const HotkeySettings = () => {
           Click a shortcut, then press the new keys. Esc cancels.
         </Text>
         <Button
-          size="compact-sm"
           variant="subtle"
           disabled={Object.keys(overrides).length === 0}
           onClick={() => setOverrides({})}
@@ -121,7 +120,6 @@ export const HotkeySettings = () => {
                           return (
                             <Button
                               key={`${key}-${index}`}
-                              size="compact-sm"
                               variant={isCapturing ? "filled" : "default"}
                               aria-label={`${def.label} shortcut ${index + 1}`}
                               onClick={() => {
@@ -139,7 +137,6 @@ export const HotkeySettings = () => {
                         disabled={!overrides[id]}
                       >
                         <Button
-                          size="compact-sm"
                           variant="subtle"
                           disabled={!overrides[id]}
                           onClick={() => resetOne(id)}

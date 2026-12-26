@@ -171,7 +171,6 @@ export const MediaControls = ({
         <Hint label="Playback speed">
           <Select
             aria-label="Playback speed"
-            size="xs"
             w={84}
             allowDeselect={false}
             data={PLAYBACK_RATES.map((value) => ({
@@ -190,7 +189,6 @@ export const MediaControls = ({
         <Hint label="Play Current: play the selected subtitle, then pause at its end">
           <ActionIcon
             variant="default"
-            size="lg"
             aria-label="Play Current"
             disabled={!canPlayCurrent}
             onClick={onPlayCurrent}
@@ -201,7 +199,6 @@ export const MediaControls = ({
         <Hint label="Play Next: select the next subtitle and play it">
           <ActionIcon
             variant="default"
-            size="lg"
             aria-label="Play Next"
             disabled={!canPlayNext}
             onClick={onPlayNext}
@@ -212,7 +209,6 @@ export const MediaControls = ({
         <Hint label="Insert Here: add a new subtitle at the current time">
           <ActionIcon
             variant="default"
-            size="lg"
             aria-label="Insert Here"
             onClick={onInsertHere}
           >

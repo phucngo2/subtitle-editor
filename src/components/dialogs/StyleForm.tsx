@@ -227,7 +227,7 @@ export const StyleForm = ({
           <SimpleGrid cols={{ base: 2, sm: 3 }}>
             {renderNumberFields(["Outline", "Shadow"])}
             <Flex align="flex-end" h="100%">
-              <Flex align="center" h={36}>
+              <Flex align="center" h={30}>
                 <Checkbox
                   label="Opaque box"
                   checked={draft.BorderStyle === "3"}

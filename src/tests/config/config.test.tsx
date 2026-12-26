@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { FONT_FAMILIES } from "../../config/fonts";
 import { EDIT_ITEMS, NAV_ITEMS } from "../../config/navigation";
-import { theme } from "../../config/theme";
+import { createAppTheme, theme } from "../../config/theme";
 
 describe("navigation config", () => {
   it("covers every dialog id exactly once across the nav and edit menus", () => {
@@ -51,5 +51,15 @@ describe("theme component defaults", () => {
     expect(
       screen.getByRole("button", { name: "Close" }).querySelector(".lucide-x"),
     ).not.toBeNull();
+  });
+});
+
+describe("control size setting", () => {
+  it("maps Default and Large to Mantine xs and sm for buttons", () => {
+    const buttonSize = (size: "default" | "large") =>
+      createAppTheme(size).components?.Button?.defaultProps?.size;
+
+    expect(buttonSize("default")).toBe("xs");
+    expect(buttonSize("large")).toBe("sm");
   });
 });

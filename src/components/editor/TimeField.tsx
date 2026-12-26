@@ -43,7 +43,6 @@ export const TimeField = ({
   return (
     <TextInput
       label={label}
-      size="xs"
       w={TIME_FIELD_WIDTH}
       disabled={disabled}
       value={draft}

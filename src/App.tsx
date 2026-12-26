@@ -1,12 +1,13 @@
 import { MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { useAtomValue } from "jotai";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { DialogModal } from "./components/DialogModal";
 import { TopNav } from "./components/TopNav";
-import { theme } from "./config/theme";
+import { createAppTheme } from "./config/theme";
 import { useUpdateCheck } from "./hooks/useUpdateCheck";
 import { EditorScreen } from "./screens/editor/EditorScreen";
+import { controlSizeAtom, textSizeAtom } from "./state/controlSize";
 import { isDirtyAtom } from "./state/script";
 
 import "@mantine/core/styles.css";
@@ -15,6 +16,12 @@ import "./App.css";
 
 const App = () => {
   const isDirty = useAtomValue(isDirtyAtom);
+  const controlSize = useAtomValue(controlSizeAtom);
+  const textSize = useAtomValue(textSizeAtom);
+  const theme = useMemo(
+    () => createAppTheme(controlSize, textSize),
+    [controlSize, textSize],
+  );
   useUpdateCheck();
 
   // Marks the tab title and warns before closing the page while there are unsaved changes.

@@ -17,7 +17,7 @@ export const TopNav = () => {
   const editMenu = (
     <Menu trigger="click-hover" position="bottom" withinPortal>
       <Menu.Target>
-        <Button variant="subtle" size="compact-md" aria-label="Edit">
+        <Button variant="subtle" aria-label="Edit">
           <Pencil size={18} aria-hidden="true" />
           <span className="top-nav-label">Edit</span>
         </Button>
@@ -73,7 +73,6 @@ export const TopNav = () => {
               <Button
                 key={id}
                 variant="subtle"
-                size="compact-md"
                 className={showUpdate ? "top-nav-update" : undefined}
                 pr={showUpdate ? 22 : undefined}
                 aria-label={showUpdate ? `${label}, update available` : label}

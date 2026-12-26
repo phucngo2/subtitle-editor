@@ -41,7 +41,6 @@ export const CpsSettings = () => {
         />
       </Group>
       <Button
-        size="compact-sm"
         variant="subtle"
         onClick={() => setThresholds(DEFAULT_CPS_THRESHOLDS)}
         style={{ alignSelf: "flex-start" }}

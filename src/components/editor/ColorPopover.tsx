@@ -38,7 +38,6 @@ export const ColorPopover = ({ disabled, onApply }: ColorPopoverProps) => {
     >
       <Popover.Target>
         <Button
-          h={34}
           px={8}
           variant="default"
           disabled={disabled}
@@ -62,13 +61,12 @@ export const ColorPopover = ({ disabled, onApply }: ColorPopoverProps) => {
           />
           <Group gap="xs" wrap="nowrap" align="flex-end">
             <TextInput
-              size="xs"
               label="Hex"
               aria-label="Hex color"
               value={color}
               onChange={(e) => setColor(e.currentTarget.value)}
             />
-            <Button size="xs" disabled={!colorTags(color)} onClick={applyColor}>
+            <Button disabled={!colorTags(color)} onClick={applyColor}>
               Apply
             </Button>
           </Group>
