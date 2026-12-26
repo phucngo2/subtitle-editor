@@ -1,7 +1,8 @@
-import { Group, Stack, Text } from "@mantine/core";
+import { Button, Group } from "@mantine/core";
 import { useAtom } from "jotai";
 import { NumberField } from "../../NumberField";
 import { DEFAULT_CPS_THRESHOLDS, cpsThresholdsAtom } from "../../../state/cps";
+import { SettingsGroup } from "./SettingsGroup";
 
 const MAX_CPS = 100;
 
@@ -9,12 +10,10 @@ export const CpsSettings = () => {
   const [thresholds, setThresholds] = useAtom(cpsThresholdsAtom);
 
   return (
-    <Stack gap="xs">
-      <Text fw={500}>Reading speed (characters per second)</Text>
-      <Text size="sm" c="dimmed">
-        Subtitles at or above these values are highlighted in the list and the
-        editor.
-      </Text>
+    <SettingsGroup
+      title="Reading speed (characters per second)"
+      description="Subtitles at or above these values are highlighted in the list and the editor."
+    >
       <Group grow>
         <NumberField
           label="Warning"
@@ -41,15 +40,15 @@ export const CpsSettings = () => {
           }}
         />
       </Group>
-      <Text
-        size="xs"
-        c="dimmed"
+      <Button
+        size="compact-sm"
+        variant="subtle"
         onClick={() => setThresholds(DEFAULT_CPS_THRESHOLDS)}
-        style={{ cursor: "pointer", alignSelf: "flex-start" }}
+        style={{ alignSelf: "flex-start" }}
       >
         Reset to defaults ({DEFAULT_CPS_THRESHOLDS.warning} /{" "}
         {DEFAULT_CPS_THRESHOLDS.danger})
-      </Text>
-    </Stack>
+      </Button>
+    </SettingsGroup>
   );
 };

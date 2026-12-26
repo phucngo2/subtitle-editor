@@ -1,6 +1,12 @@
 import { Button, NavLink, ScrollArea, Stack, Text } from "@mantine/core";
 import { useAtomValue } from "jotai";
-import { Captions, Keyboard, Palette, type LucideIcon } from "lucide-react";
+import {
+  AudioWaveform,
+  Captions,
+  Keyboard,
+  Palette,
+  type LucideIcon,
+} from "lucide-react";
 import { useState, type ComponentType } from "react";
 import packageJson from "../../../package.json";
 import {
@@ -9,11 +15,12 @@ import {
   updateInstallAtom,
 } from "../../state/update";
 import { notify } from "../../utils/notify";
-import { CpsSettings } from "./settings/CpsSettings";
 import { GeneralSettings } from "./settings/GeneralSettings";
 import { HotkeySettings } from "./settings/HotkeySettings";
+import { SubtitleSettings } from "./settings/SubtitleSettings";
+import { TimelineSettings } from "./settings/TimelineSettings";
 
-type SectionId = "general" | "subtitles" | "hotkeys";
+type SectionId = "general" | "subtitles" | "timeline" | "hotkeys";
 
 type SettingsSection = {
   id: SectionId;
@@ -28,16 +35,23 @@ const SECTIONS: SettingsSection[] = [
   {
     id: "general",
     label: "General",
-    description: "Theme and display",
+    description: "Theme and updates",
     icon: Palette,
     Content: GeneralSettings,
   },
   {
     id: "subtitles",
     label: "Subtitles",
-    description: "Reading speed warnings",
+    description: "Reading speed and spell check",
     icon: Captions,
-    Content: CpsSettings,
+    Content: SubtitleSettings,
+  },
+  {
+    id: "timeline",
+    label: "Timeline",
+    description: "Waveform, spectrum and ruler",
+    icon: AudioWaveform,
+    Content: TimelineSettings,
   },
   {
     id: "hotkeys",

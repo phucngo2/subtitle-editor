@@ -2,12 +2,11 @@ import {
   Group,
   SegmentedControl,
   Stack,
-  Text,
   useMantineColorScheme,
 } from "@mantine/core";
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
-import { SpellCheckSettings } from "./SpellCheckSettings";
-import { TimelineSettings } from "./TimelineSettings";
+import { SettingsGroup } from "./SettingsGroup";
+import { UpdateSettings } from "./UpdateSettings";
 
 type ColorSchemeOption = "light" | "dark" | "auto";
 
@@ -26,11 +25,10 @@ export const GeneralSettings = () => {
 
   return (
     <Stack gap="lg">
-      <Stack gap="xs">
-        <Text fw={500}>Appearance</Text>
-        <Text size="sm" c="dimmed">
-          Choose how the app looks. System follows your device setting.
-        </Text>
+      <SettingsGroup
+        title="Appearance"
+        description="Choose how the app looks. System follows your device setting."
+      >
         <SegmentedControl
           fullWidth
           value={colorScheme}
@@ -45,23 +43,9 @@ export const GeneralSettings = () => {
             ),
           }))}
         />
-      </Stack>
+      </SettingsGroup>
 
-      <Stack gap="xs">
-        <Text fw={500}>Editing</Text>
-        <Text size="sm" c="dimmed">
-          Helpers for typing subtitle text.
-        </Text>
-        <SpellCheckSettings />
-      </Stack>
-
-      <Stack gap="xs">
-        <Text fw={500}>Timeline</Text>
-        <Text size="sm" c="dimmed">
-          What the timeline draws under the subtitle blocks.
-        </Text>
-        <TimelineSettings />
-      </Stack>
+      <UpdateSettings />
     </Stack>
   );
 };

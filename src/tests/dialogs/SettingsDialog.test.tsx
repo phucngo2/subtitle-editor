@@ -33,4 +33,37 @@ describe("SettingsDialog", () => {
     expect((dark as HTMLInputElement).checked).toBe(true);
     expect(localStorage.getItem("mantine-color-scheme-value")).toBe("dark");
   });
+
+  it("turns the update check off and persists it", async () => {
+    localStorage.removeItem("app.updateCheck");
+    render(
+      <MantineProvider theme={theme}>
+        <SettingsDialog />
+      </MantineProvider>,
+    );
+
+    const toggle = document.querySelector<HTMLInputElement>(
+      'input[type="checkbox"]',
+    )!;
+    expect((toggle as HTMLInputElement).checked).toBe(true);
+
+    await userEvent.click(toggle);
+
+    expect((toggle as HTMLInputElement).checked).toBe(false);
+    expect(localStorage.getItem("app.updateCheck")).toBe("false");
+  });
+
+  it("shows the subtitle settings under the Subtitles section", async () => {
+    render(
+      <MantineProvider theme={theme}>
+        <SettingsDialog />
+      </MantineProvider>,
+    );
+
+    await userEvent.click(screen.getByText("Subtitles"));
+
+    expect(
+      screen.getByText("Reading speed (characters per second)"),
+    ).toBeTruthy();
+  });
 });
