@@ -11,7 +11,7 @@ export const StylePreview = ({ style }: { style: AssStyle }) => {
   return (
     <Paper withBorder p="md" className="style-preview">
       <Text size="xs" c="dimmed" mb="xs">
-        Font and text color preview (not an ASS renderer)
+        Preview (not an ASS renderer)
       </Text>
       <div
         style={{

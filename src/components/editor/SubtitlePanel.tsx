@@ -114,7 +114,7 @@ export const SubtitlePanel = ({
               disabled={!item}
               data={styleNames}
               value={selectedStyle}
-              placeholder="Mixed styles"
+              placeholder="(Empty)"
               allowDeselect={false}
               onChange={(style) => {
                 if (style) onStyleChange(style);

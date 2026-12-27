@@ -5,6 +5,7 @@ import { createStore, Provider } from "jotai";
 import { describe, expect, it, beforeAll, vi } from "vitest";
 import { theme } from "../../config/theme";
 import { StylesDialog } from "../../components/dialogs/StylesDialog";
+import { dialogAtom } from "../../state/ui";
 import { scriptAtom } from "../../state/script";
 import { createEmptyScript, createSubtitleItem } from "../../utils/ass/ass";
 import { createStyle } from "../../utils/ass/styles";
@@ -130,13 +131,26 @@ describe("StylesDialog", () => {
     ]);
   });
 
-  it("discards an unsaved new style on Cancel", async () => {
-    const store = renderDialog();
+  it("discards an unsaved new style and closes the dialog on Cancel", async () => {
+    const store = seedStore();
+    store.set(dialogAtom, "styles");
+    renderDialog(store);
 
     await userEvent.click(screen.getByRole("button", { name: "New style" }));
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(store.get(scriptAtom).styles).toHaveLength(2);
+    expect(store.get(dialogAtom)).toBeNull();
+  });
+
+  it("resets unapplied edits with Reset form", async () => {
+    renderDialog();
+
+    await userEvent.clear(styleNameInput());
+    await userEvent.type(styleNameInput(), "Changed");
+    expect(styleNameInput().value).toBe("Changed");
+    await userEvent.click(screen.getByRole("button", { name: "Reset form" }));
+
     expect(styleNameInput().value).toBe("Default");
   });
 
@@ -153,26 +167,15 @@ describe("StylesDialog", () => {
     );
   });
 
-  it("requires a replacement style before deleting a style in use", async () => {
+  it("deletes a used style and leaves its subtitles unstyled", async () => {
     const store = renderDialog();
 
-    await userEvent.click(screen.getByRole("button", { name: "Delete style" }));
-    expect(screen.getByRole("alert").textContent).toContain(
-      "Choose a replacement style",
-    );
-    expect(store.get(scriptAtom).styles).toHaveLength(2);
-
-    await userEvent.click(
-      screen.getByRole("combobox", { name: "Replacement when deleting" }),
-    );
-    await userEvent.click(await screen.findByRole("option", { name: "Alt" }));
     await userEvent.click(screen.getByRole("button", { name: "Delete style" }));
 
     const script = store.get(scriptAtom);
     expect(script.styles.map((style) => style.Name)).toEqual(["Alt"]);
-    expect(script.events.map((event) => event.style)).toEqual(["Alt", "Alt"]);
+    expect(script.events.map((event) => event.style)).toEqual(["", ""]);
   });
-
   it("switches to another preset and shows its usage", async () => {
     renderDialog();
 

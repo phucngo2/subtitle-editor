@@ -8,8 +8,17 @@ import {
   Text,
 } from "@mantine/core";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useState } from "react";
-import { Copy, Plus, Redo2, Save, Trash2, Undo2, X } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import {
+  Copy,
+  Plus,
+  Redo2,
+  RotateCcw,
+  Save,
+  Trash2,
+  Undo2,
+  X,
+} from "lucide-react";
 import { IconButton } from "../IconButton";
 import {
   canRedoAtom,
@@ -18,6 +27,7 @@ import {
   scriptAtom,
   undoAtom,
 } from "../../state/script";
+import { dialogAtom } from "../../state/ui";
 import type { AssStyle } from "../../utils/ass/types";
 import {
   createStyle,
@@ -34,9 +44,9 @@ export const StylesDialog = () => {
   const canRedo = useAtomValue(canRedoAtom);
   const undo = useSetAtom(undoAtom);
   const redo = useSetAtom(redoAtom);
+  const setDialog = useSetAtom(dialogAtom);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [pending, setPending] = useState<AssStyle | null>(null);
-  const [replacement, setReplacement] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [formRevision, setFormRevision] = useState(0);
   const [previewStyle, setPreviewStyle] = useState<AssStyle | null>(null);
@@ -46,16 +56,31 @@ export const StylesDialog = () => {
   const usage = script.events.filter(
     (event) => event.style === selected?.Name,
   ).length;
-  const formStyle =
-    pending ??
-    (selected ? { ...createStyle(selected.Name), ...selected } : null);
+  const formStyle = useMemo(
+    () =>
+      pending ??
+      (selected ? { ...createStyle(selected.Name), ...selected } : null),
+    [pending, selected],
+  );
+  const fontFamilies = useMemo(
+    () => script.styles.map((style) => style.Fontname),
+    [script.styles],
+  );
+  const saveDraft = useCallback(
+    (draft: AssStyle) => {
+      setScript(saveStyle(script, pending ? null : selected.Name, draft));
+      setSelectedName(draft.Name.trim());
+      setPending(null);
+      setError(null);
+    },
+    [script, pending, selected, setScript],
+  );
 
   const remove = () => {
     if (!selected) return;
     try {
-      setScript(deleteStyle(script, selected.Name, replacement));
+      setScript(deleteStyle(script, selected.Name));
       setSelectedName(null);
-      setReplacement(null);
       setError(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
@@ -68,6 +93,16 @@ export const StylesDialog = () => {
     setError(null);
   };
 
+  const resetForm = () => {
+    setFormRevision((value) => value + 1);
+    setError(null);
+  };
+
+  const closeDialog = () => {
+    cancelEdit();
+    setDialog(null);
+  };
+
   const styleControls = (
     <Stack gap={2}>
       <Select
@@ -78,7 +113,6 @@ export const StylesDialog = () => {
         onChange={(value) => {
           setSelectedName(value);
           setPending(null);
-          setReplacement(null);
           setError(null);
         }}
       />
@@ -134,19 +168,6 @@ export const StylesDialog = () => {
                 {error}
               </Alert>
             )}
-            {selected && !pending && usage > 0 && script.styles.length > 1 && (
-              <Group align="end">
-                <Select
-                  label="Replacement when deleting"
-                  placeholder="Choose a style"
-                  data={script.styles
-                    .filter((style) => style.Name !== selected.Name)
-                    .map((style) => style.Name)}
-                  value={replacement}
-                  onChange={setReplacement}
-                />
-              </Group>
-            )}
             {formStyle && (
               <StyleForm
                 key={JSON.stringify([
@@ -156,16 +177,9 @@ export const StylesDialog = () => {
                   formStyle,
                 ])}
                 initial={formStyle}
-                fontFamilies={script.styles.map((style) => style.Fontname)}
+                fontFamilies={fontFamilies}
                 onDraftChange={setPreviewStyle}
-                onSave={(draft) => {
-                  setScript(
-                    saveStyle(script, pending ? null : selected.Name, draft),
-                  );
-                  setSelectedName(draft.Name.trim());
-                  setPending(null);
-                  setError(null);
-                }}
+                onSave={saveDraft}
               />
             )}
           </Stack>
@@ -197,9 +211,16 @@ export const StylesDialog = () => {
         <Group gap="xs">
           <Button
             variant="default"
-            leftSection={<X size={16} aria-hidden="true" />}
+            leftSection={<RotateCcw size={16} aria-hidden="true" />}
             disabled={!formStyle}
-            onClick={cancelEdit}
+            onClick={resetForm}
+          >
+            Reset form
+          </Button>
+          <Button
+            variant="default"
+            leftSection={<X size={16} aria-hidden="true" />}
+            onClick={closeDialog}
           >
             Cancel
           </Button>

@@ -19,6 +19,7 @@
     "@fontsource/livvic": "^5.3.1",
     "@fontsource/noto-sans": "^5.2.0",
     "@mantine/core": "^9.8.3",
+    "@mantine/form": "^9.8.3",
     "@mantine/hooks": "^9.8.3",
     "@mantine/notifications": "^9.8.3",
     "@tauri-apps/api": "^2",

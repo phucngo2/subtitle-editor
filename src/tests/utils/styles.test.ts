@@ -98,23 +98,16 @@ describe("script styles", () => {
     );
   });
 
-  it("requires a valid replacement for used styles and protects the last style", () => {
+  it("protects the last style and clears the style of subtitles using a deleted style", () => {
     const initial = createEmptyScript();
-    expect(() => deleteStyle(initial, "Default", null)).toThrow("at least one");
+    expect(() => deleteStyle(initial, "Default")).toThrow("at least one");
     const script = saveStyle(initial, null, createStyle("Other"));
     script.events = [createSubtitleItem({ start: 0, end: 1000 })];
-    expect(() => deleteStyle(script, "Default", null)).toThrow("replacement");
-    expect(() => deleteStyle(script, "Default", "Missing")).toThrow(
-      "replacement",
-    );
-    expect(() => deleteStyle(script, "Default", "Default")).toThrow(
-      "replacement",
-    );
-    const result = deleteStyle(script, "Default", "Other");
+    const result = deleteStyle(script, "Default");
     expect(result.styles.map((style) => style.Name)).toEqual(["Other"]);
-    expect(result.events[0].style).toBe("Other");
+    expect(result.events[0].style).toBe("");
     expect(script.events[0].style).toBe("Default");
-    expect(deleteStyle(script, "Other", null).styles).toHaveLength(1);
+    expect(deleteStyle(script, "Other").styles).toHaveLength(1);
   });
 });
 

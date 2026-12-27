@@ -128,14 +128,14 @@ button:disabled,
   min-width: 0;
   /* Starts at the header's bottom border so the divider has no gap; the top padding keeps the content in place. */
   margin-top: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
-  padding: var(--mb-padding, var(--mantine-spacing-md))
-    var(--mb-padding, var(--mantine-spacing-md)) 0;
+  padding: var(--mb-padding, var(--mantine-spacing-md));
   border-right: 1px solid var(--mantine-color-default-border);
   overflow-y: auto;
 }
 
 .styles-dialog-sidebar .style-preview {
   overflow: hidden;
+  flex: 0 0 auto;
 }
 
 .styles-dialog-body {
@@ -158,7 +158,8 @@ button:disabled,
 .settings-dialog {
   display: flex;
   align-items: stretch;
-  height: min(70vh, 560px);
+  /* Leaves room for the modal header and margins so only the panes scroll, not the modal. */
+  height: min(calc(90dvh - 140px), 560px);
   margin-inline: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
   margin-bottom: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
 }
@@ -169,6 +170,9 @@ button:disabled,
   flex: 0 0 200px;
   /* Starts at the header's bottom border so the divider has no gap; the top padding keeps the nav in line with the content. */
   margin-top: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
+  /* Scrolls on its own when the modal is short, so the sections stay reachable. */
+  min-height: 0;
+  overflow-y: auto;
   padding: var(--mb-padding, var(--mantine-spacing-md));
   border-right: 1px solid var(--mantine-color-default-border);
 }
@@ -176,6 +180,8 @@ button:disabled,
 .settings-content {
   flex: 1 1 auto;
   min-width: 0;
+  /* Starts at the header's bottom border so scrolled text is clipped there, not below a gap. */
+  margin-top: calc(var(--mb-padding, var(--mantine-spacing-md)) * -1);
 }
 
 .settings-content .mantine-ScrollArea-viewport {
@@ -184,8 +190,7 @@ button:disabled,
 
 .settings-content-inner {
   min-width: 0;
-  padding: 0 var(--mb-padding, var(--mantine-spacing-md))
-    var(--mb-padding, var(--mantine-spacing-md));
+  padding: var(--mb-padding, var(--mantine-spacing-md));
 }
 
 .settings-sidebar .mantine-NavLink-root {

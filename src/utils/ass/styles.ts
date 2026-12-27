@@ -82,33 +82,17 @@ export const saveStyle = (
   };
 };
 
-export const deleteStyle = (
-  script: AssScript,
-  name: string,
-  replacement: string | null,
-): AssScript => {
+/** Removes a style. Subtitles that used it are left with an empty style, so they show as plain text. */
+export const deleteStyle = (script: AssScript, name: string): AssScript => {
   if (!script.styles.some((style) => style.Name === name))
     throw new Error("This style no longer exists.");
   if (script.styles.length === 1)
     throw new Error("Keep at least one style in the script.");
-  const used = script.events.some((event) => event.style === name);
-  if (
-    used &&
-    (!replacement ||
-      replacement === name ||
-      !script.styles.some((style) => style.Name === replacement))
-  ) {
-    throw new Error(
-      "Choose a replacement style for subtitles using this style.",
-    );
-  }
   return {
     ...script,
     styles: script.styles.filter((style) => style.Name !== name),
     events: script.events.map((event) =>
-      event.style === name && replacement
-        ? { ...event, style: replacement }
-        : event,
+      event.style === name ? { ...event, style: "" } : event,
     ),
   };
 };
