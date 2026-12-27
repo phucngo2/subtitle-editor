@@ -65,7 +65,7 @@ export const EditorToolbar = ({
         {(props) => (
           <Button
             {...props}
-            variant="default"
+            variant="filled"
             leftSection={<FolderOpen size={16} aria-hidden="true" />}
           >
             Open media
@@ -114,6 +114,7 @@ export const EditorToolbar = ({
       <IconButton
         label="Add subtitle"
         icon={Plus}
+        variant="filled"
         onClick={editing.addSubtitle}
       />
       <IconButton
@@ -168,6 +169,8 @@ export const EditorToolbar = ({
         label="Delete"
         shortcut={hotkey("edit.delete")}
         icon={Trash2}
+        variant="filled"
+        color="red"
         disabled={editing.selectedIds.length === 0}
         onClick={editing.deleteSelection}
       />
