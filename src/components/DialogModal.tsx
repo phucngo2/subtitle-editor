@@ -17,6 +17,11 @@ import { ColorPickerDialog } from "./dialogs/ColorPickerDialog";
 import { LeadInOutDialog } from "./dialogs/LeadInOutDialog";
 import { TimingPostProcessDialog } from "./dialogs/TimingPostProcessDialog";
 import { ResampleDialog } from "./dialogs/ResampleDialog";
+import { GapDialog } from "./dialogs/GapDialog";
+import { SelectByStyleDialog } from "./dialogs/SelectByStyleDialog";
+import { TagEditorDialog } from "./dialogs/TagEditorDialog";
+import { ScriptPropertiesDialog } from "./dialogs/ScriptPropertiesDialog";
+import { KeyframesDialog } from "./dialogs/KeyframesDialog";
 import { StylesDialog } from "./dialogs/StylesDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 
@@ -32,6 +37,11 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   colorPicker: <ColorPickerDialog />,
   resample: <ResampleDialog />,
   exportText: <ExportTextDialog />,
+  gaps: <GapDialog />,
+  selectStyle: <SelectByStyleDialog />,
+  tags: <TagEditorDialog />,
+  scriptProperties: <ScriptPropertiesDialog />,
+  keyframes: <KeyframesDialog />,
 };
 
 const ALL_ITEMS = [...NAV_ITEMS, ...EDIT_ITEMS, ...FILE_ITEMS];

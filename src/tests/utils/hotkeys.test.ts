@@ -47,11 +47,11 @@ describe("resolveBindings and conflicts", () => {
     expect(formatBinding("mod+numpad8")).toBe("Ctrl/Cmd + Numpad 8");
   });
 
-  it("keeps every default id resolvable, leaving only Insert before unbound", () => {
+  it("keeps every default id resolvable, leaving only Insert before and Swap unbound", () => {
     const bindings = resolveBindings({});
     const ids = HOTKEYS.map((d) => d.id) as HotkeyId[];
     for (const id of ids) expect(Array.isArray(bindings[id])).toBe(true);
     const unbound = ids.filter((id) => bindings[id].length === 0);
-    expect(unbound).toEqual(["subtitle.insertBefore"]);
+    expect(unbound).toEqual(["subtitle.insertBefore", "subtitle.swap"]);
   });
 });

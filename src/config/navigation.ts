@@ -2,12 +2,17 @@ import {
   Captions,
   Clock,
   FileText,
+  Info,
+  KeyRound,
+  ListFilter,
   Palette,
   Pipette,
   Replace,
+  Rows3,
   Scaling,
   Settings,
   StretchHorizontal,
+  Tags,
   Wand2,
   type LucideIcon,
 } from "lucide-react";
@@ -22,7 +27,12 @@ export type DialogId =
   | "postProcess"
   | "colorPicker"
   | "resample"
-  | "exportText";
+  | "exportText"
+  | "gaps"
+  | "selectStyle"
+  | "tags"
+  | "scriptProperties"
+  | "keyframes";
 
 type DialogItem = {
   id: DialogId;
@@ -48,6 +58,8 @@ export const EDIT_GROUPS: { label: string; items: DialogItem[] }[] = [
         icon: Replace,
         hotkey: "edit.find",
       },
+      { id: "selectStyle", label: "Select by Style", icon: ListFilter },
+      { id: "tags", label: "Tag Editor", icon: Tags },
     ],
   },
   {
@@ -65,6 +77,7 @@ export const EDIT_GROUPS: { label: string; items: DialogItem[] }[] = [
         icon: StretchHorizontal,
         hotkey: "edit.leadIn",
       },
+      { id: "gaps", label: "Insert / Remove Gaps", icon: Rows3 },
       { id: "postProcess", label: "Timing Post-Processor", icon: Wand2 },
     ],
   },
@@ -84,6 +97,12 @@ export const EDIT_ITEMS: DialogItem[] = EDIT_GROUPS.flatMap(
 /** Dialogs opened from the File menu. They appear in the modal title only. */
 export const FILE_ITEMS: DialogItem[] = [
   { id: "exportText", label: "Export Text", icon: FileText },
+  {
+    id: "scriptProperties",
+    label: "Script Properties",
+    icon: Info,
+  },
+  { id: "keyframes", label: "Keyframes", icon: KeyRound },
 ];
 
 export const APP_ICON = Captions;

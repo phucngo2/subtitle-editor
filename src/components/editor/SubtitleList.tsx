@@ -28,6 +28,8 @@ type SubtitleListProps = {
   onToggleComment: () => void;
   /** Sorts all subtitles by start time. */
   onSortByTime: () => void;
+  /** Swaps text and style between the two selected subtitles. */
+  onSwap: () => void;
   /** Scrolls the row with this id into view. A new object is needed for each request. */
   revealRequest?: { id: string } | null;
 };
@@ -64,6 +66,7 @@ export const SubtitleList = ({
   onDuplicate,
   onToggleComment,
   onSortByTime,
+  onSwap,
   revealRequest,
 }: SubtitleListProps) => {
   const reorder = useRef<ReorderGesture | null>(null);
@@ -357,6 +360,12 @@ export const SubtitleList = ({
             rightSection={menuShortcut(hotkey("subtitle.toggleComment"))}
           >
             Toggle comment
+          </Menu.Item>
+          <Menu.Item
+            onClick={() => runMenuAction(onSwap)}
+            rightSection={menuShortcut(hotkey("subtitle.swap"))}
+          >
+            Swap text of two lines
           </Menu.Item>
           <Menu.Item onClick={() => runMenuAction(onSortByTime)}>
             Sort by time

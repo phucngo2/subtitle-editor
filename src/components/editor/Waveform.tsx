@@ -6,7 +6,13 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { useAtomValue } from "jotai";
 import WaveSurfer from "wavesurfer.js";
+import {
+  keyframesAtom,
+  showKeyframesAtom,
+  snapToKeyframesAtom,
+} from "../../state/keyframes";
 import { getPlayheadMs } from "../../state/playhead";
 import {
   DEFAULT_RULER_DIVISIONS,
@@ -101,8 +107,14 @@ type DragState = {
 const SNAP_PX = 8;
 
 /** Edge times of every subtitle except the dragged one, plus the playhead. */
-const snapTargets = (events: SubtitleItem[], exceptId: string): number[] => {
-  const times = [getPlayheadMs()];
+const NO_KEYFRAMES: number[] = [];
+
+const snapTargets = (
+  events: SubtitleItem[],
+  exceptId: string,
+  keyframes: number[],
+): number[] => {
+  const times = [getPlayheadMs(), ...keyframes];
   for (const item of events)
     if (item.id !== exceptId) times.push(item.start, item.end);
   return times;
@@ -142,11 +154,17 @@ export const Waveform = ({
   const gestureCount = useRef(0);
 
   // Keep the latest props in refs so window-level drag listeners never read stale values.
+  const keyframes = useAtomValue(keyframesAtom);
+  const showKeyframes = useAtomValue(showKeyframesAtom);
+  const snapToKeyframes = useAtomValue(snapToKeyframesAtom);
+  const snapKeyframes = snapToKeyframes ? keyframes : NO_KEYFRAMES;
+
   const latest = useRef({
     events,
     pxPerSecond,
     durationMs,
     frameRate,
+    snapKeyframes,
     onSeek,
     onDraw,
     onTimingChange,
@@ -157,6 +175,7 @@ export const Waveform = ({
     pxPerSecond,
     durationMs,
     frameRate,
+    snapKeyframes,
     onSeek,
     onDraw,
     onTimingChange,
@@ -360,6 +379,7 @@ export const Waveform = ({
         durationMs: duration,
         frameRate: fps,
         events: all,
+        snapKeyframes: keyframeTimes,
         onTimingChange: change,
       } = latest.current;
       const scrolled =
@@ -377,7 +397,7 @@ export const Waveform = ({
         : snapRange(
             framed,
             state.mode,
-            snapTargets(all, state.id),
+            snapTargets(all, state.id, keyframeTimes),
             pxToMs(SNAP_PX, pps),
           );
       change(state.id, timing.start, timing.end, state.gestureKey);
@@ -410,6 +430,17 @@ export const Waveform = ({
       return right >= from && left <= to;
     });
   }, [events, pxPerSecond, scrollLeft, viewportWidth]);
+
+  /** Keyframe markers inside the visible range. Keyframes are thin, so they are drawn without labels. */
+  const visibleKeyframes = useMemo(() => {
+    if (!showKeyframes) return [];
+    const fromMs = pxToMs(scrollLeft - BLOCK_OVERSCAN_PX, pxPerSecond);
+    const toMs = pxToMs(
+      scrollLeft + viewportWidth + BLOCK_OVERSCAN_PX,
+      pxPerSecond,
+    );
+    return keyframes.filter((ms) => ms >= fromMs && ms <= toMs);
+  }, [keyframes, showKeyframes, pxPerSecond, scrollLeft, viewportWidth]);
 
   /** Ruler ticks for the visible range only, so long media does not create thousands of labels. */
   const rulerTicks = useMemo(() => {
@@ -586,6 +617,14 @@ export const Waveform = ({
               </span>
             ))}
           </div>
+          {visibleKeyframes.map((ms) => (
+            <div
+              key={ms}
+              className="waveform-keyframe"
+              aria-hidden="true"
+              style={{ left: msToPx(ms, pxPerSecond) }}
+            />
+          ))}
           {visibleEvents.map((item) => {
             // A block narrower than its minimum visible width is drawn from the edge that is not being dragged,
             // so dragging one edge never moves the other.

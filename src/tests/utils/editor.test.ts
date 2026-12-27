@@ -1,3 +1,8 @@
+import {
+  addOverrideTag,
+  listOverrideTags,
+  removeOverrideTag,
+} from "../../utils/editor/tags";
 import { describe, expect, it } from "vitest";
 import { createEmptyScript, createSubtitleItem } from "../../utils/ass/ass";
 import {
@@ -46,6 +51,8 @@ import {
   applyLeadInOut,
   nudgeFrame,
   colorTags,
+  applyGaps,
+  swapSubtitleContent,
 } from "../../utils/editor/subtitles";
 import {
   countMatches,
@@ -886,5 +893,79 @@ describe("highlightSegments", () => {
     expect(highlightSegments("abc", "", false)).toEqual([
       { text: "abc", match: false },
     ]);
+  });
+});
+
+describe("swapSubtitleContent", () => {
+  it("exchanges text and style but keeps each timing", () => {
+    const events = [
+      createSubtitleItem({ id: "a", start: 0, end: 1000, text: "one", style: "Top" }),
+      createSubtitleItem({ id: "b", start: 2000, end: 3000, text: "two", style: "Bottom" }),
+    ];
+    const [a, b] = swapSubtitleContent(events, "a", "b");
+    expect([a.text, a.style, a.start, a.end]).toEqual(["two", "Bottom", 0, 1000]);
+    expect([b.text, b.style, b.start, b.end]).toEqual(["one", "Top", 2000, 3000]);
+  });
+
+  it("returns the list unchanged for an unknown id", () => {
+    const events = [createSubtitleItem({ id: "a", start: 0, end: 1000 })];
+    expect(swapSubtitleContent(events, "a", "missing")).toBe(events);
+  });
+});
+
+describe("applyGaps", () => {
+  const events = () => [
+    createSubtitleItem({ id: "a", start: 0, end: 1000 }),
+    createSubtitleItem({ id: "b", start: 2000, end: 3000 }),
+    createSubtitleItem({ id: "c", start: 4000, end: 5000 }),
+  ];
+
+  it("inserts a gap cumulatively after the first selected line", () => {
+    const result = applyGaps(events(), new Set(["a", "b", "c"]), 500, "insert");
+    expect(result.map((e) => [e.start, e.end])).toEqual([
+      [0, 1000],
+      [2500, 3500],
+      [5000, 6000],
+    ]);
+  });
+
+  it("removes a gap but never moves a line before the previous one ends", () => {
+    const result = applyGaps(events(), new Set(["a", "b", "c"]), 1500, "remove");
+    expect(result.map((e) => [e.start, e.end])).toEqual([
+      [0, 1000],
+      [1000, 2000],
+      [2000, 3000],
+    ]);
+  });
+
+  it("leaves unselected lines alone", () => {
+    const list = events();
+    const result = applyGaps(list, new Set(["b", "c"]), 500, "insert");
+    expect(result[0]).toBe(list[0]);
+    expect(result[1].start).toBe(2000);
+    expect(result[2].start).toBe(4500);
+  });
+});
+
+describe("override tags", () => {
+  it("lists every tag across blocks", () => {
+    expect(listOverrideTags("{\\b1\\fs20}hi{\\i1}there")).toEqual([
+      "\\b1",
+      "\\fs20",
+      "\\i1",
+    ]);
+  });
+
+  it("removes only the named tag and drops blocks left empty", () => {
+    expect(removeOverrideTag("{\\fs20\\fscx90}a{\\b1}b", "fs")).toBe(
+      "{\\fscx90}a{\\b1}b",
+    );
+    expect(removeOverrideTag("{\\b1}text", "b")).toBe("text");
+  });
+
+  it("adds a tag inside a leading block and replaces an existing one", () => {
+    expect(addOverrideTag("{\\i1}text", "\\b1")).toBe("{\\b1\\i1}text");
+    expect(addOverrideTag("{\\b0}text", "\\b1")).toBe("{\\b1}text");
+    expect(addOverrideTag("text", "\\an5")).toBe("{\\an5}text");
   });
 });

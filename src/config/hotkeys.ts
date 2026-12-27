@@ -128,6 +128,18 @@ export const HOTKEYS = [
     keys: ["mod+6"],
   },
   {
+    id: "subtitle.setEnd",
+    label: "Set end to playhead",
+    category: "Subtitles",
+    keys: ["mod+7"],
+  },
+  {
+    id: "subtitle.swap",
+    label: "Swap text of two lines",
+    category: "Subtitles",
+    keys: [],
+  },
+  {
     id: "subtitle.toggleComment",
     label: "Toggle comment",
     category: "Subtitles",

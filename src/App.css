@@ -512,6 +512,16 @@ button:disabled,
   padding-left: 0;
 }
 
+.waveform-keyframe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--mantine-color-yellow-5);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
 .subtitle-block {
   position: absolute;
   display: flex;

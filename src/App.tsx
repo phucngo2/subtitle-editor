@@ -2,9 +2,11 @@ import { MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo } from "react";
+import { AutosaveRecovery } from "./components/AutosaveRecovery";
 import { DialogModal } from "./components/DialogModal";
 import { TopNav } from "./components/TopNav";
 import { createAppTheme } from "./config/theme";
+import { useAutosave } from "./hooks/useAutosave";
 import { useUpdateCheck } from "./hooks/useUpdateCheck";
 import { EditorScreen } from "./screens/editor/EditorScreen";
 import {
@@ -31,6 +33,7 @@ const App = () => {
     [controlSize, textSize],
   );
   useUpdateCheck();
+  useAutosave();
 
   // Marks the tab title and warns before closing the page while there are unsaved changes.
   useEffect(() => {
@@ -52,6 +55,7 @@ const App = () => {
           <EditorScreen />
         </main>
         <DialogModal />
+        <AutosaveRecovery />
       </div>
     </MantineProvider>
   );

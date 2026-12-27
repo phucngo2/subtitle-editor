@@ -7,6 +7,13 @@ import {
   parseAssTime,
   serializeAss,
 } from "../../utils/ass/ass";
+import {
+  AUTOSAVE_KEY,
+  clearAutosave,
+  readAutosave,
+  writeAutosave,
+} from "../../utils/ass/autosave";
+import { parseKeyframes } from "../../utils/editor/keyframes";
 
 describe("ASS time conversion", () => {
   it("round-trips centisecond timestamps", () => {
@@ -141,5 +148,45 @@ describe("parseAss", () => {
     expect(out).toContain(
       "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,line",
     );
+  });
+});
+
+describe("keyframe list parsing", () => {
+  it("converts frames to milliseconds, skipping comments and invalid lines", () => {
+    const text = "# header\n0\n24\n\nabc\n24\n-3\n48";
+    expect(parseKeyframes(text, 24)).toEqual({
+      times: [0, 1000, 2000],
+      skipped: 2,
+    });
+  });
+});
+
+describe("autosave storage", () => {
+  const memoryStorage = () => {
+    const data = new Map<string, string>();
+    return {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => void data.set(key, value),
+      removeItem: (key: string) => void data.delete(key),
+    };
+  };
+
+  it("restores the saved script and its timestamp", () => {
+    const storage = memoryStorage();
+    const script = createEmptyScript();
+    script.info.Title = "Recovered";
+    expect(writeAutosave(script, storage, 1234)).toBe(true);
+    const record = readAutosave(storage);
+    expect(record?.savedAt).toBe(1234);
+    expect(record?.script.info.Title).toBe("Recovered");
+  });
+
+  it("returns null for a corrupt entry and clears on request", () => {
+    const storage = memoryStorage();
+    storage.setItem(AUTOSAVE_KEY, "{not json");
+    expect(readAutosave(storage)).toBeNull();
+    writeAutosave(createEmptyScript(), storage);
+    clearAutosave(storage);
+    expect(readAutosave(storage)).toBeNull();
   });
 });

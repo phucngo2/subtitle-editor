@@ -67,6 +67,7 @@ const renderList = (
     onDuplicate: vi.fn(),
     onToggleComment: vi.fn(),
     onSortByTime: vi.fn(),
+    onSwap: vi.fn(),
     revealRequest: null,
     ...overrides,
   };

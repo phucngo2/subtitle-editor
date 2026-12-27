@@ -8,6 +8,7 @@ import { createSubtitleItem } from "../../../utils/ass/ass";
 import type { AssScript, SubtitleItem } from "../../../utils/ass/types";
 import { notify } from "../../../utils/notify";
 import {
+  applyGaps,
   applyLeadInOut,
   createFollowingSubtitle,
   createPrecedingSubtitle,
@@ -26,6 +27,7 @@ import {
   splitSubtitle,
   subtitlesFromClipboard,
   subtitlesToClipboard,
+  swapSubtitleContent,
   toggleComment,
   updateEvent,
 } from "../../../utils/editor/subtitles";
@@ -343,6 +345,31 @@ export const useSubtitleEditing = ({
     setScript((s) => ({ ...s, events: sortByStart(s.events) }));
   };
 
+  /** Swaps text and style between the two selected subtitles, keeping their timings. */
+  const swapSelection = () => {
+    if (selectedIds.length !== 2) {
+      notify("Select exactly two subtitles to swap.");
+      return;
+    }
+    const [first, second] = events
+      .filter((event) => selectedSet.has(event.id))
+      .map((event) => event.id);
+    if (!first || !second) return;
+    setScript((s) => ({
+      ...s,
+      events: swapSubtitleContent(s.events, first, second),
+    }));
+  };
+
+  /** Inserts or removes a gap between the selected subtitles. */
+  const applyGapToSelection = (gapMs: number, mode: "insert" | "remove") => {
+    if (selectedSet.size === 0) return;
+    setScript((s) => ({
+      ...s,
+      events: applyGaps(s.events, selectedSet, gapMs, mode),
+    }));
+  };
+
   const applyLeadToSelection = (leadInMs: number, leadOutMs: number) => {
     if (selectedSet.size === 0) return;
     setScript((s) => ({
@@ -400,6 +427,8 @@ export const useSubtitleEditing = ({
     toggleCommentSelection,
     sortByTime,
     applyLeadToSelection,
+    applyGapToSelection,
+    swapSelection,
     nudgeActiveFrame,
     moveSubtitle,
     patchSubtitle,

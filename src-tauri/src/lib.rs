@@ -23,7 +23,10 @@ pub fn run() {
     builder
         .invoke_handler(tauri::generate_handler![
             greet,
-            commands::update::fetch_latest_version
+            commands::update::fetch_latest_version,
+            commands::keyframes::detect_keyframes,
+            commands::ffmpeg::ffmpeg_status,
+            commands::ffmpeg::download_ffmpeg
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

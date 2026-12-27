@@ -24,6 +24,11 @@ import { cpsThresholdsAtom } from "../../state/cps";
 import { hotkeyOverridesAtom } from "../../state/hotkeys";
 import { spellCheckAtom } from "../../state/spellCheck";
 import {
+  showCharacterCountAtom,
+  showCpsAtom,
+  showLongestLineAtom,
+} from "../../state/subtitleStats";
+import {
   rulerDivisionsAtom,
   showSpectrumAtom,
   showWaveformAtom,
@@ -105,6 +110,9 @@ export const SettingsDialog = () => {
     },
     subtitles: () => {
       store.set(cpsThresholdsAtom, RESET);
+      store.set(showCharacterCountAtom, RESET);
+      store.set(showLongestLineAtom, RESET);
+      store.set(showCpsAtom, RESET);
       store.set(spellCheckAtom, RESET);
     },
     timeline: () => {

@@ -421,6 +421,61 @@ export const sortByStart = (events: SubtitleItem[]): SubtitleItem[] =>
   [...events].sort((a, b) => a.start - b.start || a.end - b.end);
 
 /**
+ * Exchanges the text and style of two subtitles. Their timings stay where they are.
+ * Returns the list unchanged unless both ids are present.
+ */
+export const swapSubtitleContent = (
+  events: SubtitleItem[],
+  firstId: string,
+  secondId: string,
+): SubtitleItem[] => {
+  const first = events.find((event) => event.id === firstId);
+  const second = events.find((event) => event.id === secondId);
+  if (!first || !second || first === second) return events;
+  return events.map((event) => {
+    if (event.id === firstId)
+      return { ...event, text: second.text, style: second.style };
+    if (event.id === secondId)
+      return { ...event, text: first.text, style: first.style };
+    return event;
+  });
+};
+
+/**
+ * Inserts or removes a gap of `gapMs` between the selected subtitles. They are taken in start order: the first
+ * stays put and each later one moves by another `gapMs`, so every gap between neighbours grows or shrinks by one step.
+ * When removing, a subtitle never moves before the previous selected one ends or before zero, and keeps its duration.
+ */
+export const applyGaps = (
+  events: SubtitleItem[],
+  ids: Set<string>,
+  gapMs: number,
+  mode: "insert" | "remove",
+): SubtitleItem[] => {
+  const ordered = events
+    .filter((event) => ids.has(event.id))
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const moved = new Map<string, SubtitleItem>();
+  let previousEnd = 0;
+  ordered.forEach((event, index) => {
+    const step = gapMs * index;
+    if (mode === "insert") {
+      moved.set(event.id, {
+        ...event,
+        start: event.start + step,
+        end: event.end + step,
+      });
+      return;
+    }
+    const duration = event.end - event.start;
+    const start = Math.max(event.start - step, previousEnd, 0);
+    previousEnd = start + duration;
+    moved.set(event.id, { ...event, start, end: previousEnd });
+  });
+  return events.map((event) => moved.get(event.id) ?? event);
+};
+
+/**
  * Flips the comment flag of the given subtitles. If any of them is not a comment yet, all become comments;
  * otherwise all stop being comments.
  */

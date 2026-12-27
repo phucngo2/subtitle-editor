@@ -91,6 +91,16 @@ export const useEditorShortcuts = ({
         end: Math.max(item.end, start + MIN_SUBTITLE_MS),
       });
     },
+    "subtitle.setEnd": () => {
+      const item = editing.activeItem;
+      if (!item) return;
+      const end = snapToFrame(getPlayheadMs(), frameRate);
+      // Keeps the subtitle at least MIN_SUBTITLE_MS long when the playhead is before its start.
+      editing.patchActive({
+        end: Math.max(end, item.start + MIN_SUBTITLE_MS),
+      });
+    },
+    "subtitle.swap": () => editing.swapSelection(),
     "subtitle.toggleComment": () => editing.toggleCommentSelection(),
     "subtitle.startFrameBack": () => editing.nudgeActiveFrame("start", -1),
     "subtitle.startFrameForward": () => editing.nudgeActiveFrame("start", 1),

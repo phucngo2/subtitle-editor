@@ -12,6 +12,11 @@ import { useAtomValue } from "jotai";
 import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { cpsThresholdsAtom } from "../../state/cps";
 import { spellCheckAtom } from "../../state/spellCheck";
+import {
+  showCharacterCountAtom,
+  showCpsAtom,
+  showLongestLineAtom,
+} from "../../state/subtitleStats";
 import { formatAssTimeMs } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
@@ -55,6 +60,9 @@ export const SubtitlePanel = ({
   const textRef = useRef<HTMLTextAreaElement>(null);
   const cpsThresholds = useAtomValue(cpsThresholdsAtom);
   const spellCheck = useAtomValue(spellCheckAtom);
+  const showCharacterCount = useAtomValue(showCharacterCountAtom);
+  const showLongestLine = useAtomValue(showLongestLineAtom);
+  const showCps = useAtomValue(showCpsAtom);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
   const sessionRef = useRef(0);
 
@@ -218,15 +226,18 @@ export const SubtitlePanel = ({
             onKeyDown={onTextKeyDown}
           />
           <Group className="subtitle-text-total" gap="sm">
-            <Text size="xs" c="dimmed">
-              Characters: {visibleCharCount(item?.text ?? "").toLocaleString()}
-            </Text>
-            {item && (
+            {showCharacterCount && (
+              <Text size="xs" c="dimmed">
+                Characters:{" "}
+                {visibleCharCount(item?.text ?? "").toLocaleString()}
+              </Text>
+            )}
+            {item && showLongestLine && (
               <Text size="xs" c="dimmed">
                 LLL: {longestLineLength(item.text).toLocaleString()}
               </Text>
             )}
-            {item && (
+            {item && showCps && (
               <Text
                 size="xs"
                 c="dimmed"

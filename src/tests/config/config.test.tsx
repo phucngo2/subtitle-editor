@@ -12,12 +12,15 @@ describe("navigation config", () => {
     expect(ids.sort()).toEqual([
       "colorPicker",
       "find",
+      "gaps",
       "lead",
       "postProcess",
       "resample",
+      "selectStyle",
       "settings",
       "shift",
       "styles",
+      "tags",
     ]);
   });
 });
