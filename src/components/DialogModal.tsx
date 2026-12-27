@@ -68,6 +68,8 @@ export const DialogModal = () => {
           minHeight: "auto",
           paddingInlineEnd: "var(--mb-padding)",
         },
+        // Dialog text is smaller than the app default so dialogs fit the compact control size.
+        title: { fontSize: "var(--mantine-font-size-md)" },
       }}
     >
       <Modal.Overlay />
@@ -81,7 +83,13 @@ export const DialogModal = () => {
           <Modal.CloseButton />
         </Modal.Header>
         {/* The body's top padding matches the header's bottom padding. Mantine removes it next to a header. */}
-        <Modal.Body style={{ paddingTop: "var(--mb-padding)" }}>
+        <Modal.Body
+          style={{
+            paddingTop: "var(--mb-padding)",
+            // Text without an explicit size inherits this, so dialog body text uses the small size.
+            "--text-fz": "var(--mantine-font-size-sm)",
+          }}
+        >
           {shownDialog && DIALOG_CONTENT[shownDialog]}
         </Modal.Body>
       </Modal.Content>

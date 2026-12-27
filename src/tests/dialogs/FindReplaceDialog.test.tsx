@@ -63,7 +63,7 @@ describe("FindReplaceDialog", () => {
     renderDialog(seedStore());
 
     await userEvent.type(findInput(), "hello");
-    await userEvent.click(screen.getByRole("checkbox", { name: "Match case" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Match case" }));
 
     expect(screen.getByText("1 match(es) in 1 subtitle(s).")).toBeTruthy();
   });

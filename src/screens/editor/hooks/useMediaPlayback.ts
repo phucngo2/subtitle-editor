@@ -74,6 +74,14 @@ export const useMediaPlayback = () => {
     else video.pause();
   };
 
+  /** Seeks to a time and plays until the media ends or playback is paused. */
+  const playFrom = (ms: number) => {
+    const video = mediaRef.current;
+    if (!video || !mediaUrl) return;
+    seek(ms);
+    void video.play();
+  };
+
   /** Seeks to a subtitle, plays it, and pauses when its end time is reached. */
   const playSubtitle = (item: Pick<SubtitleItem, "start" | "end">) => {
     const video = mediaRef.current;

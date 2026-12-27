@@ -6,7 +6,6 @@ import {
   CopyPlus,
   FolderOpen,
   Merge,
-  Play,
   Plus,
   Redo2,
   Scissors,
@@ -157,13 +156,6 @@ export const EditorToolbar = ({
         icon={Merge}
         disabled={editing.selectedIds.length < 2}
         onClick={editing.joinSelection}
-      />
-      <IconButton
-        label="Play selection"
-        shortcut={hotkey("playback.playSelection")}
-        icon={Play}
-        disabled={editing.selectedIds.length === 0}
-        onClick={editing.playSelection}
       />
       <IconButton
         label="Delete"

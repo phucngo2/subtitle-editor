@@ -55,7 +55,10 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
           onTogglePlay={media.togglePlayback}
           onStepFrame={media.stepFrameBy}
           onPlayCurrent={editing.playCurrent}
+          canPlaySelection={editing.selectedIds.length > 0}
           onPlayNext={editing.playNext}
+          onPlaySelection={editing.playSelection}
+          onPlaySelectionToEnd={editing.playSelectionToEnd}
           onInsertHere={editing.addSubtitle}
         />
       )}

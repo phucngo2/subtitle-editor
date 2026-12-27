@@ -48,6 +48,7 @@ const makeHookArgs = (activeItem: { start: number; end: number } | null) => ({
     splitAtPlayhead: vi.fn(),
     joinSelection: vi.fn(),
     playSelection: vi.fn(),
+    playSelectionToEnd: vi.fn(),
     playCurrent: vi.fn(),
     patchActive: vi.fn(),
   },
