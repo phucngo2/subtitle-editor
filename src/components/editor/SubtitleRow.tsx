@@ -105,6 +105,9 @@ export const SubtitleRow = ({
         {cps ?? "-"}
       </span>
       <span className="subtitle-row-style">{item.style}</span>
+      <span className="subtitle-row-effect" title="Effect">
+        {item.effect || "-"}
+      </span>
       <span className="subtitle-row-text">
         {plainText
           ? highlight?.query

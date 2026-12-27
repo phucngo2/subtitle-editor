@@ -12,6 +12,7 @@ import { MIN_SUBTITLE_MS, snapToFrame } from "../../../utils/editor/timeline";
 import { eventToBinding, findActionForBinding } from "../../../utils/hotkeys";
 import { notify } from "../../../utils/notify";
 import { MEDIA_ACCEPT, pickFile } from "../../../utils/pickFile";
+import type { KaraokeTimingControls } from "./useKaraokeTiming";
 import type { MediaPlayback } from "./useMediaPlayback";
 import type { SubtitleEditing } from "./useSubtitleEditing";
 import type { Timeline } from "./useTimeline";
@@ -30,16 +31,24 @@ type UseEditorShortcutsArgs = {
   media: MediaPlayback;
   editing: SubtitleEditing;
   timeline: Timeline;
+  karaoke: KaraokeTimingControls;
 };
 
 /** How far Alt+Left and Alt+Right move the playhead. */
 const JUMP_MS = 5000;
+
+/** Karaoke keys only act during a timing session, so they stay free for normal editing otherwise. */
+const KARAOKE_HOTKEYS: ReadonlySet<HotkeyId> = new Set([
+  "karaoke.mark",
+  "karaoke.undo",
+]);
 
 /** Runs the editor keyboard shortcuts defined in the hotkey registry. Bindings can be remapped in Settings. */
 export const useEditorShortcuts = ({
   media,
   editing,
   timeline,
+  karaoke,
 }: UseEditorShortcutsArgs) => {
   const undo = useSetAtom(undoAtom);
   const redo = useSetAtom(redoAtom);
@@ -115,6 +124,8 @@ export const useEditorShortcuts = ({
     },
     "view.zoomIn": () => timeline.zoomBy(1.25),
     "view.zoomOut": () => timeline.zoomBy(1 / 1.25),
+    "karaoke.mark": () => karaoke.mark(),
+    "karaoke.undo": () => karaoke.undo(),
   };
 
   // The handler reads the latest state through a ref, so one window listener serves every render.
@@ -125,6 +136,7 @@ export const useEditorShortcuts = ({
     if (!id) return;
     // Global shortcuts (save) also work while a subtitle text field is focused.
     if (!GLOBAL_HOTKEYS.has(id) && isEditableTarget(e.target)) return;
+    if (KARAOKE_HOTKEYS.has(id) && !karaoke.timing) return;
     // Enter on a focused button keeps its native click.
     if (
       id === "subtitle.insertFollowing" &&

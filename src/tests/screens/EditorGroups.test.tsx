@@ -5,10 +5,12 @@ import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { theme } from "../../config/theme";
 import { scriptAtom } from "../../state/script";
+import { showKaraokeAtom } from "../../state/timelineDisplay";
 import { MediaPlayerGroup } from "../../screens/editor/components/MediaPlayerGroup";
 import { SubtitleListGroup } from "../../screens/editor/components/SubtitleListGroup";
 import { TextEditorGroup } from "../../screens/editor/components/TextEditorGroup";
 import { TimelineGroup } from "../../screens/editor/components/TimelineGroup";
+import type { KaraokeTimingControls } from "../../screens/editor/hooks/useKaraokeTiming";
 import type { MediaPlayback } from "../../screens/editor/hooks/useMediaPlayback";
 import type { SubtitleEditing } from "../../screens/editor/hooks/useSubtitleEditing";
 import type { Timeline } from "../../screens/editor/hooks/useTimeline";
@@ -99,6 +101,22 @@ const makeTimeline = (overrides: Partial<Timeline> = {}) =>
     ...overrides,
   }) as unknown as Timeline;
 
+const makeKaraoke = (overrides: Partial<KaraokeTimingControls> = {}) =>
+  ({
+    timing: null,
+    canStart: false,
+    canMark: false,
+    start: vi.fn(),
+    mark: vi.fn(),
+    undo: vi.fn(),
+    splitAt: vi.fn(),
+    joinAt: vi.fn(),
+    apply: vi.fn(),
+    cancel: vi.fn(),
+    playFromStart: vi.fn(),
+    ...overrides,
+  }) as unknown as KaraokeTimingControls;
+
 const withProviders = (ui: ReactElement, store = createStore()) => (
   <Provider store={store}>
     <MantineProvider theme={theme}>{ui}</MantineProvider>
@@ -171,6 +189,7 @@ describe("editor layout groups", () => {
             media={media}
             editing={editing}
             timeline={makeTimeline()}
+            karaoke={makeKaraoke()}
           />,
         ),
       );
@@ -192,6 +211,7 @@ describe("editor layout groups", () => {
             media={makeMedia()}
             editing={makeEditing({ selectedIds: ["a", "b"] })}
             timeline={makeTimeline()}
+            karaoke={makeKaraoke()}
           />,
         ),
       );
@@ -210,6 +230,7 @@ describe("editor layout groups", () => {
             media={makeMedia()}
             editing={editing}
             timeline={makeTimeline()}
+            karaoke={makeKaraoke()}
           />,
         ),
       );
@@ -221,6 +242,55 @@ describe("editor layout groups", () => {
         { start: 100, end: 900 },
         "timing:1",
       );
+    });
+
+    it("hides the karaoke row by default", () => {
+      render(
+        withProviders(
+          <TimelineGroup
+            media={makeMedia()}
+            editing={makeEditing()}
+            timeline={makeTimeline()}
+            karaoke={makeKaraoke()}
+          />,
+        ),
+      );
+      expect(screen.queryByRole("button", { name: "Karaoke" })).toBeNull();
+    });
+
+    it("enables the Karaoke button only when karaoke can start", () => {
+      const store = createStore();
+      store.set(showKaraokeAtom, true);
+      const karaoke = makeKaraoke({ canStart: false });
+      const { rerender } = render(
+        withProviders(
+          <TimelineGroup
+            media={makeMedia()}
+            editing={makeEditing()}
+            timeline={makeTimeline()}
+            karaoke={karaoke}
+          />,
+          store,
+        ),
+      );
+      const button = screen.getByRole("button", { name: "Karaoke" });
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+
+      rerender(
+        withProviders(
+          <TimelineGroup
+            media={makeMedia()}
+            editing={makeEditing()}
+            timeline={makeTimeline()}
+            karaoke={makeKaraoke({ canStart: true })}
+          />,
+          store,
+        ),
+      );
+      expect(
+        (screen.getByRole("button", { name: "Karaoke" }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
     });
   });
 

@@ -6,6 +6,9 @@ export const showWaveformAtom = atomWithStorage("editor.showWaveform", true);
 /** Draws the frequency spectrum behind the waveform. */
 export const showSpectrumAtom = atomWithStorage("editor.showSpectrum", true);
 
+/** Shows the karaoke row under the waveform. */
+export const showKaraokeAtom = atomWithStorage("editor.showKaraoke", false);
+
 /** Number of tick intervals between two ruler labels. */
 export const RULER_DIVISION_OPTIONS = [1, 2, 5, 10] as const;
 export type RulerDivisions = (typeof RULER_DIVISION_OPTIONS)[number];

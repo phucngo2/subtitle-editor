@@ -83,6 +83,8 @@ type WaveformProps = {
     gestureKey: string,
   ) => void;
   onZoomBy: (factor: number) => void;
+  /** Absolute times of the syllable boundaries being timed. They are drawn as lines over the wave. */
+  karaokeSplitsMs?: number[];
 };
 
 type DragState = {
@@ -125,6 +127,7 @@ export const Waveform = ({
   onSelect,
   onTimingChange,
   onZoomBy,
+  karaokeSplitsMs = [],
 }: WaveformProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -629,6 +632,17 @@ export const Waveform = ({
               </div>
             );
           })}
+          {karaokeSplitsMs.map((ms, i) => (
+            <div
+              key={`${i}-${ms}`}
+              className="karaoke-split"
+              style={{
+                left: msToPx(ms, pxPerSecond),
+                top: RULER_HEIGHT,
+                height: WAVE_HEIGHT,
+              }}
+            />
+          ))}
           {draft && (
             <div
               className="subtitle-draft"

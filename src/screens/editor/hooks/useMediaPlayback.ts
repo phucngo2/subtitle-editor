@@ -83,6 +83,14 @@ export const useMediaPlayback = () => {
     void video.play();
   };
 
+  /** Seeks to a time and plays from there without stopping at a subtitle end. */
+  const playFrom = (ms: number) => {
+    const video = mediaRef.current;
+    if (!video || !mediaUrl) return;
+    seek(ms);
+    void video.play();
+  };
+
   /** Pauses playback and moves the cursor one frame forward or back, like Aegisub's Left/Right keys. */
   const stepFrameBy = (direction: 1 | -1) => {
     const video = mediaRef.current;
@@ -123,6 +131,7 @@ export const useMediaPlayback = () => {
     seek,
     togglePlayback,
     playSubtitle,
+    playFrom,
     stepFrameBy,
     handleLoadedMetadata,
     handleTimeUpdate,

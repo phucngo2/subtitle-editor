@@ -14,6 +14,8 @@ import { FindReplaceDialog } from "./dialogs/FindReplaceDialog";
 import { ExportTextDialog } from "./dialogs/ExportTextDialog";
 import { ShiftTimesDialog } from "./dialogs/ShiftTimesDialog";
 import { LeadInOutDialog } from "./dialogs/LeadInOutDialog";
+import { KaraokeDialog } from "./dialogs/KaraokeDialog";
+import { EffectsDialog } from "./dialogs/EffectsDialog";
 import { StylesDialog } from "./dialogs/StylesDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 
@@ -25,6 +27,8 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   find: <FindReplaceDialog />,
   shift: <ShiftTimesDialog />,
   lead: <LeadInOutDialog />,
+  karaoke: <KaraokeDialog />,
+  effects: <EffectsDialog />,
   exportText: <ExportTextDialog />,
 };
 

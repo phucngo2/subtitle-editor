@@ -6,6 +6,7 @@ import { SubtitleListGroup } from "./components/SubtitleListGroup";
 import { TextEditorGroup } from "./components/TextEditorGroup";
 import { TimelineGroup } from "./components/TimelineGroup";
 import { useEditorShortcuts } from "./hooks/useEditorShortcuts";
+import { useKaraokeTiming } from "./hooks/useKaraokeTiming";
 import { useMediaPlayback } from "./hooks/useMediaPlayback";
 import { useSubtitleEditing } from "./hooks/useSubtitleEditing";
 import { useTimeline } from "./hooks/useTimeline";
@@ -29,7 +30,8 @@ export const EditorScreen = () => {
     mediaUrl: media.mediaUrl,
     mediaDurationMs: media.mediaDurationMs,
   });
-  useEditorShortcuts({ media, editing, timeline });
+  const karaoke = useKaraokeTiming(media);
+  useEditorShortcuts({ media, editing, timeline, karaoke });
 
   // Share of the row given to the video; the rest goes to the timeline and subtitle panel.
   const [videoPercent, setVideoPercent] = useState(50);
@@ -88,7 +90,12 @@ export const EditorScreen = () => {
             }}
           />
 
-          <TimelineGroup media={media} editing={editing} timeline={timeline} />
+          <TimelineGroup
+            media={media}
+            editing={editing}
+            timeline={timeline}
+            karaoke={karaoke}
+          />
           <TextEditorGroup editing={editing} />
           <SubtitleListGroup editing={editing} />
         </div>

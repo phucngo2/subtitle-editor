@@ -464,6 +464,16 @@ button:disabled,
   pointer-events: none;
 }
 
+/* A syllable boundary set during karaoke timing. */
+.karaoke-split {
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--mantine-color-orange-6);
+  pointer-events: none;
+  z-index: 3;
+}
+
 .waveform-wave {
   position: absolute;
   top: 0;
@@ -602,10 +612,9 @@ button:disabled,
 
 .subtitle-row {
   display: grid;
-  grid-template-columns: 28px 32px 28px 96px 96px 88px 48px 48px 48px 80px minmax(
-      0,
-      1fr
-    );
+  grid-template-columns:
+    28px 32px 28px 96px 96px 88px 48px 48px 48px 80px minmax(64px, 112px)
+    minmax(0, 1fr);
   gap: 8px;
   align-items: center;
   padding: 6px 10px;
@@ -657,9 +666,15 @@ button:disabled,
 .subtitle-row-chars,
 .subtitle-row-cps,
 .subtitle-row-style,
+.subtitle-row-effect,
 .subtitle-row-comment {
   color: var(--mantine-color-dimmed);
   white-space: nowrap;
+}
+
+.subtitle-row-effect {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .subtitle-row-comment {

@@ -17,6 +17,22 @@ import {
   stepFrame,
 } from "../../utils/editor/timeline";
 import { commit, createHistory, redo, undo } from "../../utils/editor/history";
+import {
+  applyKaraoke,
+  applyKaraokeTimes,
+  joinKaraokeAt,
+  markKaraokeSyllable,
+  splitKaraokeAt,
+  splitSyllables,
+  startKaraokeTiming,
+  stripKaraoke,
+} from "../../utils/editor/karaoke";
+import {
+  applyEffectEdits,
+  effectField,
+  setFadeTag,
+  setMoveTag,
+} from "../../utils/editor/effects";
 import { getVideoViewport } from "../../utils/editor/media";
 import {
   createPrecedingSubtitle,
@@ -885,6 +901,145 @@ describe("highlightSegments", () => {
   it("returns the whole text unmarked for an empty query", () => {
     expect(highlightSegments("abc", "", false)).toEqual([
       { text: "abc", match: false },
+    ]);
+  });
+});
+
+describe("applyKaraoke", () => {
+  it("gives each word a \\k duration that adds up to the subtitle length", () => {
+    // 2000 ms is 200 cs. "Hello" (5) and "world" (5) split it evenly.
+    expect(applyKaraoke("Hello world", 2000)).toBe(
+      "{\\k100}Hello {\\k100}world",
+    );
+  });
+
+  it("keeps other override tags and replaces existing \\k tags", () => {
+    expect(applyKaraoke("{\\an8\\k5}Hi", 1000)).toBe("{\\an8}{\\k100}Hi");
+  });
+
+  it("keeps line breaks without giving them a duration", () => {
+    expect(applyKaraoke("One\\NTwo", 1000)).toBe("{\\k50}One\\N{\\k50}Two");
+  });
+});
+
+describe("stripKaraoke", () => {
+  it("removes karaoke tags and drops blocks left empty", () => {
+    expect(stripKaraoke("{\\k10}Hi {\\kf20}there {\\c&HFF&}x")).toBe(
+      "Hi there {\\c&HFF&}x",
+    );
+  });
+});
+
+describe("effect fields", () => {
+  it("builds the ASS Effect value for each effect", () => {
+    expect(effectField({ kind: "none" })).toBe("");
+    expect(
+      effectField({ kind: "banner", delayMs: 30, leftToRight: true }),
+    ).toBe("Banner;30;1");
+    expect(effectField({ kind: "scroll up", y1: 0, y2: 300, delayMs: 5 })).toBe(
+      "scroll up;0;300;5",
+    );
+  });
+});
+
+describe("fade and move tags", () => {
+  it("replaces an existing fade and removes it when both values are zero", () => {
+    expect(setFadeTag("{\\fad(10,20)}Hi", 300, 400)).toBe("{\\fad(300,400)}Hi");
+    expect(setFadeTag("{\\fad(10,20)}Hi", 0, 0)).toBe("Hi");
+  });
+
+  it("sets and removes a move tag", () => {
+    expect(setMoveTag("Hi", { x1: 0, y1: 0, x2: 100, y2: 50 })).toBe(
+      "{\\move(0,0,100,50)}Hi",
+    );
+    expect(setMoveTag("{\\move(1,1,2,2)}Hi", null)).toBe("Hi");
+  });
+
+  it("applies effect edits only to the subtitles in scope", () => {
+    const a = createSubtitleItem({ id: "a", text: "A", start: 0, end: 1000 });
+    const b = createSubtitleItem({ id: "b", text: "B", start: 0, end: 1000 });
+    const [first, second] = applyEffectEdits([a, b], new Set(["a"]), {
+      effect: { kind: "banner", delayMs: 0, leftToRight: false },
+    });
+    expect(first.effect).toBe("Banner;0;0");
+    expect(second.effect).toBe(b.effect);
+  });
+});
+
+describe("karaoke timing", () => {
+  it("writes one \\k per syllable from the marked end times", () => {
+    expect(applyKaraokeTimes("Hello big world", [500, 1200, 2000])).toBe(
+      "{\\k50}Hello {\\k70}big {\\k80}world",
+    );
+  });
+
+  it("keeps other override tags and replaces old karaoke tags", () => {
+    expect(applyKaraokeTimes("{\\an8}{\\k10}Hi there", [300, 900])).toBe(
+      "{\\an8}{\\k30}Hi {\\k60}there",
+    );
+  });
+
+  it("never makes a syllable negative when marks go backwards", () => {
+    expect(applyKaraokeTimes("one two", [800, 300])).toBe(
+      "{\\k80}one {\\k0}two",
+    );
+  });
+
+  it("clamps each mark between the previous mark and the subtitle end", () => {
+    const session = startKaraokeTiming({
+      id: "a",
+      start: 1000,
+      end: 3000,
+      text: "one two",
+    });
+    expect(session.syllables).toEqual(["one", "two"]);
+    const first = markKaraokeSyllable(session, 500);
+    const second = markKaraokeSyllable(first, 300);
+    expect(second.ends).toEqual([500, 500]);
+    expect(markKaraokeSyllable(second, 9000)).toBe(second);
+  });
+
+  it("splits a syllable at a character and joins it back", () => {
+    const session = startKaraokeTiming({
+      id: "a",
+      start: 0,
+      end: 2000,
+      text: "Hello world",
+    });
+    expect(session.syllables).toEqual(["Hello", "world"]);
+    const split = splitKaraokeAt(session, 2);
+    expect(split.syllables).toEqual(["He", "llo", "world"]);
+    expect(
+      applyKaraokeTimes("Hello world", [300, 700, 1000], split.splits),
+    ).toBe("{\\k30}He{\\k40}llo {\\k30}world");
+    expect(joinKaraokeAt(split, 2).syllables).toEqual(["Hello", "world"]);
+  });
+
+  it("ignores split and join once a syllable is marked", () => {
+    const marked = markKaraokeSyllable(
+      startKaraokeTiming({ id: "a", start: 0, end: 2000, text: "one two" }),
+      500,
+    );
+    expect(splitKaraokeAt(marked, 1)).toBe(marked);
+    expect(joinKaraokeAt(marked, 4)).toBe(marked);
+  });
+
+  it("returns syllables without tags", () => {
+    expect(splitSyllables("{\\k20}Hello {\\k30}world")).toEqual([
+      "Hello",
+      "world",
+    ]);
+  });
+
+  it("splits unspaced scripts into one syllable per character", () => {
+    expect(splitSyllables("你好世界")).toEqual(["你", "好", "世", "界"]);
+    expect(splitSyllables("Hello世界！")).toEqual(["Hello", "世", "界"]);
+    expect(splitSyllables("こんにちは")).toEqual([
+      "こ",
+      "ん",
+      "に",
+      "ち",
+      "は",
     ]);
   });
 });

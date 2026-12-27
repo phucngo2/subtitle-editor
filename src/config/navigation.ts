@@ -2,16 +2,25 @@ import {
   Captions,
   Clock,
   FileText,
+  Music,
   Palette,
   Replace,
   Settings,
+  Sparkles,
   StretchHorizontal,
   type LucideIcon,
 } from "lucide-react";
 import type { HotkeyId } from "./hotkeys";
 
 export type DialogId =
-  "styles" | "settings" | "find" | "shift" | "lead" | "exportText";
+  | "styles"
+  | "settings"
+  | "find"
+  | "shift"
+  | "lead"
+  | "karaoke"
+  | "effects"
+  | "exportText";
 
 type DialogItem = {
   id: DialogId;
@@ -35,6 +44,8 @@ export const EDIT_ITEMS: DialogItem[] = [
     icon: StretchHorizontal,
     hotkey: "edit.leadIn",
   },
+  { id: "karaoke", label: "Karaoke", icon: Music },
+  { id: "effects", label: "Effects", icon: Sparkles },
 ];
 
 /** Dialogs opened from the File menu. They appear in the modal title only. */

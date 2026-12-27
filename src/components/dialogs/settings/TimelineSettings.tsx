@@ -5,6 +5,7 @@ import {
   normalizeRulerDivisions,
   RULER_DIVISION_OPTIONS,
   rulerDivisionsAtom,
+  showKaraokeAtom,
   showSpectrumAtom,
   showWaveformAtom,
 } from "../../../state/timelineDisplay";
@@ -13,6 +14,7 @@ import { SettingsGroup } from "./SettingsGroup";
 export const TimelineSettings = () => {
   const [waveform, setWaveform] = useAtom(showWaveformAtom);
   const [spectrum, setSpectrum] = useAtom(showSpectrumAtom);
+  const [karaoke, setKaraoke] = useAtom(showKaraokeAtom);
   const [rulerDivisions, setRulerDivisions] = useAtom(rulerDivisionsAtom);
 
   return (
@@ -36,6 +38,17 @@ export const TimelineSettings = () => {
             aria-label="Spectrum"
             checked={spectrum}
             onChange={(event) => setSpectrum(event.currentTarget.checked)}
+          />
+        }
+      />
+      <SettingsGroup
+        title="Karaoke"
+        description="Shows the karaoke row under the waveform, for timing syllables. Off by default."
+        action={
+          <Switch
+            aria-label="Karaoke"
+            checked={karaoke}
+            onChange={(event) => setKaraoke(event.currentTarget.checked)}
           />
         }
       />

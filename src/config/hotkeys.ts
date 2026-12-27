@@ -134,6 +134,18 @@ export const HOTKEYS = [
     keys: ["mod+shift+c"],
   },
   {
+    id: "karaoke.mark",
+    label: "Karaoke: mark syllable end",
+    category: "Subtitles",
+    keys: ["g"],
+  },
+  {
+    id: "karaoke.undo",
+    label: "Karaoke: undo last mark",
+    category: "Subtitles",
+    keys: ["backspace"],
+  },
+  {
     id: "subtitle.startFrameBack",
     label: "Start back one frame",
     category: "Subtitles",
