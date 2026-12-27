@@ -178,9 +178,15 @@ export const HOTKEYS = [
   },
   {
     id: "playback.playSelection",
-    label: "Play selection",
+    label: "Play selected lines",
     category: "Playback",
     keys: ["shift+space"],
+  },
+  {
+    id: "playback.playSelectionToEnd",
+    label: "Play selected lines to end",
+    category: "Playback",
+    keys: ["alt+space"],
   },
   {
     id: "playback.playLine",

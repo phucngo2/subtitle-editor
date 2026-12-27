@@ -100,6 +100,7 @@ export const useEditorShortcuts = ({
     "subtitle.moveDown": () => editing.stepSelection(1),
     "playback.toggle": () => media.togglePlayback(),
     "playback.playSelection": () => editing.playSelection(),
+    "playback.playSelectionToEnd": () => editing.playSelectionToEnd(),
     "playback.playLine": () => editing.playCurrent(),
     "nav.framePrev": () => media.stepFrameBy(-1),
     "nav.frameNext": () => media.stepFrameBy(1),

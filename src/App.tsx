@@ -7,7 +7,12 @@ import { TopNav } from "./components/TopNav";
 import { createAppTheme } from "./config/theme";
 import { useUpdateCheck } from "./hooks/useUpdateCheck";
 import { EditorScreen } from "./screens/editor/EditorScreen";
-import { controlSizeAtom, textSizeAtom } from "./state/controlSize";
+import {
+  controlSizeAtom,
+  TEXT_SIZE_MAX,
+  TEXT_SIZE_MIN,
+  textSizeAtom,
+} from "./state/controlSize";
 import { isDirtyAtom } from "./state/script";
 
 import "@mantine/core/styles.css";
@@ -17,7 +22,10 @@ import "./App.css";
 const App = () => {
   const isDirty = useAtomValue(isDirtyAtom);
   const controlSize = useAtomValue(controlSizeAtom);
-  const textSize = useAtomValue(textSizeAtom);
+  const textSize = Math.min(
+    TEXT_SIZE_MAX,
+    Math.max(TEXT_SIZE_MIN, useAtomValue(textSizeAtom)),
+  );
   const theme = useMemo(
     () => createAppTheme(controlSize, textSize),
     [controlSize, textSize],

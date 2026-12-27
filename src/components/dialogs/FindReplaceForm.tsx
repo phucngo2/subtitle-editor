@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, Stack, Text, TextInput } from "@mantine/core";
+import { Button, Group, Stack, Switch, Text, TextInput } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { useSetAtom } from "jotai";
 import { findHighlightAtom } from "../../state/findHighlight";
@@ -112,7 +112,7 @@ export const FindReplaceForm = ({
         value={replacement}
         onChange={(e) => setReplacement(e.currentTarget.value)}
       />
-      <Checkbox
+      <Switch
         label="Match case"
         checked={matchCase}
         onChange={(e) => setMatchCase(e.currentTarget.checked)}

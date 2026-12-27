@@ -35,10 +35,14 @@ const setup = (initial: SubtitleItem[], selected: string[] = []) => {
   store.set(scriptAtom, { ...createEmptyScript(), events: initial });
   store.set(selectedIdsAtom, selected);
   const playSubtitle = vi.fn();
-  const hook = renderHook(() => useSubtitleEditing({ playSubtitle }), {
-    wrapper,
-  });
-  return { ...hook, playSubtitle };
+  const playFrom = vi.fn();
+  const hook = renderHook(
+    () => useSubtitleEditing({ playSubtitle, playFrom }),
+    {
+      wrapper,
+    },
+  );
+  return { ...hook, playSubtitle, playFrom };
 };
 
 const clipboard = {
@@ -129,6 +133,19 @@ describe("useSubtitleEditing playback", () => {
     const { result, playSubtitle } = setup([a, b, c], ["a"]);
     act(() => result.current.playCurrent());
     expect(playSubtitle).toHaveBeenCalledWith(a);
+  });
+
+  it("plays from the earliest selected start to the end of the media", () => {
+    const { result, playFrom, playSubtitle } = setup([a, b, c], ["c", "b"]);
+    act(() => result.current.playSelectionToEnd());
+    expect(playFrom).toHaveBeenCalledWith(b.start);
+    expect(playSubtitle).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for play to end without a selection", () => {
+    const { result, playFrom } = setup([a, b, c], []);
+    act(() => result.current.playSelectionToEnd());
+    expect(playFrom).not.toHaveBeenCalled();
   });
 });
 

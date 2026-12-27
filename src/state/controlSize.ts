@@ -11,7 +11,7 @@ export const controlSizeAtom = atomWithStorage<ControlSize>(
 
 /** Text size as a percentage of the base size. 100 is the default. */
 export const TEXT_SIZE_MIN = 80;
-export const TEXT_SIZE_MAX = 140;
+export const TEXT_SIZE_MAX = 120;
 export const TEXT_SIZE_STEP = 10;
 
 export const textSizeAtom = atomWithStorage<number>("app.textSize", 100);

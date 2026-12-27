@@ -19,11 +19,14 @@ const renderControls = (
     durationMs: 10000,
     canPlayCurrent: true,
     canPlayNext: true,
+    canPlaySelection: true,
     onSeek: vi.fn(),
     onTogglePlay: vi.fn(),
     onStepFrame: vi.fn(),
     onPlayCurrent: vi.fn(),
     onPlayNext: vi.fn(),
+    onPlaySelection: vi.fn(),
+    onPlaySelectionToEnd: vi.fn(),
     onInsertHere: vi.fn(),
     ...overrides,
   };
@@ -160,5 +163,17 @@ describe("MediaControls", () => {
     expect(onPlayCurrent).toHaveBeenCalledTimes(1);
     expect(onInsertHere).toHaveBeenCalledTimes(1);
     expect(onPlayNext).not.toHaveBeenCalled();
+  });
+
+  it("forwards clicks from the play selected lines buttons", () => {
+    const { onPlaySelection, onPlaySelectionToEnd } = renderControls();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Play selected lines" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Play selected lines to end" }),
+    );
+    expect(onPlaySelection).toHaveBeenCalledTimes(1);
+    expect(onPlaySelectionToEnd).toHaveBeenCalledTimes(1);
   });
 });

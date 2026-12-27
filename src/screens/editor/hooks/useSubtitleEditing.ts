@@ -38,11 +38,13 @@ const MIN_SPLIT_MS = MIN_SUBTITLE_MS;
 
 type UseSubtitleEditingArgs = {
   playSubtitle: (item: Pick<SubtitleItem, "start" | "end">) => void;
+  playFrom: (ms: number) => void;
 };
 
 /** Subtitle data, selection and clipboard actions shared by the Toolbar, Text Editor and Subtitle List groups. */
 export const useSubtitleEditing = ({
   playSubtitle,
+  playFrom,
 }: UseSubtitleEditingArgs) => {
   const [script, setScript] = useAtom(scriptAtom);
   const editScript = useSetAtom(editScriptAtom);
@@ -319,6 +321,15 @@ export const useSubtitleEditing = ({
     });
   };
 
+  /** Plays from the earliest start of the selection to the end of the media. */
+  const playSelectionToEnd = () => {
+    const starts = events
+      .filter((event) => selectedSet.has(event.id))
+      .map((event) => event.start);
+    if (starts.length === 0) return;
+    playFrom(Math.min(...starts));
+  };
+
   const toggleCommentSelection = () => {
     if (selectedSet.size === 0) return;
     setScript((s) => ({
@@ -385,6 +396,7 @@ export const useSubtitleEditing = ({
     playCurrent,
     playNext,
     playSelection,
+    playSelectionToEnd,
     toggleCommentSelection,
     sortByTime,
     applyLeadToSelection,

@@ -1,6 +1,8 @@
 import { ActionIcon, Group, Select, Slider, Text } from "@mantine/core";
 import {
+  FastForward,
   ListPlus,
+  ListVideo,
   Pause,
   Play,
   SkipForward,
@@ -25,11 +27,14 @@ type MediaControlsProps = {
   durationMs: number;
   canPlayCurrent: boolean;
   canPlayNext: boolean;
+  canPlaySelection: boolean;
   onSeek: (ms: number) => void;
   onTogglePlay: () => void;
   onStepFrame: (direction: 1 | -1) => void;
   onPlayCurrent: () => void;
   onPlayNext: () => void;
+  onPlaySelection: () => void;
+  onPlaySelectionToEnd: () => void;
   onInsertHere: () => void;
 };
 
@@ -39,11 +44,14 @@ export const MediaControls = ({
   durationMs,
   canPlayCurrent,
   canPlayNext,
+  canPlaySelection,
   onSeek,
   onTogglePlay,
   onStepFrame,
   onPlayCurrent,
   onPlayNext,
+  onPlaySelection,
+  onPlaySelectionToEnd,
   onInsertHere,
 }: MediaControlsProps) => {
   const currentMs = usePlayheadMs();
@@ -204,6 +212,32 @@ export const MediaControls = ({
             onClick={onPlayNext}
           >
             <SkipForward size={18} />
+          </ActionIcon>
+        </Hint>
+        <Hint
+          label="Play selected lines"
+          shortcut={hotkey("playback.playSelection")}
+        >
+          <ActionIcon
+            variant="default"
+            aria-label="Play selected lines"
+            disabled={!canPlaySelection}
+            onClick={onPlaySelection}
+          >
+            <ListVideo size={18} />
+          </ActionIcon>
+        </Hint>
+        <Hint
+          label="Play selected lines to end"
+          shortcut={hotkey("playback.playSelectionToEnd")}
+        >
+          <ActionIcon
+            variant="default"
+            aria-label="Play selected lines to end"
+            disabled={!canPlaySelection}
+            onClick={onPlaySelectionToEnd}
+          >
+            <FastForward size={18} />
           </ActionIcon>
         </Hint>
         <Hint label="Insert Here: add a new subtitle at the current time">
