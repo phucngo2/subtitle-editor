@@ -58,6 +58,7 @@ export const FileMenu = () => {
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
+        <Menu.Label>Project</Menu.Label>
         <Menu.Item
           leftSection={<FilePlus size={16} aria-hidden="true" />}
           onClick={handleNew}
@@ -79,6 +80,25 @@ export const FileMenu = () => {
             </Menu.Item>
           )}
         </FileButton>
+        <Menu.Divider />
+        <Menu.Label>Save</Menu.Label>
+        <Menu.Item
+          fw={isDirty ? 700 : undefined}
+          leftSection={<Save size={16} aria-hidden="true" />}
+          rightSection={<MenuShortcut>{hotkey("file.save")}</MenuShortcut>}
+          onClick={() => void save()}
+        >
+          Save
+        </Menu.Item>
+        <Menu.Item
+          leftSection={<FileDown size={16} aria-hidden="true" />}
+          rightSection={<MenuShortcut>{hotkey("file.saveAs")}</MenuShortcut>}
+          onClick={() => void saveAs()}
+        >
+          Save As
+        </Menu.Item>
+        <Menu.Divider />
+        <Menu.Label>Import / Export</Menu.Label>
         <FileButton onChange={handleImport} accept=".ass">
           {(props) => (
             <Menu.Item
@@ -89,22 +109,6 @@ export const FileMenu = () => {
             </Menu.Item>
           )}
         </FileButton>
-        <Menu.Item
-          leftSection={<FileDown size={16} aria-hidden="true" />}
-          rightSection={<MenuShortcut>{hotkey("file.saveAs")}</MenuShortcut>}
-          onClick={() => void saveAs()}
-        >
-          Save As
-        </Menu.Item>
-        <Menu.Item
-          fw={isDirty ? 700 : undefined}
-          leftSection={<Save size={16} aria-hidden="true" />}
-          rightSection={<MenuShortcut>{hotkey("file.save")}</MenuShortcut>}
-          onClick={() => void save()}
-        >
-          Save
-        </Menu.Item>
-        <Menu.Divider />
         <Menu.Item
           leftSection={<FileText size={16} aria-hidden="true" />}
           onClick={() => setDialog("exportText")}

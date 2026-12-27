@@ -54,6 +54,10 @@ const renderWaveform = (overrides: Partial<WaveformProps> = {}) => {
       utils.rerender(ui({ ...props, ...next })),
     track: () => utils.container.querySelector<HTMLElement>(".waveform-track")!,
     scroller: () => utils.container.querySelector<HTMLElement>(".waveform")!,
+    viewport: () =>
+      utils.container.querySelector<HTMLElement>(
+        ".waveform .mantine-ScrollArea-viewport",
+      )!,
   };
 };
 
@@ -277,15 +281,15 @@ describe("Waveform", () => {
   });
 
   it("zooms on ctrl+wheel only", () => {
-    const { props, scroller } = renderWaveform();
+    const { props, viewport } = renderWaveform();
 
-    fireEvent.wheel(scroller(), { ctrlKey: true, deltaY: -100 });
+    fireEvent.wheel(viewport(), { ctrlKey: true, deltaY: -100 });
     expect(props.onZoomBy).toHaveBeenLastCalledWith(1.2);
 
-    fireEvent.wheel(scroller(), { metaKey: true, deltaY: 100 });
+    fireEvent.wheel(viewport(), { metaKey: true, deltaY: 100 });
     expect(props.onZoomBy).toHaveBeenLastCalledWith(1 / 1.2);
 
-    fireEvent.wheel(scroller(), { deltaY: -100 });
+    fireEvent.wheel(viewport(), { deltaY: -100 });
     expect(props.onZoomBy).toHaveBeenCalledTimes(2);
   });
 

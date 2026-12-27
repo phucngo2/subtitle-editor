@@ -1,4 +1,5 @@
-import { Button, Group, Stack, Switch, Text, TextInput } from "@mantine/core";
+import { Button, Switch, Text, TextInput } from "@mantine/core";
+import { DialogContent, DialogFooter, DialogLayout } from "./DialogLayout";
 import { useEffect, useState } from "react";
 import { useSetAtom } from "jotai";
 import { findHighlightAtom } from "../../state/findHighlight";
@@ -94,37 +95,39 @@ export const FindReplaceForm = ({
   const canAct = query.length > 0 && matchingIds.length > 0;
 
   return (
-    <Stack gap="md">
-      <TextInput
-        label="Find"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.currentTarget.value);
-          setStatus(null);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && canAct) findNext();
-        }}
-        data-autofocus
-      />
-      <TextInput
-        label="Replace with"
-        value={replacement}
-        onChange={(e) => setReplacement(e.currentTarget.value)}
-      />
-      <Switch
-        label="Match case"
-        checked={matchCase}
-        onChange={(e) => setMatchCase(e.currentTarget.checked)}
-      />
-      <ScopeField {...scopeField} />
-      <Text size="sm" c="dimmed">
-        {status ??
-          (query
-            ? `${occurrences} match(es) in ${matchingIds.length} subtitle(s).`
-            : "Type text to find.")}
-      </Text>
-      <Group justify="flex-end" gap="xs">
+    <DialogLayout>
+      <DialogContent>
+        <TextInput
+          label="Find"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.currentTarget.value);
+            setStatus(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && canAct) findNext();
+          }}
+          data-autofocus
+        />
+        <TextInput
+          label="Replace with"
+          value={replacement}
+          onChange={(e) => setReplacement(e.currentTarget.value)}
+        />
+        <Switch
+          label="Match case"
+          checked={matchCase}
+          onChange={(e) => setMatchCase(e.currentTarget.checked)}
+        />
+        <ScopeField {...scopeField} />
+        <Text size="sm" c="dimmed">
+          {status ??
+            (query
+              ? `${occurrences} match(es) in ${matchingIds.length} subtitle(s).`
+              : "Type text to find.")}
+        </Text>
+      </DialogContent>
+      <DialogFooter>
         <Button variant="default" onClick={findNext} disabled={!canAct}>
           Find next
         </Button>
@@ -134,7 +137,7 @@ export const FindReplaceForm = ({
         <Button onClick={replaceAll} disabled={!canAct}>
           Replace all
         </Button>
-      </Group>
-    </Stack>
+      </DialogFooter>
+    </DialogLayout>
   );
 };

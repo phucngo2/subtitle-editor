@@ -1,7 +1,8 @@
 import { Button, Group, Menu, Text } from "@mantine/core";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Pencil } from "lucide-react";
-import { APP_ICON, EDIT_ITEMS, NAV_ITEMS } from "../config/navigation";
+import { Fragment } from "react";
+import { APP_ICON, EDIT_GROUPS, NAV_ITEMS } from "../config/navigation";
 import { useHotkeyLabels } from "../hooks/useHotkeyLabels";
 import { isDirtyAtom } from "../state/script";
 import { updateAvailableAtom } from "../state/update";
@@ -23,19 +24,25 @@ export const TopNav = () => {
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
-        {EDIT_ITEMS.map(({ id, label, icon: Icon, hotkey: hotkeyId }) => (
-          <Menu.Item
-            key={id}
-            leftSection={<Icon size={16} aria-hidden="true" />}
-            rightSection={
-              hotkeyId ? (
-                <span className="tooltip-shortcut">{hotkey(hotkeyId)}</span>
-              ) : null
-            }
-            onClick={() => setDialog(id)}
-          >
-            {label}
-          </Menu.Item>
+        {EDIT_GROUPS.map((group, index) => (
+          <Fragment key={group.label}>
+            {index > 0 && <Menu.Divider />}
+            <Menu.Label>{group.label}</Menu.Label>
+            {group.items.map(({ id, label, icon: Icon, hotkey: hotkeyId }) => (
+              <Menu.Item
+                key={id}
+                leftSection={<Icon size={16} aria-hidden="true" />}
+                rightSection={
+                  hotkeyId ? (
+                    <span className="tooltip-shortcut">{hotkey(hotkeyId)}</span>
+                  ) : null
+                }
+                onClick={() => setDialog(id)}
+              >
+                {label}
+              </Menu.Item>
+            ))}
+          </Fragment>
         ))}
       </Menu.Dropdown>
     </Menu>

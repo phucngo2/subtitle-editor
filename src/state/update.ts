@@ -4,7 +4,7 @@ import packageJson from "../../package.json";
 import { isNewerVersion } from "../utils/update";
 
 /** When false, the app does not contact GitHub for a newer release. */
-export const updateCheckEnabledAtom = atomWithStorage("app.updateCheck", true);
+export const updateCheckEnabledAtom = atomWithStorage("app.updateCheck", false);
 
 /** Newest published release version, or null until the check succeeds. */
 export const latestVersionAtom = atom<string | null>(null);

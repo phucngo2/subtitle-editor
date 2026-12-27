@@ -13,7 +13,10 @@ import { dialogAtom } from "../state/ui";
 import { FindReplaceDialog } from "./dialogs/FindReplaceDialog";
 import { ExportTextDialog } from "./dialogs/ExportTextDialog";
 import { ShiftTimesDialog } from "./dialogs/ShiftTimesDialog";
+import { ColorPickerDialog } from "./dialogs/ColorPickerDialog";
 import { LeadInOutDialog } from "./dialogs/LeadInOutDialog";
+import { TimingPostProcessDialog } from "./dialogs/TimingPostProcessDialog";
+import { ResampleDialog } from "./dialogs/ResampleDialog";
 import { StylesDialog } from "./dialogs/StylesDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 
@@ -25,6 +28,9 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   find: <FindReplaceDialog />,
   shift: <ShiftTimesDialog />,
   lead: <LeadInOutDialog />,
+  postProcess: <TimingPostProcessDialog />,
+  colorPicker: <ColorPickerDialog />,
+  resample: <ResampleDialog />,
   exportText: <ExportTextDialog />,
 };
 
@@ -78,10 +84,10 @@ export const DialogModal = () => {
           <Modal.Title>{title}</Modal.Title>
           <Modal.CloseButton />
         </Modal.Header>
-        {/* The body's top padding matches the header's bottom padding. Mantine removes it next to a header. */}
+        {/* No padding here: each dialog's content scrolls edge to edge and its footer spans the full width. */}
         <Modal.Body
           style={{
-            paddingTop: "var(--mb-padding)",
+            padding: 0,
             // Text without an explicit size inherits this, so dialog body text uses the small size.
             "--text-fz": "var(--mantine-font-size-sm)",
           }}

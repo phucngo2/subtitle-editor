@@ -1,8 +1,10 @@
 import { ActionIcon, Group, Select, Slider, Text } from "@mantine/core";
+import { useAtom } from "jotai";
 import {
   FastForward,
   ListPlus,
   ListVideo,
+  Move,
   Pause,
   Play,
   SkipForward,
@@ -15,6 +17,8 @@ import {
 import { useEffect, useState, type RefObject } from "react";
 import { useHotkeyLabels } from "../../hooks/useHotkeyLabels";
 import { usePlayheadMs } from "../../state/playhead";
+import { typesettingModeAtom } from "../../state/typesetting";
+
 import { formatAssTimeMs } from "../../utils/ass/ass";
 import { Hint } from "./Hint";
 
@@ -92,6 +96,7 @@ export const MediaControls = ({
 
   const shownMs = scrubMs ?? currentMs;
   const hotkey = useHotkeyLabels();
+  const [typesetting, setTypesetting] = useAtom(typesettingModeAtom);
 
   return (
     <>
@@ -247,6 +252,16 @@ export const MediaControls = ({
             onClick={onInsertHere}
           >
             <ListPlus size={18} />
+          </ActionIcon>
+        </Hint>
+        <Hint label="Visual typesetting: drag position, rotation, clip and scale on the video">
+          <ActionIcon
+            variant={typesetting ? "filled" : "default"}
+            aria-label="Visual typesetting"
+            aria-pressed={typesetting}
+            onClick={() => setTypesetting((value) => !value)}
+          >
+            <Move size={18} />
           </ActionIcon>
         </Hint>
       </Group>

@@ -1,11 +1,5 @@
-import {
-  Button,
-  Group,
-  SegmentedControl,
-  Stack,
-  Switch,
-  Text,
-} from "@mantine/core";
+import { DialogContent, DialogFooter, DialogLayout } from "./DialogLayout";
+import { Button, SegmentedControl, Switch, Text } from "@mantine/core";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useState } from "react";
 import { scriptAtom } from "../../state/script";
@@ -115,56 +109,57 @@ export const ExportTextDialog = () => {
   };
 
   return (
-    <Stack gap="lg">
-      <SettingsGroup title="Format">
-        <SegmentedControl
-          fullWidth
-          value={format}
-          onChange={(value) => setFormat(value as ExportFormat)}
-          data={FORMAT_OPTIONS.map((option) => ({
-            value: option.value,
-            label: option.label,
-          }))}
-        />
-        <Text size="sm" c="dimmed">
-          {
-            FORMAT_OPTIONS.find((option) => option.value === format)
-              ?.description
-          }
-        </Text>
-      </SettingsGroup>
-
-      {timed ? (
-        <></>
-      ) : (
-        <SettingsGroup
-          title="Timestamps"
-          action={
-            <Switch
-              checked={withTimestamps}
-              onChange={(event) =>
-                setWithTimestamps(event.currentTarget.checked)
-              }
-              aria-label="Include timestamps"
-            />
-          }
-        >
-          {withTimestamps && (
-            <SegmentedControl
-              fullWidth
-              value={timeFormat}
-              onChange={(value) => setTimeFormat(value as TimeFormat)}
-              data={TIME_FORMAT_OPTIONS}
-            />
-          )}
+    <DialogLayout>
+      <DialogContent>
+        <SettingsGroup title="Format">
+          <SegmentedControl
+            fullWidth
+            value={format}
+            onChange={(value) => setFormat(value as ExportFormat)}
+            data={FORMAT_OPTIONS.map((option) => ({
+              value: option.value,
+              label: option.label,
+            }))}
+          />
+          <Text size="sm" c="dimmed">
+            {
+              FORMAT_OPTIONS.find((option) => option.value === format)
+                ?.description
+            }
+          </Text>
         </SettingsGroup>
-      )}
 
-      <SettingsGroup title="Lines">
-        <ScopeField {...scopeField} />
-      </SettingsGroup>
+        {timed ? (
+          <></>
+        ) : (
+          <SettingsGroup
+            title="Timestamps"
+            action={
+              <Switch
+                checked={withTimestamps}
+                onChange={(event) =>
+                  setWithTimestamps(event.currentTarget.checked)
+                }
+                aria-label="Include timestamps"
+              />
+            }
+          >
+            {withTimestamps && (
+              <SegmentedControl
+                fullWidth
+                value={timeFormat}
+                onChange={(value) => setTimeFormat(value as TimeFormat)}
+                data={TIME_FORMAT_OPTIONS}
+              />
+            )}
+          </SettingsGroup>
+        )}
 
-      <Group justify="space-between" wrap="nowrap">
+        <SettingsGroup title="Lines">
+          <ScopeField {...scopeField} />
+        </SettingsGroup>
+      </DialogContent>
+      <DialogFooter justify="space-between">
         <Text size="sm" c={items.length ? "dimmed" : "red"}>
           {items.length
             ? `${count} will be exported`
@@ -176,7 +171,7 @@ export const ExportTextDialog = () => {
         >
           {format === "copy" ? "Copy" : `Export .${EXPORT_EXTENSION[format]}`}
         </Button>
-      </Group>
-    </Stack>
+      </DialogFooter>
+    </DialogLayout>
   );
 };

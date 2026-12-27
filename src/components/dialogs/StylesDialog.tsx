@@ -157,10 +157,16 @@ export const StylesDialog = () => {
   return (
     <div className="styles-dialog">
       <div className="styles-dialog-main">
-        <div className="styles-dialog-sidebar">
-          {styleControls}
-          {previewStyle && <StylePreview style={previewStyle} />}
-        </div>
+        <ScrollArea
+          className="styles-dialog-sidebar"
+          type="auto"
+          scrollbars="y"
+        >
+          <Stack gap="md" className="styles-dialog-sidebar-inner">
+            {styleControls}
+            {previewStyle && <StylePreview style={previewStyle} />}
+          </Stack>
+        </ScrollArea>
         <ScrollArea className="styles-dialog-body" type="auto" scrollbars="y">
           <Stack gap="md" className="styles-dialog-form">
             {error && (
@@ -185,11 +191,7 @@ export const StylesDialog = () => {
           </Stack>
         </ScrollArea>
       </div>
-      <Group
-        className="styles-dialog-footer"
-        justify="space-between"
-        wrap="nowrap"
-      >
+      <Group className="dialog-footer" justify="space-between" wrap="nowrap">
         <Group gap="xs">
           <Button
             variant="default"

@@ -1,4 +1,5 @@
-import { Button, Checkbox, Group, Stack, Text } from "@mantine/core";
+import { Button, Checkbox, Group, Text } from "@mantine/core";
+import { DialogContent, DialogFooter, DialogLayout } from "./DialogLayout";
 import { useState } from "react";
 import { NumberField } from "../NumberField";
 import type { SubtitleItem } from "../../utils/ass/types";
@@ -39,42 +40,44 @@ export const ShiftTimesForm = ({
   };
 
   return (
-    <Stack gap="md">
-      <NumberField
-        label="Offset"
-        description="Negative values move subtitles earlier."
-        value={offsetMs}
-        onChange={(value) => setOffsetMs(Number(value) || 0)}
-        suffix=" ms"
-        allowNegative
-        allowDecimal={false}
-        step={100}
-        data-autofocus
-      />
-      <Group gap="md">
-        <Checkbox
-          label="Start"
-          checked={moveStart}
-          onChange={(e) => setMoveStart(e.currentTarget.checked)}
+    <DialogLayout>
+      <DialogContent>
+        <NumberField
+          label="Offset"
+          description="Negative values move subtitles earlier."
+          value={offsetMs}
+          onChange={(value) => setOffsetMs(Number(value) || 0)}
+          suffix=" ms"
+          allowNegative
+          allowDecimal={false}
+          step={100}
+          data-autofocus
         />
-        <Checkbox
-          label="End"
-          checked={moveEnd}
-          onChange={(e) => setMoveEnd(e.currentTarget.checked)}
-        />
-      </Group>
-      <ScopeField {...scopeField} />{" "}
-      <Text size="sm" c="dimmed">
-        {affected} subtitle(s) will be affected.
-      </Text>
-      <Group justify="flex-end" gap="xs">
+        <Group gap="md">
+          <Checkbox
+            label="Start"
+            checked={moveStart}
+            onChange={(e) => setMoveStart(e.currentTarget.checked)}
+          />
+          <Checkbox
+            label="End"
+            checked={moveEnd}
+            onChange={(e) => setMoveEnd(e.currentTarget.checked)}
+          />
+        </Group>
+        <ScopeField {...scopeField} />{" "}
+        <Text size="sm" c="dimmed">
+          {affected} subtitle(s) will be affected.
+        </Text>
+      </DialogContent>
+      <DialogFooter>
         <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
         <Button onClick={apply} disabled={!canApply}>
           Apply
         </Button>
-      </Group>
-    </Stack>
+      </DialogFooter>
+    </DialogLayout>
   );
 };

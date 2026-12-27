@@ -1,4 +1,5 @@
-import { Button, Group, Stack, Text } from "@mantine/core";
+import { Button, Text } from "@mantine/core";
+import { DialogContent, DialogFooter, DialogLayout } from "./DialogLayout";
 import { useState } from "react";
 import { NumberField } from "../NumberField";
 import type { SubtitleItem } from "../../utils/ass/types";
@@ -33,38 +34,40 @@ export const LeadInOutForm = ({
   };
 
   return (
-    <Stack gap="md">
-      <NumberField
-        label="Lead in"
-        description="Extends each subtitle's start earlier by this amount, stopping before the previous subtitle."
-        value={leadInMs}
-        onChange={(value) => setLeadInMs(Math.max(0, Number(value) || 0))}
-        suffix=" ms"
-        allowDecimal={false}
-        step={100}
-        data-autofocus
-      />
-      <NumberField
-        label="Lead out"
-        description="Extends each subtitle's end later by this amount, stopping before the next subtitle."
-        value={leadOutMs}
-        onChange={(value) => setLeadOutMs(Math.max(0, Number(value) || 0))}
-        suffix=" ms"
-        allowDecimal={false}
-        step={100}
-      />
-      <ScopeField {...scopeField} />{" "}
-      <Text size="sm" c="dimmed">
-        {affected} subtitle(s) will be affected.
-      </Text>
-      <Group justify="flex-end" gap="xs">
+    <DialogLayout>
+      <DialogContent>
+        <NumberField
+          label="Lead in"
+          description="Extends each subtitle's start earlier by this amount, stopping before the previous subtitle."
+          value={leadInMs}
+          onChange={(value) => setLeadInMs(Math.max(0, Number(value) || 0))}
+          suffix=" ms"
+          allowDecimal={false}
+          step={100}
+          data-autofocus
+        />
+        <NumberField
+          label="Lead out"
+          description="Extends each subtitle's end later by this amount, stopping before the next subtitle."
+          value={leadOutMs}
+          onChange={(value) => setLeadOutMs(Math.max(0, Number(value) || 0))}
+          suffix=" ms"
+          allowDecimal={false}
+          step={100}
+        />
+        <ScopeField {...scopeField} />{" "}
+        <Text size="sm" c="dimmed">
+          {affected} subtitle(s) will be affected.
+        </Text>
+      </DialogContent>
+      <DialogFooter>
         <Button variant="default" onClick={onClose}>
           Cancel
         </Button>
         <Button onClick={apply} disabled={!canApply}>
           Apply
         </Button>
-      </Group>
-    </Stack>
+      </DialogFooter>
+    </DialogLayout>
   );
 };

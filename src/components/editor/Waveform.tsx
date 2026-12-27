@@ -1,3 +1,4 @@
+import { ScrollArea } from "@mantine/core";
 import {
   useEffect,
   useMemo,
@@ -521,11 +522,14 @@ export const Waveform = ({
       {!hasMedia && (
         <div className="waveform-empty">Open media to see its waveform.</div>
       )}
-      <div
-        ref={scrollRef}
+      <ScrollArea.Autosize
+        viewportRef={scrollRef}
+        onScrollPositionChange={({ x }) => setScrollLeft(x)}
+        mah={300}
+        type="auto"
+        scrollbars="xy"
         className="waveform"
         hidden={!hasMedia}
-        onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
       >
         <div
           ref={trackRef}
@@ -644,7 +648,7 @@ export const Waveform = ({
           )}
           <Playhead pxPerSecond={pxPerSecond} />
         </div>
-      </div>
+      </ScrollArea.Autosize>
     </>
   );
 };
