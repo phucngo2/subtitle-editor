@@ -22,7 +22,8 @@ import {
 } from "@/modules/timeline/state/playhead";
 import type { SubtitleItem } from "@/modules/ass/utils/types";
 import { decodeWaveform } from "@/modules/media/utils/media";
-import { stepFrame } from "@/modules/timeline/utils/timeline";
+import { stepFrame, stepFrameInTimes } from "@/modules/timeline/utils/timeline";
+import { frameTimesAtom } from "@/modules/media/state/frameTimes";
 
 /** Media loading, transport and playhead state for the Media Player group. */
 export const useMediaPlayback = () => {
@@ -33,6 +34,7 @@ export const useMediaPlayback = () => {
   const [peaks, setPeaks] = useState<Float32Array | null>(null);
   const [spectrum, setSpectrum] = useState<Uint8Array | null>(null);
   const frameRate = useAtomValue(frameRateAtom);
+  const [frameTimes, setFrameTimes] = useAtom(frameTimesAtom);
   const defaultZoom = useAtomValue(defaultVideoZoomAtom);
   const waveformDensity = useAtomValue(waveformDensityAtom);
   const spectrumQuality = useAtomValue(spectrumQualityAtom);
@@ -73,6 +75,7 @@ export const useMediaPlayback = () => {
     setMediaDurationMs(0);
     setPeaks(null);
     setSpectrum(null);
+    setFrameTimes([]);
     setPlayheadMs(0);
     // A dummy video's track is silence, so there is no waveform worth decoding.
     if (dummyVideo?.file === file) return;
@@ -155,7 +158,11 @@ export const useMediaPlayback = () => {
       : !wasPlaying && cursorIsCurrent
         ? cursor
         : videoMs;
-    const next = stepFrame(fromMs, frameRate, direction);
+    // With real frame times, stay put at the first or last frame instead of inventing one on the grid.
+    const next =
+      frameTimes.length > 0
+        ? (stepFrameInTimes(frameTimes, fromMs, direction) ?? fromMs)
+        : stepFrame(fromMs, frameRate, direction);
     seek(
       hasVideo && mediaDurationMs > 0 ? Math.min(next, mediaDurationMs) : next,
     );

@@ -212,7 +212,8 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
 
   const handleVideoClick = (event: MouseEvent<HTMLVideoElement>) => {
     if (!picking) {
-      media.togglePlayback();
+      // Visual typesetting uses clicks on the video for its own handles, so it must not start playback.
+      if (!typesetting) media.togglePlayback();
       return;
     }
     // Clicks in the letterbox sample nothing, so picking stays active.
@@ -302,6 +303,7 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
         )}
         {mediaUrl && typesetting && activeItem && (
           <TypesettingOverlay
+            key={activeItem.id}
             videoRef={mediaRef}
             script={script}
             item={activeItem}

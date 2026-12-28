@@ -1,4 +1,5 @@
 import {
+  Camera,
   Captions,
   Clapperboard,
   Clock,
@@ -41,6 +42,8 @@ export type DialogId =
   | "tags"
   | "scriptProperties"
   | "keyframes"
+  | "frameTimes"
+  | "snapshotAudio"
   | "goTo"
   | "translation"
   | "fontsCheck"
@@ -158,6 +161,8 @@ export const FILE_ITEMS: DialogItem[] = [
     icon: Info,
   },
   { id: "keyframes", label: "Keyframes", icon: KeyRound },
+  { id: "frameTimes", label: "Frame Times", icon: Clock },
+  { id: "snapshotAudio", label: "Snapshot & Audio", icon: Camera },
   { id: "dummyVideo", label: "Open Dummy Video", icon: Clapperboard },
 ];
 

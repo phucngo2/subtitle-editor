@@ -29,6 +29,8 @@ export type AssExtraSection = {
 export type AssScript = {
   /** [Script Info] key/value pairs in file order. */
   info: Record<string, string>;
+  /** `;` comment lines at the top of [Script Info], kept as written. */
+  infoComments?: string[];
   /** Column names from the [V4+ Styles] Format line, in order. */
   styleFormat: string[];
   styles: AssStyle[];

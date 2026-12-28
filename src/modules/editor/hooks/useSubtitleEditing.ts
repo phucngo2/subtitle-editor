@@ -2,6 +2,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
 import { editScriptAtom, scriptAtom } from "@/modules/ass/state/script";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
+import { frameTimesAtom } from "@/modules/media/state/frameTimes";
 import { autoPlayOnCommitAtom } from "@/modules/timeline/state/timelineDisplay";
 import {
   followingDurationAtom,
@@ -63,6 +64,7 @@ export const useSubtitleEditing = ({
   const [selectedIds, setSelectedIds] = useAtom(selectedIdsAtom);
   const [reveal, setReveal] = useAtom(revealAtom);
   const frameRate = useAtomValue(frameRateAtom);
+  const frameTimes = useAtomValue(frameTimesAtom);
   const autoPlayOnCommit = useAtomValue(autoPlayOnCommitAtom);
   const subtitleDuration = useAtomValue(subtitleDurationAtom);
   const followingDuration = useAtomValue(followingDurationAtom);
@@ -204,7 +206,7 @@ export const useSubtitleEditing = ({
     const result = splitSubtitle(
       events,
       activeId,
-      snapToFrame(getPlayheadMs(), frameRate),
+      snapToFrame(getPlayheadMs(), frameRate, frameTimes),
       MIN_SPLIT_MS,
     );
     if (!result) {
@@ -458,7 +460,7 @@ export const useSubtitleEditing = ({
       ...s,
       events: s.events.map((event) =>
         event.id === activeId
-          ? nudgeFrame(event, field, direction, frameRate)
+          ? nudgeFrame(event, field, direction, frameRate, frameTimes)
           : event,
       ),
     }));

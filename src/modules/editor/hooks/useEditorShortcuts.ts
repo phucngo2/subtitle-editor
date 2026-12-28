@@ -6,6 +6,7 @@ import {
 } from "@/modules/hotkeys/config/hotkeys";
 import { useSaveDocument } from "@/modules/ass/hooks/useSaveDocument";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
+import { frameTimesAtom } from "@/modules/media/state/frameTimes";
 import {
   karaokeModeAtom,
   showKaraokeControlsAtom,
@@ -70,6 +71,7 @@ export const useEditorShortcuts = ({
   const setKaraokeMode = useSetAtom(karaokeModeAtom);
   const showKaraokeControls = useAtomValue(showKaraokeControlsAtom);
   const frameRate = useAtomValue(frameRateAtom);
+  const frameTimes = useAtomValue(frameTimesAtom);
   const bindings = useAtomValue(hotkeyBindingsAtom);
   const { save, saveAs, unlinkTarget } = useSaveDocument(notify);
 
@@ -114,7 +116,7 @@ export const useEditorShortcuts = ({
     "subtitle.setStart": () => {
       const item = editing.activeItem;
       if (!item) return;
-      const start = snapToFrame(getPlayheadMs(), frameRate);
+      const start = snapToFrame(getPlayheadMs(), frameRate, frameTimes);
       // Moves the end along when the playhead passes it, keeping the subtitle at least MIN_SUBTITLE_MS long.
       editing.patchActive({
         start,
@@ -124,7 +126,7 @@ export const useEditorShortcuts = ({
     "subtitle.setEnd": () => {
       const item = editing.activeItem;
       if (!item) return;
-      const end = snapToFrame(getPlayheadMs(), frameRate);
+      const end = snapToFrame(getPlayheadMs(), frameRate, frameTimes);
       // Keeps the subtitle at least MIN_SUBTITLE_MS long when the playhead is before its start.
       editing.patchActive({
         end: Math.max(end, item.start + MIN_SUBTITLE_MS),

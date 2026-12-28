@@ -27,8 +27,11 @@ pub fn run() {
             greet,
             commands::update::fetch_latest_version,
             commands::keyframes::detect_keyframes,
+            commands::frames::detect_frame_times,
             commands::ffmpeg::ffmpeg_status,
-            commands::ffmpeg::download_ffmpeg
+            commands::ffmpeg::download_ffmpeg,
+            commands::export::export_snapshot,
+            commands::export::extract_audio
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

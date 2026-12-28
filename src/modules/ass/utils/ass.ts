@@ -46,7 +46,12 @@ const EVENT_FORMAT = [
 
 export const createEmptyScript = (): AssScript => {
   return {
-    info: { ScriptType: "v4.00+", PlayResX: "1920", PlayResY: "1080" },
+    info: {
+      ScriptType: "v4.00+",
+      PlayResX: "1920",
+      PlayResY: "1080",
+      ScaledBorderAndShadow: "yes",
+    },
     styleFormat: DEFAULT_STYLE_FORMAT,
     styles: [
       {
@@ -170,6 +175,10 @@ export const parseAss = (content: string): AssScript => {
       extraSection.lines.push(rawLine);
       continue;
     }
+    if (section === "script info" && line.startsWith(";")) {
+      (script.infoComments ??= []).push(line.trimEnd());
+      continue;
+    }
     if (line.trim() === "" || line.startsWith(";")) continue;
 
     const colon = line.indexOf(":");
@@ -235,6 +244,7 @@ export const serializeAss = (script: AssScript): string => {
   const out: string[] = [];
 
   out.push("[Script Info]");
+  out.push(...(script.infoComments ?? []));
   const info = { ScriptType: "v4.00+", ...script.info };
   for (const [key, value] of Object.entries(info)) {
     out.push(`${key}: ${value}`);

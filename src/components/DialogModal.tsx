@@ -23,7 +23,9 @@ import { SelectByStyleDialog } from "@/modules/tools/components/SelectByStyleDia
 import { AdvancedSelectDialog } from "@/modules/tools/components/AdvancedSelectDialog";
 import { TagEditorDialog } from "@/modules/tools/components/TagEditorDialog";
 import { ScriptPropertiesDialog } from "@/modules/ass/components/ScriptPropertiesDialog";
+import { FrameTimesDialog } from "@/modules/media/components/FrameTimesDialog";
 import { KeyframesDialog } from "@/modules/media/components/KeyframesDialog";
+import { SnapshotAudioDialog } from "@/modules/media/components/SnapshotAudioDialog";
 import { GoToDialog } from "@/modules/tools/components/GoToDialog";
 import { TranslationAssistantDialog } from "@/modules/tools/components/TranslationAssistantDialog";
 import { FontsCheckerDialog } from "@/modules/styles/components/FontsCheckerDialog";
@@ -52,6 +54,8 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   tags: <TagEditorDialog />,
   scriptProperties: <ScriptPropertiesDialog />,
   keyframes: <KeyframesDialog />,
+  frameTimes: <FrameTimesDialog />,
+  snapshotAudio: <SnapshotAudioDialog />,
   goTo: <GoToDialog />,
   translation: <TranslationAssistantDialog />,
   fontsCheck: <FontsCheckerDialog />,

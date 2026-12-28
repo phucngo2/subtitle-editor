@@ -1,6 +1,7 @@
 import { useAtom, useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
+import { frameTimesAtom } from "@/modules/media/state/frameTimes";
 import {
   karaokeModeAtom,
   showKaraokeControlsAtom,
@@ -49,6 +50,7 @@ export const TimelineGroup = ({
   tap,
 }: TimelineGroupProps) => {
   const frameRate = useAtomValue(frameRateAtom);
+  const frameTimes = useAtomValue(frameTimesAtom);
   const showWaveform = useAtomValue(showWaveformAtom);
   const showSpectrum = useAtomValue(showSpectrumAtom);
   const [karaokeOn, setKaraokeMode] = useAtom(karaokeModeAtom);
@@ -123,6 +125,7 @@ export const TimelineGroup = ({
         pxPerSecond={timeline.effectivePx}
         rulerDivisions={rulerDivisions}
         frameRate={frameRate}
+        frameTimes={frameTimes}
         events={editing.events}
         selectedIds={editing.selectedSet}
         draggableId={

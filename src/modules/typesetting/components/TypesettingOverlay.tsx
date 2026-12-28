@@ -6,11 +6,13 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { Button, Group, SegmentedControl } from "@mantine/core";
 import type { AssScript, SubtitleItem } from "@/modules/ass/utils/types";
 import {
   getVideoViewport,
   videoDisplaySize,
 } from "@/modules/media/utils/media";
+import { getPlayheadMs } from "@/modules/timeline/state/playhead";
 import {
   alignmentColumn,
   alignmentRow,
@@ -24,6 +26,17 @@ import {
   type Point,
   type TypesettingTags,
 } from "@/modules/typesetting/utils/typesetting";
+import {
+  drawingText,
+  moveAtTime,
+  normalizePoints,
+  polygonPath,
+  readMove,
+  removeDrawing,
+  replaceTag,
+  vectorClipTag,
+  writeMove,
+} from "@/modules/typesetting/utils/shapes";
 
 const ROTATE_DISTANCE_PX = 56;
 
@@ -35,7 +48,25 @@ type TypesettingOverlayProps = {
 };
 
 type Picture = { left: number; top: number; width: number; height: number };
-type DragUpdate = (pointer: Point, start: Point) => Partial<TypesettingTags>;
+type Tool = "drag" | "move" | "vectorClip" | "drawing";
+/** A drag edits the event text. Each move starts from the original text, so the transform is pure. */
+type DragUpdate = (pointer: Point, start: Point) => (text: string) => string;
+
+const TOOLS: { value: Tool; label: string }[] = [
+  { value: "drag", label: "Drag" },
+  { value: "move", label: "Move" },
+  { value: "vectorClip", label: "Vector clip" },
+  { value: "drawing", label: "Drawing" },
+];
+
+const CLIP_PATTERN = /^\\i?clip\(/;
+
+const tagsEdit =
+  (changes: Partial<TypesettingTags>): ((text: string) => string) =>
+  (text) =>
+    writeTypesettingTags(text, changes);
+
+const unchanged = (text: string) => text;
 
 const numberOr = (value: string | undefined, fallback: number) => {
   const parsed = parseFloat(value ?? "");
@@ -109,8 +140,11 @@ export const TypesettingOverlay = ({
 }: TypesettingOverlayProps) => {
   const overlayRef = useRef<HTMLDivElement>(null);
   const [picture, setPicture] = useState<Picture | null>(null);
-  const [draft, setDraft] = useState<Partial<TypesettingTags>>({});
-  const draftRef = useRef<Partial<TypesettingTags>>({});
+  const [tool, setTool] = useState<Tool>("drag");
+  const [points, setPoints] = useState<Point[]>([]);
+  // The event text while a drag is in progress; null when idle.
+  const [draftText, setDraftText] = useState<string | null>(null);
+  const draftRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     const video = videoRef.current;
@@ -159,12 +193,10 @@ export const TypesettingOverlay = ({
     x: numberOr(script.info.PlayResX, 1920),
     y: numberOr(script.info.PlayResY, 1080),
   };
+  const displayText = draftText ?? item.text;
   const style = script.styles.find((s) => s.Name === item.style);
-  const tags: TypesettingTags = {
-    ...readTypesettingTags(item.text),
-    ...draft,
-  };
-  const alignment = readAlignment(item.text, numberOr(style?.Alignment, 2));
+  const tags = readTypesettingTags(displayText);
+  const alignment = readAlignment(displayText, numberOr(style?.Alignment, 2));
   const anchor =
     tags.pos ??
     defaultAnchor(
@@ -210,46 +242,60 @@ export const TypesettingOverlay = ({
     };
   };
 
-  // Tracks the pointer until release, then commits the whole drag as one edit.
-  const beginDrag = (event: ReactPointerEvent, update: DragUpdate) => {
+  // Tracks the pointer until release. Each move calls `onMove` with the pointer and the start point.
+  const trackPointer = (
+    event: ReactPointerEvent,
+    onMove: (pointer: Point, start: Point) => void,
+    onEnd: () => void,
+  ) => {
     event.preventDefault();
     event.stopPropagation();
     const start = toPlayRes(event.clientX, event.clientY);
-    const move = (e: PointerEvent) => {
-      draftRef.current = {
-        ...draftRef.current,
-        ...update(toPlayRes(e.clientX, e.clientY), start),
-      };
-      setDraft(draftRef.current);
-    };
+    const move = (e: PointerEvent) =>
+      onMove(toPlayRes(e.clientX, e.clientY), start);
     const end = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
-      const changes = draftRef.current;
-      draftRef.current = {};
-      setDraft({});
-      if (Object.keys(changes).length > 0) {
-        onCommit(writeTypesettingTags(item.text, changes));
-      }
+      onEnd();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
   };
 
-  const dragPosition = (event: ReactPointerEvent) =>
-    beginDrag(event, (p, s) => ({
-      pos: {
-        x: round(anchor.x + p.x - s.x),
-        y: round(anchor.y + p.y - s.y),
+  // A drag previews its edit as draft text, then commits the whole drag as one edit on release.
+  const beginDrag = (event: ReactPointerEvent, update: DragUpdate) =>
+    trackPointer(
+      event,
+      (pointer, start) => {
+        draftRef.current = update(pointer, start)(item.text);
+        setDraftText(draftRef.current);
       },
-    }));
+      () => {
+        const next = draftRef.current;
+        draftRef.current = null;
+        setDraftText(null);
+        if (next !== null && next !== item.text) onCommit(next);
+      },
+    );
+
+  const dragPosition = (event: ReactPointerEvent) =>
+    beginDrag(event, (p, s) =>
+      tagsEdit({
+        pos: {
+          x: round(anchor.x + p.x - s.x),
+          y: round(anchor.y + p.y - s.y),
+        },
+      }),
+    );
 
   const dragOrigin = (event: ReactPointerEvent, origin: Point) =>
-    beginDrag(event, (p, s) => ({
-      org: { x: round(origin.x + p.x - s.x), y: round(origin.y + p.y - s.y) },
-    }));
+    beginDrag(event, (p, s) =>
+      tagsEdit({
+        org: { x: round(origin.x + p.x - s.x), y: round(origin.y + p.y - s.y) },
+      }),
+    );
 
   // Angle from the rotation centre to the pointer. ASS rotates counter-clockwise on screen.
   const dragRotation = (event: ReactPointerEvent) =>
@@ -257,7 +303,7 @@ export const TypesettingOverlay = ({
       const dx = p.x - centre.x;
       const dy = p.y - centre.y;
       const degrees = (Math.atan2(-dx, -dy) * 180) / Math.PI;
-      return { frz: round(degrees) };
+      return tagsEdit({ frz: round(degrees) });
     });
 
   const dragClipEdge = (event: ReactPointerEvent, edge: keyof ClipRect) => {
@@ -276,7 +322,7 @@ export const TypesettingOverlay = ({
       const bounded = lower
         ? Math.min(next, limit - 1)
         : Math.max(next, limit + 1);
-      return { clip: { ...frame, [edge]: round(bounded) } };
+      return tagsEdit({ clip: { ...frame, [edge]: round(bounded) } });
     });
   };
 
@@ -290,17 +336,109 @@ export const TypesettingOverlay = ({
 
   const dragScaleX = (event: ReactPointerEvent) =>
     beginDrag(event, (p, s) => {
-      if (textWidth <= 0) return {};
+      if (textWidth <= 0) return unchanged;
       const grown = boxWidth + widthFactor * (p.x - s.x);
-      return { fscx: Math.max(1, Math.round((grown / textWidth) * 100)) };
+      return tagsEdit({
+        fscx: Math.max(1, Math.round((grown / textWidth) * 100)),
+      });
     });
 
   const dragScaleY = (event: ReactPointerEvent) =>
     beginDrag(event, (p, s) => {
-      if (fontSize <= 0) return {};
+      if (fontSize <= 0) return unchanged;
       const grown = boxHeight + heightFactor * (p.y - s.y);
-      return { fscy: Math.max(1, Math.round((grown / fontSize) * 100)) };
+      return tagsEdit({
+        fscy: Math.max(1, Math.round((grown / fontSize) * 100)),
+      });
     });
+
+  // Moves one end of the \move by the pointer delta, from its position in the original text.
+  const dragMoveEnd = (event: ReactPointerEvent, edge: "from" | "to") => {
+    const origin = edge === "from" ? currentMove?.from : currentMove?.to;
+    if (!origin) return;
+    beginDrag(event, (p, s) => (text) => {
+      const current = readMove(text);
+      if (!current) return text;
+      return writeMove(text, {
+        ...current,
+        [edge]: {
+          x: round(origin.x + p.x - s.x),
+          y: round(origin.y + p.y - s.y),
+        },
+      });
+    });
+  };
+
+  // Sets the move's start or end to the current anchor, at the playhead's time within the line.
+  const setMoveEdge = (edge: "start" | "end") =>
+    onCommit(
+      moveAtTime(
+        item.text,
+        anchor,
+        edge,
+        getPlayheadMs() - item.start,
+        item.end - item.start,
+      ),
+    );
+
+  const addPoint = (event: ReactPointerEvent) => {
+    setPoints((current) => [
+      ...current,
+      toPlayRes(event.clientX, event.clientY),
+    ]);
+  };
+
+  const dragPoint = (event: ReactPointerEvent, index: number) => {
+    const origin = points[index];
+    if (!origin) return;
+    trackPointer(
+      event,
+      (p, s) =>
+        setPoints((current) =>
+          current.map((point, i) =>
+            i === index
+              ? {
+                  x: round(origin.x + p.x - s.x),
+                  y: round(origin.y + p.y - s.y),
+                }
+              : point,
+          ),
+        ),
+      () => undefined,
+    );
+  };
+
+  const applyClip = (inverse: boolean) => {
+    onCommit(
+      replaceTag(
+        item.text,
+        CLIP_PATTERN,
+        vectorClipTag(polygonPath(points), inverse),
+      ),
+    );
+    setPoints([]);
+  };
+
+  const clearClip = () => onCommit(replaceTag(item.text, CLIP_PATTERN, null));
+  const clearDrawing = () => onCommit(removeDrawing(item.text));
+  const applyDrawing = () => {
+    const origin = {
+      x: Math.round(Math.min(...points.map((p) => p.x))),
+      y: Math.round(Math.min(...points.map((p) => p.y))),
+    };
+    onCommit(
+      drawingText(item.text, polygonPath(normalizePoints(points)), [
+        "\\an7",
+        `\\pos(${origin.x},${origin.y})`,
+      ]),
+    );
+    setPoints([]);
+  };
+
+  const selectTool = (value: Tool) => {
+    setTool(value);
+    setPoints([]);
+  };
 
   const centrePx = toPx(centre);
   const theta = ((tags.frz ?? 0) * Math.PI) / 180;
@@ -320,6 +458,7 @@ export const TypesettingOverlay = ({
   const midY = (frame.y1 + frame.y2) / 2;
   const boxMidX = boxTopLeft.x + boxWidth / 2;
   const boxMidY = boxTopLeft.y + boxHeight / 2;
+  const currentMove = readMove(displayText);
 
   return (
     <div
@@ -371,77 +510,258 @@ export const TypesettingOverlay = ({
         )}
       </svg>
 
-      <Handle
-        at={anchorPx}
-        label="Position (\\pos)"
-        color="#1c7ed6"
-        cursor="move"
-        onPointerDown={dragPosition}
-      />
-      {tags.org && (
-        <Handle
-          at={toPx(tags.org)}
-          label="Origin (\\org)"
-          color="#f76707"
-          cursor="move"
-          onPointerDown={(e) => dragOrigin(e, tags.org as Point)}
-        />
-      )}
-      {tags.frz !== null && (
-        <Handle
-          at={rotatePx}
-          label="Rotation (\\frz)"
-          color="#2f9e44"
-          cursor="grab"
-          onPointerDown={dragRotation}
-        />
-      )}
-      <Handle
-        at={toPx({ x: frame.x1, y: midY })}
-        label="Clip left (\\clip)"
-        color="#e03131"
-        cursor="ew-resize"
-        onPointerDown={(e) => dragClipEdge(e, "x1")}
-      />
-      <Handle
-        at={toPx({ x: frame.x2, y: midY })}
-        label="Clip right (\\clip)"
-        color="#e03131"
-        cursor="ew-resize"
-        onPointerDown={(e) => dragClipEdge(e, "x2")}
-      />
-      <Handle
-        at={toPx({ x: midX, y: frame.y1 })}
-        label="Clip top (\\clip)"
-        color="#e03131"
-        cursor="ns-resize"
-        onPointerDown={(e) => dragClipEdge(e, "y1")}
-      />
-      <Handle
-        at={toPx({ x: midX, y: frame.y2 })}
-        label="Clip bottom (\\clip)"
-        color="#e03131"
-        cursor="ns-resize"
-        onPointerDown={(e) => dragClipEdge(e, "y2")}
-      />
-      {textWidth > 0 && (
+      {tool === "drag" && (
         <>
           <Handle
-            at={toPx({ x: xEdge, y: boxMidY })}
-            label="Scale X (\\fscx, approximate)"
-            color="#7048e8"
+            at={anchorPx}
+            label="Position (\\pos)"
+            color="#1c7ed6"
+            cursor="move"
+            onPointerDown={dragPosition}
+          />
+          {tags.org && (
+            <Handle
+              at={toPx(tags.org)}
+              label="Origin (\\org)"
+              color="#f76707"
+              cursor="move"
+              onPointerDown={(e) => dragOrigin(e, tags.org as Point)}
+            />
+          )}
+          {tags.frz !== null && (
+            <Handle
+              at={rotatePx}
+              label="Rotation (\\frz)"
+              color="#2f9e44"
+              cursor="grab"
+              onPointerDown={dragRotation}
+            />
+          )}
+          <Handle
+            at={toPx({ x: frame.x1, y: midY })}
+            label="Clip left (\\clip)"
+            color="#e03131"
             cursor="ew-resize"
-            onPointerDown={dragScaleX}
+            onPointerDown={(e) => dragClipEdge(e, "x1")}
           />
           <Handle
-            at={toPx({ x: boxMidX, y: yEdge })}
-            label="Scale Y (\\fscy, approximate)"
-            color="#7048e8"
+            at={toPx({ x: frame.x2, y: midY })}
+            label="Clip right (\\clip)"
+            color="#e03131"
+            cursor="ew-resize"
+            onPointerDown={(e) => dragClipEdge(e, "x2")}
+          />
+          <Handle
+            at={toPx({ x: midX, y: frame.y1 })}
+            label="Clip top (\\clip)"
+            color="#e03131"
             cursor="ns-resize"
-            onPointerDown={dragScaleY}
+            onPointerDown={(e) => dragClipEdge(e, "y1")}
+          />
+          <Handle
+            at={toPx({ x: midX, y: frame.y2 })}
+            label="Clip bottom (\\clip)"
+            color="#e03131"
+            cursor="ns-resize"
+            onPointerDown={(e) => dragClipEdge(e, "y2")}
+          />
+          {textWidth > 0 && (
+            <>
+              <Handle
+                at={toPx({ x: xEdge, y: boxMidY })}
+                label="Scale X (\\fscx, approximate)"
+                color="#7048e8"
+                cursor="ew-resize"
+                onPointerDown={dragScaleX}
+              />
+              <Handle
+                at={toPx({ x: boxMidX, y: yEdge })}
+                label="Scale Y (\\fscy, approximate)"
+                color="#7048e8"
+                cursor="ns-resize"
+                onPointerDown={dragScaleY}
+              />
+            </>
+          )}
+        </>
+      )}
+
+      {tool === "move" && currentMove && (
+        <>
+          <Handle
+            at={toPx(currentMove.from)}
+            label="Move start (\\move)"
+            color="#1c7ed6"
+            cursor="move"
+            onPointerDown={(e) => dragMoveEnd(e, "from")}
+          />
+          <Handle
+            at={toPx(currentMove.to)}
+            label="Move end (\\move)"
+            color="#f76707"
+            cursor="move"
+            onPointerDown={(e) => dragMoveEnd(e, "to")}
           />
         </>
       )}
+
+      {(tool === "vectorClip" || tool === "drawing") && (
+        <>
+          <div
+            role="presentation"
+            onPointerDown={addPoint}
+            style={{
+              position: "absolute",
+              inset: 0,
+              pointerEvents: "auto",
+              cursor: "crosshair",
+            }}
+          />
+          {points.length > 1 && (
+            <svg
+              width="100%"
+              height="100%"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                overflow: "visible",
+                pointerEvents: "none",
+              }}
+            >
+              <polygon
+                points={points
+                  .map((p) => {
+                    const px = toPx(p);
+                    return `${px.x},${px.y}`;
+                  })
+                  .join(" ")}
+                fill={
+                  tool === "vectorClip"
+                    ? "rgba(224, 49, 49, 0.15)"
+                    : "rgba(112, 72, 232, 0.2)"
+                }
+                stroke={tool === "vectorClip" ? "#e03131" : "#7048e8"}
+              />
+            </svg>
+          )}
+          {points.map((p, index) => (
+            <Handle
+              key={index}
+              at={toPx(p)}
+              label={`Point ${index + 1}`}
+              color={tool === "vectorClip" ? "#e03131" : "#7048e8"}
+              cursor="move"
+              onPointerDown={(e) => dragPoint(e, index)}
+            />
+          ))}
+        </>
+      )}
+
+      <Group
+        gap="xs"
+        style={{ position: "absolute", top: 8, left: 8, pointerEvents: "auto" }}
+      >
+        <SegmentedControl
+          size="xs"
+          value={tool}
+          data={TOOLS}
+          onChange={(value) => selectTool(value as Tool)}
+        />
+        {tool === "move" && (
+          <>
+            <Button
+              size="xs"
+              variant="default"
+              onClick={() => setMoveEdge("start")}
+            >
+              Start at playhead
+            </Button>
+            <Button
+              size="xs"
+              variant="default"
+              onClick={() => setMoveEdge("end")}
+            >
+              End at playhead
+            </Button>
+            <Button
+              size="xs"
+              variant="default"
+              disabled={!currentMove}
+              onClick={() => onCommit(writeMove(item.text, null))}
+            >
+              Clear move
+            </Button>
+          </>
+        )}
+        {(tool === "vectorClip" || tool === "drawing") && (
+          <>
+            {tool === "vectorClip" ? (
+              <>
+                <Button
+                  size="xs"
+                  variant="default"
+                  disabled={points.length < 3}
+                  onClick={() => applyClip(false)}
+                >
+                  Apply clip
+                </Button>
+                <Button
+                  size="xs"
+                  variant="default"
+                  disabled={points.length < 3}
+                  onClick={() => applyClip(true)}
+                >
+                  Apply inverse clip
+                </Button>
+                <Button
+                  size="xs"
+                  variant="default"
+                  disabled={!/\\i?clip\(/.test(item.text)}
+                  onClick={clearClip}
+                >
+                  Clear clip
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  size="xs"
+                  variant="default"
+                  disabled={points.length < 3}
+                  onClick={applyDrawing}
+                >
+                  Apply drawing
+                </Button>
+                <Button
+                  size="xs"
+                  variant="default"
+                  disabled={!/\\p[1-4]/.test(item.text)}
+                  onClick={clearDrawing}
+                >
+                  Clear drawing
+                </Button>
+              </>
+            )}
+            <Button
+              size="xs"
+              variant="default"
+              disabled={points.length === 0}
+              onClick={() => setPoints((current) => current.slice(0, -1))}
+            >
+              Undo point
+            </Button>
+            <Button
+              size="xs"
+              variant="default"
+              disabled={points.length === 0}
+              onClick={() => setPoints([])}
+            >
+              Clear points
+            </Button>
+          </>
+        )}
+      </Group>
     </div>
   );
 };

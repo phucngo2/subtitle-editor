@@ -11,6 +11,7 @@ import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { theme } from "@/config/theme";
 import { scriptAtom, undoAtom } from "@/modules/ass/state/script";
+import { typesettingModeAtom } from "@/modules/typesetting/state/typesetting";
 import { MediaPlayerGroup } from "@/modules/media/components/MediaPlayerGroup";
 import { SubtitleListGroup } from "@/modules/editor/components/SubtitleListGroup";
 import { TextEditorGroup } from "@/modules/editor/components/TextEditorGroup";
@@ -271,6 +272,25 @@ describe("editor layout groups", () => {
       act(() => store.set(undoAtom));
       expect(store.get(scriptAtom)).toBe(original);
       localStorage.removeItem("video.resolutionMismatch");
+    });
+
+    it("does not play or pause on video clicks while visual typesetting is on", () => {
+      const media = makeMedia({
+        mediaUrl: "blob:clip",
+        mediaDurationMs: 5000,
+      });
+      const store = createStore();
+      store.set(typesettingModeAtom, true);
+      const { container } = render(
+        withProviders(
+          <MediaPlayerGroup media={media} editing={makeEditing()} />,
+          store,
+        ),
+      );
+
+      fireEvent.click(container.querySelector("video") as HTMLVideoElement);
+
+      expect(media.togglePlayback).not.toHaveBeenCalled();
     });
 
     it("plays or pauses when the video is clicked and forwards the transport callbacks", () => {

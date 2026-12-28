@@ -35,8 +35,40 @@ export const pxToMs = (px: number, pxPerSecond: number): number => {
   return (px / pxPerSecond) * 1000;
 };
 
-/** Rounds `ms` to the nearest video frame boundary. */
-export const snapToFrame = (ms: number, fps: number): number => {
+/** Index of the first time at or after `ms` in the sorted `times`. */
+const lowerBound = (times: readonly number[], ms: number): number => {
+  let low = 0;
+  let high = times.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (times[mid] < ms) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+};
+
+/** Nearest time in the sorted `times` to `ms`, or `ms` unchanged when there are none. */
+export const nearestFrameTime = (
+  ms: number,
+  times: readonly number[],
+): number => {
+  if (times.length === 0) return ms;
+  const index = lowerBound(times, ms);
+  const after = times[Math.min(index, times.length - 1)];
+  const before = times[Math.max(index - 1, 0)];
+  return ms - before <= after - ms ? before : after;
+};
+
+/**
+ * Rounds `ms` to a video frame. Uses the real frame times when there are any (VFR video),
+ * otherwise the constant frame grid at `fps`.
+ */
+export const snapToFrame = (
+  ms: number,
+  fps: number,
+  frameTimes: readonly number[] = [],
+): number => {
+  if (frameTimes.length > 0) return nearestFrameTime(ms, frameTimes);
   return Math.round((ms * fps) / 1000) * (1000 / fps);
 };
 
@@ -49,8 +81,10 @@ export const quantizeRange = (
   mode: DragMode,
   fps: number,
   durationMs: number,
+  frameTimes: readonly number[] = [],
 ): { start: number; end: number } => {
-  const toFrame = (ms: number) => clamp(snapToFrame(ms, fps), 0, durationMs);
+  const toFrame = (ms: number) =>
+    clamp(snapToFrame(ms, fps, frameTimes), 0, durationMs);
   const { start, end } = range;
   if (mode === "start") {
     return {
@@ -88,6 +122,27 @@ export const stepFrame = (
   return Math.max(0, Math.round((frame * 1000) / fps));
 };
 
+/** Frame times from a file are whole milliseconds at best, so this much slack counts as the same frame. */
+const FRAME_TIME_EPSILON_MS = 0.5;
+
+/**
+ * Returns the next or previous frame time from a sorted list of real frame times, or `null` when
+ * there is none in that direction. Unlike `stepFrame`, the gaps can be uneven (variable frame rate).
+ */
+export const stepFrameInTimes = (
+  times: readonly number[],
+  ms: number,
+  direction: 1 | -1,
+): number | null => {
+  if (direction > 0) {
+    return times.find((time) => time > ms + FRAME_TIME_EPSILON_MS) ?? null;
+  }
+  for (let index = times.length - 1; index >= 0; index -= 1) {
+    if (times[index] < ms - FRAME_TIME_EPSILON_MS) return times[index];
+  }
+  return null;
+};
+
 const RULER_STEPS_MS = [
   100, 200, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 300000,
   600000, 1800000, 3600000,
@@ -116,6 +171,27 @@ export const rulerMinorStepMs = (
 ): number | null => {
   const minor = stepMs / divisions;
   return (minor / 1000) * pxPerSecond >= MIN_MINOR_TICK_PX ? minor : null;
+};
+
+/**
+ * Real frame times within `[fromMs, toMs]` for ruler ticks, or an empty list when the frames are
+ * too close together to draw. Frame spacing is the average over the whole video.
+ */
+export const frameTicksBetween = (
+  times: readonly number[],
+  fromMs: number,
+  toMs: number,
+  pxPerSecond: number,
+): number[] => {
+  if (times.length < 2) return [];
+  const spacingMs = (times[times.length - 1] - times[0]) / (times.length - 1);
+  if (msToPx(spacingMs, pxPerSecond) < MIN_MINOR_TICK_PX) return [];
+  const ticks: number[] = [];
+  for (let i = lowerBound(times, fromMs); i < times.length; i += 1) {
+    if (times[i] > toMs) break;
+    ticks.push(times[i]);
+  }
+  return ticks;
 };
 
 /** Formats a ruler label as `m:ss`, adding `.mmm` milliseconds when the tick interval is under one second. */

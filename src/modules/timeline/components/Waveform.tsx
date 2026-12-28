@@ -40,6 +40,7 @@ import {
   msToPx,
   PEAKS_PER_SECOND,
   pxToMs,
+  frameTicksBetween,
   quantizeRange,
   snapRange,
   snapToFrame,
@@ -102,6 +103,8 @@ type WaveformProps = {
   rulerDivisions?: RulerDivisions;
   /** Video frame rate; drags and new subtitles snap to its frame boundaries. */
   frameRate: number;
+  /** Real frame times in ms for VFR video; when empty, the constant `frameRate` grid is used. */
+  frameTimes?: readonly number[];
   events: SubtitleItem[];
   selectedIds: Set<string>;
   /** The only item that can be moved or resized. It is null when zero or several items are selected. */
@@ -134,6 +137,7 @@ type DragState = {
 
 /** Edge times of every subtitle except the dragged one, plus the playhead. */
 const NO_KEYFRAMES: number[] = [];
+const NO_FRAME_TIMES: number[] = [];
 
 const snapTargets = (
   events: SubtitleItem[],
@@ -163,6 +167,7 @@ export const Waveform = ({
   pxPerSecond,
   rulerDivisions = DEFAULT_RULER_DIVISIONS,
   frameRate,
+  frameTimes = NO_FRAME_TIMES,
   events,
   selectedIds,
   draggableId,
@@ -205,6 +210,7 @@ export const Waveform = ({
     pxPerSecond,
     durationMs,
     frameRate,
+    frameTimes,
     snapKeyframes,
     snapDistance,
     snapFrames,
@@ -221,6 +227,7 @@ export const Waveform = ({
     pxPerSecond,
     durationMs,
     frameRate,
+    frameTimes,
     snapKeyframes,
     snapDistance,
     snapFrames,
@@ -477,6 +484,7 @@ export const Waveform = ({
         pxPerSecond: pps,
         durationMs: duration,
         frameRate: fps,
+        frameTimes: times,
         events: all,
         snapKeyframes: keyframeTimes,
         snapDistance: distance,
@@ -490,7 +498,7 @@ export const Waveform = ({
       const delta = pxToMs(clientX - state.startX + scrolled, pps);
       const dragged = applyDrag(state, state.mode, delta, duration);
       const framed = frames
-        ? quantizeRange(dragged, state.mode, fps, duration)
+        ? quantizeRange(dragged, state.mode, fps, duration, times)
         : dragged;
       // Snapping runs after framing so a snapped edge wins over the frame grid.
       const timing = state.bypassSnap
@@ -599,20 +607,30 @@ export const Waveform = ({
     const minorMs =
       rulerMinorStepMs(stepMs, pxPerSecond, rulerDivisions) ?? stepMs;
     const ticks: { ms: number; left: number; label: string | null }[] = [];
+    // With real frame times, the minor ticks become one per frame when frames are wide enough to show.
+    const frameMs = frameTicksBetween(frameTimes, fromMs, toMs, pxPerSecond);
+    const majorMs = new Set<number>();
     for (
       let ms = Math.floor(fromMs / minorMs) * minorMs;
       ms <= toMs;
       ms += minorMs
     ) {
       const major = ms % stepMs === 0;
-      ticks.push({
-        ms,
-        left: msToPx(ms, pxPerSecond),
-        label: major ? formatRulerLabel(ms, stepMs) : null,
-      });
+      if (major || frameMs.length === 0) {
+        if (major) majorMs.add(ms);
+        ticks.push({
+          ms,
+          left: msToPx(ms, pxPerSecond),
+          label: major ? formatRulerLabel(ms, stepMs) : null,
+        });
+      }
     }
-    return ticks;
-  }, [pxPerSecond, rulerDivisions, scrollLeft, viewportWidth]);
+    for (const ms of frameMs) {
+      if (majorMs.has(ms)) continue;
+      ticks.push({ ms, left: msToPx(ms, pxPerSecond), label: null });
+    }
+    return ticks.sort((a, b) => a.ms - b.ms);
+  }, [frameTimes, pxPerSecond, rulerDivisions, scrollLeft, viewportWidth]);
 
   const startScrub = (e: ReactPointerEvent<HTMLDivElement>) => {
     const track = trackRef.current;
@@ -680,14 +698,18 @@ export const Waveform = ({
         const {
           durationMs: duration,
           frameRate: fps,
+          frameTimes: times,
           snapFrames: frames,
         } = latest.current;
         latest.current.onDraw(
           Math.min(
             duration,
-            frames ? snapToFrame(range.start, fps) : range.start,
+            frames ? snapToFrame(range.start, fps, times) : range.start,
           ),
-          Math.min(duration, frames ? snapToFrame(range.end, fps) : range.end),
+          Math.min(
+            duration,
+            frames ? snapToFrame(range.end, fps, times) : range.end,
+          ),
         );
       } else {
         latest.current.onSeek(anchor);

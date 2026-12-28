@@ -835,6 +835,12 @@ describe("nudgeFrame", () => {
     const item = createSubtitleItem({ start: 1000, end: 2000 });
     expect(nudgeFrame(item, "end", 1, 25).end).toBe(2040);
   });
+
+  it("steps to the next real frame time when frame times are loaded", () => {
+    const item = createSubtitleItem({ start: 1000, end: 2000 });
+    expect(nudgeFrame(item, "end", 1, 25, [1000, 1500, 2100]).end).toBe(2100);
+    expect(nudgeFrame(item, "end", -1, 25, [1000, 1500, 2100]).end).toBe(1500);
+  });
 });
 
 describe("colorTags", () => {

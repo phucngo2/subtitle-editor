@@ -8,7 +8,11 @@ import type {
   AssStyle,
   SubtitleItem,
 } from "@/modules/ass/utils/types";
-import { MIN_SUBTITLE_MS, stepFrame } from "@/modules/timeline/utils/timeline";
+import {
+  MIN_SUBTITLE_MS,
+  stepFrame,
+  stepFrameInTimes,
+} from "@/modules/timeline/utils/timeline";
 
 export const updateEvent = (
   events: SubtitleItem[],
@@ -555,26 +559,26 @@ export const applyLeadInOut = (
 
 /**
  * Moves the start or end of one subtitle by one video frame in `direction`, keeping the minimum length.
+ * Uses the real frame times when there are any (VFR video), otherwise the constant frame grid at `fps`.
  */
 export const nudgeFrame = (
   event: SubtitleItem,
   field: "start" | "end",
   direction: 1 | -1,
   fps: number,
+  frameTimes: readonly number[] = [],
 ): SubtitleItem => {
+  const step = (ms: number) =>
+    frameTimes.length > 0
+      ? (stepFrameInTimes(frameTimes, ms, direction) ?? ms)
+      : stepFrame(ms, fps, direction);
   if (field === "start") {
-    const start = Math.min(
-      stepFrame(event.start, fps, direction),
-      event.end - MIN_SUBTITLE_MS,
-    );
+    const start = Math.min(step(event.start), event.end - MIN_SUBTITLE_MS);
     return start === event.start
       ? event
       : { ...event, start: Math.max(0, start) };
   }
-  const end = Math.max(
-    stepFrame(event.end, fps, direction),
-    event.start + MIN_SUBTITLE_MS,
-  );
+  const end = Math.max(step(event.end), event.start + MIN_SUBTITLE_MS);
   return end === event.end ? event : { ...event, end };
 };
 
