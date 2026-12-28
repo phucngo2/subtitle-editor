@@ -1,5 +1,8 @@
-import { SegmentedControl, Stack } from "@mantine/core";
-import { useAtom } from "jotai";
+import { Button, Group, SegmentedControl, Stack } from "@mantine/core";
+import { useAtom, useSetAtom } from "jotai";
+import { notify } from "@/helpers/notify";
+import { clearHistoryAtom } from "@/modules/ass/state/script";
+import { clearDecodedAudioCache } from "@/modules/media/utils/media";
 import {
   historyLimitAtom,
   previewHeightLimitAtom,
@@ -11,6 +14,7 @@ import { SettingsGroup } from "./SettingsGroup";
 
 export const AdvancedSettings = () => {
   const [density, setDensity] = useAtom(waveformDensityAtom);
+  const clearHistory = useSetAtom(clearHistoryAtom);
   return (
     <Stack gap="md">
       <SettingsCard title="History">
@@ -21,7 +25,37 @@ export const AdvancedSettings = () => {
           min={1}
           max={500}
         />
+        <Group>
+          <Button
+            variant="default"
+            onClick={() => {
+              clearHistory();
+              notify("Undo history cleared.");
+            }}
+          >
+            Clear undo history
+          </Button>
+        </Group>
       </SettingsCard>
+      <SettingsCard title="Caches">
+        <SettingsGroup
+          title="Decoded audio"
+          description="Audio decoded for macros is kept so running a macro again is fast. Clearing it frees memory; the next macro decodes again. The waveform and thumbnails are not cached separately, so they are not affected."
+        >
+          <Group>
+            <Button
+              variant="default"
+              onClick={() => {
+                clearDecodedAudioCache();
+                notify("Decoded audio cleared.");
+              }}
+            >
+              Clear caches
+            </Button>
+          </Group>
+        </SettingsGroup>
+      </SettingsCard>
+
       <SettingsCard title="Preview performance">
         <PreferenceNumber
           atom={previewHeightLimitAtom}

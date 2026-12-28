@@ -148,6 +148,23 @@ export const insertByStart = (
   return [...events.slice(0, index), item, ...events.slice(index)];
 };
 
+/** Actor and effect a new subtitle can copy from the subtitle it is inserted next to. */
+export type NewSubtitleFields = Partial<Pick<SubtitleItem, "name" | "effect">>;
+
+/**
+ * The style, actor and effect for a new subtitle. `source` is the subtitle the user is working from, or null.
+ * Each field is copied only when its setting is on; otherwise the style falls back to `fallbackStyle`.
+ */
+export const inheritedFields = (
+  source: SubtitleItem | null,
+  fallbackStyle: string,
+  options: { style: boolean; actor: boolean; effect: boolean },
+): { style: string } & NewSubtitleFields => ({
+  style: options.style && source ? source.style : fallbackStyle,
+  name: options.actor && source ? source.name : "",
+  effect: options.effect && source ? source.effect : "",
+});
+
 /**
  * Creates a subtitle to follow the one with `afterId`: it starts where that subtitle ends and ends where the
  * next subtitle starts, or `fallbackDurationMs` later when it is the last one. Returns null if `afterId` is unknown.
@@ -157,13 +174,14 @@ export const createFollowingSubtitle = (
   afterId: string,
   style: string,
   fallbackDurationMs: number,
+  fields: NewSubtitleFields = {},
 ): SubtitleItem | null => {
   const index = events.findIndex((event) => event.id === afterId);
   if (index === -1) return null;
   const start = events[index].end;
   const next = events[index + 1];
   const end = next ? next.start : start + fallbackDurationMs;
-  return createSubtitleItem({ start, end, style });
+  return createSubtitleItem({ start, end, style, ...fields });
 };
 
 /**
@@ -200,6 +218,7 @@ export const createPrecedingSubtitle = (
   beforeId: string,
   style: string,
   fallbackDurationMs: number,
+  fields: NewSubtitleFields = {},
 ): SubtitleItem | null => {
   const index = events.findIndex((event) => event.id === beforeId);
   if (index === -1) return null;
@@ -208,7 +227,7 @@ export const createPrecedingSubtitle = (
   const start = previous
     ? Math.min(previous.end, end)
     : Math.max(0, end - fallbackDurationMs);
-  return createSubtitleItem({ start, end, style });
+  return createSubtitleItem({ start, end, style, ...fields });
 };
 
 /**

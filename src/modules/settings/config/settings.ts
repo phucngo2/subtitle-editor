@@ -3,6 +3,7 @@ import {
   Archive,
   Brush,
   Captions,
+  FileOutput,
   Info,
   Keyboard,
   List,
@@ -47,6 +48,7 @@ export type SettingsSectionId =
   | "karaoke"
   | "hotkeys"
   | "backup"
+  | "export"
   | "advanced"
   | "about";
 
@@ -84,6 +86,9 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     description: "Fields, counts and proofing",
     icon: Captions,
     settings: [
+      "Copy style",
+      "Copy actor",
+      "Copy effect",
       "Line fields",
       "Layer, actor, effect and margins",
       "Character count",
@@ -158,6 +163,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       "Seek to selected line",
       "Default video zoom",
       "Script and video resolution mismatch",
+      "Hardware-accelerated decoding",
     ],
   },
   {
@@ -179,15 +185,37 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     label: "Backup & recovery",
     description: "Autosave and recovery",
     icon: Archive,
-    settings: ["Autosave", "Autosave interval"],
+    settings: [
+      "Autosave",
+      "Autosave interval",
+      "Export settings",
+      "Import settings",
+    ],
+  },
+  {
+    id: "export",
+    label: "Export",
+    description: "New file defaults, encoding and saving",
+    icon: FileOutput,
+    settings: [
+      "ASS version",
+      "PlayResX and PlayResY",
+      "Byte order mark (BOM)",
+      "Line endings",
+      "Default export folder",
+      "File name pattern",
+      "Confirm before overwriting",
+    ],
   },
   {
     id: "advanced",
     label: "Advanced",
-    description: "History and performance",
+    description: "History, caches and performance",
     icon: Settings2,
     settings: [
       "Undo history limit",
+      "Clear undo history",
+      "Clear caches",
       "Preview resolution limit",
       "Waveform sample density",
     ],

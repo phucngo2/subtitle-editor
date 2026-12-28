@@ -94,8 +94,14 @@ const mixToMono = (channels: Float32Array[]): Float32Array => {
 /** Sample rate of aegisub.audio_samples. Must match SAMPLE_RATE in resources/lua/aegisub.lua. */
 const MACRO_SAMPLE_RATE = 8000;
 
-/** Decoded PCM per file, so a macro that runs again does not decode the audio again. */
-const macroSampleCache = new WeakMap<File, Promise<Int16Array>>();
+/**
+ * Decoded PCM per file, so a macro that runs again does not decode the audio again.
+ * A Map rather than a WeakMap so clearDecodedAudioCache can release it.
+ */
+const macroSampleCache = new Map<File, Promise<Int16Array>>();
+
+/** Drops every cached decode. The next macro that needs samples decodes again. */
+export const clearDecodedAudioCache = () => macroSampleCache.clear();
 
 /**
  * Mono 8 kHz 16-bit PCM for aegisub.audio_samples. Decoding a long file is costly, so

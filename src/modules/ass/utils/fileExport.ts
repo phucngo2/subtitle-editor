@@ -7,6 +7,7 @@ const MIME_TYPES: Record<string, string> = {
   txt: "text/plain",
   srt: "application/x-subrip",
   vtt: "text/vtt",
+  json: "application/json",
 };
 
 /**

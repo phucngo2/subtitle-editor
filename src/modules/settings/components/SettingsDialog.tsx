@@ -63,8 +63,20 @@ import {
   autosaveEnabledAtom,
   autosaveIntervalAtom,
   defaultVideoZoomAtom,
+  exportBomAtom,
+  exportConfirmOverwriteAtom,
+  exportFileNamePatternAtom,
+  exportFolderAtom,
+  exportLineEndingAtom,
+  hardwareDecodingAtom,
   historyLimitAtom,
+  inheritActorAtom,
+  inheritEffectAtom,
+  inheritStyleAtom,
   lineLengthWarningAtom,
+  newFileAssVersionAtom,
+  newFilePlayResXAtom,
+  newFilePlayResYAtom,
   previewHeightLimitAtom,
   resolutionMismatchAtom,
   followingDurationAtom,
@@ -88,9 +100,11 @@ import {
   wheelZoomAtom,
 } from "@/modules/settings/state/preferences";
 import { BackupSettings } from "./BackupSettings";
+import { ExportSettings } from "./ExportSettings";
 import { TimingSettings } from "./TimingSettings";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { VideoSettings } from "./VideoSettings";
+import { resetSettings } from "@/modules/settings/utils/settingsFile";
 
 /** The component rendered for each settings section. */
 const SECTION_CONTENT: Record<SettingsSectionId, ComponentType> = {
@@ -104,6 +118,7 @@ const SECTION_CONTENT: Record<SettingsSectionId, ComponentType> = {
   karaoke: KaraokeSettings,
   hotkeys: HotkeySettings,
   backup: BackupSettings,
+  export: ExportSettings,
   advanced: AdvancedSettings,
   about: UpdateSettings,
 };
@@ -166,6 +181,19 @@ export const SettingsDialog = () => {
       store.set(softBreakShortcutAtom, RESET);
       store.set(tagHighlightAtom, RESET);
       store.set(tagHelpAtom, RESET);
+      store.set(inheritStyleAtom, RESET);
+      store.set(inheritActorAtom, RESET);
+      store.set(inheritEffectAtom, RESET);
+    },
+    export: () => {
+      store.set(newFileAssVersionAtom, RESET);
+      store.set(newFilePlayResXAtom, RESET);
+      store.set(newFilePlayResYAtom, RESET);
+      store.set(exportBomAtom, RESET);
+      store.set(exportLineEndingAtom, RESET);
+      store.set(exportFolderAtom, RESET);
+      store.set(exportFileNamePatternAtom, RESET);
+      store.set(exportConfirmOverwriteAtom, RESET);
     },
     colors: () => {
       Object.values(syntaxColorAtoms).forEach((atom) => store.set(atom, RESET));
@@ -210,6 +238,7 @@ export const SettingsDialog = () => {
       store.set(defaultVideoZoomAtom, RESET);
       store.set(seekSelectedLineAtom, RESET);
       store.set(resolutionMismatchAtom, RESET);
+      store.set(hardwareDecodingAtom, RESET);
     },
     karaoke: () => {
       store.set(showKaraokeControlsAtom, RESET);
@@ -223,7 +252,9 @@ export const SettingsDialog = () => {
   };
 
   const resetAll = () => {
-    for (const reset of Object.values(RESETS)) reset();
+    // Clears every saved setting, then reloads so the atoms start from their defaults.
+    resetSettings();
+    window.location.reload();
   };
 
   // Which reset the user has asked for and must confirm; null when no confirm is open.

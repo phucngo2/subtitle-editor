@@ -1,5 +1,5 @@
 import { Button, Group, Stack, Text } from "@mantine/core";
-import { useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useState } from "react";
 import {
   DialogContent,
@@ -7,6 +7,7 @@ import {
   DialogLayout,
 } from "@/components/DialogLayout";
 import { getPlayheadMs } from "@/modules/timeline/state/playhead";
+import { hardwareDecodingAtom } from "@/modules/settings/state/preferences";
 import { dialogAtom } from "@/state/ui";
 import {
   canExportMedia,
@@ -28,6 +29,7 @@ const formatTime = (ms: number): string => {
 /** Saves a frame at the playhead or the audio track of a video file, using the desktop app's ffmpeg. */
 export const SnapshotAudioDialog = () => {
   const setDialog = useSetAtom(dialogAtom);
+  const hardwareDecoding = useAtomValue(hardwareDecodingAtom);
   const [source, setSource] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
@@ -52,7 +54,7 @@ export const SnapshotAudioDialog = () => {
     return run(async (path) => {
       const output = await pickSnapshotPath();
       if (!output) return null;
-      await exportSnapshot(path, timeMs, output);
+      await exportSnapshot(path, timeMs, output, hardwareDecoding);
       return output;
     });
   };

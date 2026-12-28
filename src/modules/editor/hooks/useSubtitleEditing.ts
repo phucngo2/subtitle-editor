@@ -6,6 +6,9 @@ import { frameTimesAtom } from "@/modules/media/state/frameTimes";
 import { autoPlayOnCommitAtom } from "@/modules/timeline/state/timelineDisplay";
 import {
   followingDurationAtom,
+  inheritActorAtom,
+  inheritEffectAtom,
+  inheritStyleAtom,
   subtitleDurationAtom,
 } from "@/modules/settings/state/preferences";
 import { getPlayheadMs } from "@/modules/timeline/state/playhead";
@@ -38,6 +41,7 @@ import {
   swapSubtitleContent,
   toggleComment,
   updateEvent,
+  inheritedFields,
 } from "@/modules/subtitles/utils/subtitles";
 import {
   MIN_SUBTITLE_MS,
@@ -68,6 +72,9 @@ export const useSubtitleEditing = ({
   const autoPlayOnCommit = useAtomValue(autoPlayOnCommitAtom);
   const subtitleDuration = useAtomValue(subtitleDurationAtom);
   const followingDuration = useAtomValue(followingDurationAtom);
+  const inheritStyle = useAtomValue(inheritStyleAtom);
+  const inheritActor = useAtomValue(inheritActorAtom);
+  const inheritEffect = useAtomValue(inheritEffectAtom);
 
   const events = script.events;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -82,6 +89,13 @@ export const useSubtitleEditing = ({
   const selectedStyle =
     selectedStyles.size === 1 ? (activeItem?.style ?? null) : null;
   const defaultStyle = script.styles[0]?.Name ?? "Default";
+  /** Style, actor and effect for a new subtitle made from `id`, following the Editor settings. */
+  const inheritFrom = (source: SubtitleItem | null) =>
+    inheritedFields(source, defaultStyle, {
+      style: inheritStyle,
+      actor: inheritActor,
+      effect: inheritEffect,
+    });
   const canPlayNext = activeId !== null && activeIndex < events.length - 1;
 
   const selectSubtitle = useCallback((id: string, additive: boolean) => {
@@ -170,11 +184,13 @@ export const useSubtitleEditing = ({
   const duplicateSelectionBackward = () => duplicateSubtitles(selectedSet, -1);
 
   const insertSubtitleBefore = (id: string) => {
+    const fields = inheritFrom(events.find((event) => event.id === id) ?? null);
     const item = createPrecedingSubtitle(
       events,
       id,
-      defaultStyle,
+      fields.style,
       followingDuration,
+      fields,
     );
     if (!item) return;
     setScript((s) => ({
@@ -185,11 +201,13 @@ export const useSubtitleEditing = ({
   };
 
   const insertSubtitleAfter = (id: string) => {
+    const fields = inheritFrom(events.find((event) => event.id === id) ?? null);
     const item = createFollowingSubtitle(
       events,
       id,
-      defaultStyle,
+      fields.style,
       followingDuration,
+      fields,
     );
     if (!item) return null;
     setScript((s) => ({
@@ -231,7 +249,7 @@ export const useSubtitleEditing = ({
     const item = createSubtitleItem({
       start: Math.round(getPlayheadMs()),
       end: Math.round(getPlayheadMs()) + subtitleDuration,
-      style: defaultStyle,
+      ...inheritFrom(activeItem),
     });
     setScript((s) => ({
       ...s,
@@ -244,7 +262,7 @@ export const useSubtitleEditing = ({
     const item = createSubtitleItem({
       start: Math.round(start),
       end: Math.round(end),
-      style: defaultStyle,
+      ...inheritFrom(activeItem),
     });
     setScript((s) => ({
       ...s,

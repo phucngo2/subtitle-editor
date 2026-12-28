@@ -32,11 +32,13 @@ export const exportSnapshot = (
   source: string,
   timeMs: number,
   output: string,
+  hardwareDecoding: boolean,
 ): Promise<void> =>
   invoke("export_snapshot", {
     path: source,
     timeMs: Math.round(timeMs),
     output,
+    hardwareDecoding,
   });
 
 /** Saves the first audio track of `source` to `output`. */

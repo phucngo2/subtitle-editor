@@ -1,4 +1,4 @@
-import { atom } from "jotai";
+import { atom, getDefaultStore } from "jotai";
 import { createEmptyScript } from "@/modules/ass/utils/ass";
 import { loadProject, saveProject } from "@/modules/ass/utils/projectStorage";
 import {
@@ -6,7 +6,12 @@ import {
   saveStyleLibrary,
 } from "@/modules/styles/utils/styleLibrary";
 import type { AssScript } from "@/modules/ass/utils/types";
-import { historyLimitAtom } from "@/modules/settings/state/preferences";
+import {
+  historyLimitAtom,
+  newFileAssVersionAtom,
+  newFilePlayResXAtom,
+  newFilePlayResYAtom,
+} from "@/modules/settings/state/preferences";
 import {
   commit,
   createHistory,
@@ -17,9 +22,18 @@ import {
 
 type ScriptUpdate = AssScript | ((script: AssScript) => AssScript);
 
+/** The version and PlayRes that new scripts start with, from the Export settings. */
+const newScriptDefaultsAtom = atom((get) => ({
+  scriptType: get(newFileAssVersionAtom),
+  playResX: get(newFilePlayResXAtom),
+  playResY: get(newFilePlayResYAtom),
+}));
+
 // The style library is the source of truth for styles, so it overrides the styles stored with the project.
 const createInitialScript = (): AssScript => {
-  const script = loadProject() ?? createEmptyScript();
+  const script =
+    loadProject() ??
+    createEmptyScript(getDefaultStore().get(newScriptDefaultsAtom));
   return { ...script, styles: loadStyleLibrary() ?? script.styles };
 };
 
@@ -83,11 +97,16 @@ export const newScriptAtom = atom(null, (get, set) => {
     historyAtom,
     commit(
       get(historyAtom),
-      { ...createEmptyScript(), styles },
+      { ...createEmptyScript(get(newScriptDefaultsAtom)), styles },
       null,
       get(historyLimitAtom),
     ),
   );
+});
+
+/** Drops the undo and redo steps. The present script and its saved state are unchanged. */
+export const clearHistoryAtom = atom(null, (get, set) => {
+  set(historyAtom, createHistory(get(historyAtom).present));
 });
 
 export const canUndoAtom = atom((get) => get(historyAtom).past.length > 0);

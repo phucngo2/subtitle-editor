@@ -44,12 +44,22 @@ const EVENT_FORMAT = [
   "Text",
 ];
 
-export const createEmptyScript = (): AssScript => {
+export type NewScriptDefaults = {
+  scriptType: string;
+  playResX: number;
+  playResY: number;
+};
+
+export const createEmptyScript = ({
+  scriptType = "v4.00+",
+  playResX = 1920,
+  playResY = 1080,
+}: Partial<NewScriptDefaults> = {}): AssScript => {
   return {
     info: {
-      ScriptType: "v4.00+",
-      PlayResX: "1920",
-      PlayResY: "1080",
+      ScriptType: scriptType,
+      PlayResX: String(playResX),
+      PlayResY: String(playResY),
       ScaledBorderAndShadow: "yes",
     },
     styleFormat: DEFAULT_STYLE_FORMAT,

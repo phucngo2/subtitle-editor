@@ -1,10 +1,23 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { save } from "@tauri-apps/plugin-dialog";
-import { writeTextFile } from "@tauri-apps/plugin-fs";
+import { ask, save } from "@tauri-apps/plugin-dialog";
+import { exists, writeTextFile } from "@tauri-apps/plugin-fs";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { assFileAtom } from "@/modules/ass/state/assFile";
 import { saveProjectAtom, scriptAtom } from "@/modules/ass/state/script";
 import { serializeAss } from "@/modules/ass/utils/ass";
+import {
+  encodeAssText,
+  exportFileName,
+  joinExportPath,
+} from "@/modules/ass/utils/exportOptions";
+import { loadedMediaFileAtom } from "@/modules/media/state/media";
+import {
+  exportBomAtom,
+  exportConfirmOverwriteAtom,
+  exportFileNamePatternAtom,
+  exportFolderAtom,
+  exportLineEndingAtom,
+} from "@/modules/settings/state/preferences";
 import {
   type AssFileTarget,
   clearFileTarget,
@@ -39,10 +52,13 @@ const pickerOf = () =>
 const canPick = () => isTauri() || pickerOf() !== undefined;
 
 /** Opens the platform's save dialog. Returns null when the user cancels. */
-const pickTarget = async (): Promise<AssFileTarget | null> => {
+const pickTarget = async (
+  name: string,
+  folder: string,
+): Promise<AssFileTarget | null> => {
   if (isTauri()) {
     const path = await save({
-      defaultPath: "subtitles.ass",
+      defaultPath: joinExportPath(folder, name),
       filters: ASS_FILTERS,
     });
     return path ? { kind: "path", path } : null;
@@ -50,7 +66,7 @@ const pickTarget = async (): Promise<AssFileTarget | null> => {
   const pickSaveFile = pickerOf();
   if (!pickSaveFile) return null;
   const handle = await pickSaveFile({
-    suggestedName: "subtitles.ass",
+    suggestedName: name,
     types: ASS_FILE_TYPES,
   });
   return { kind: "handle", handle };
@@ -78,11 +94,11 @@ const hasWritePermission = async (target: AssFileTarget) => {
   );
 };
 
-const downloadFile = (content: string) => {
+const downloadFile = (content: string, name: string) => {
   const url = URL.createObjectURL(new Blob([content], { type: "text/x-ass" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "subtitles.ass";
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 };
@@ -96,6 +112,15 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
   const script = useAtomValue(scriptAtom);
   const saveProjectState = useSetAtom(saveProjectAtom);
   const [fileTarget, setFileTarget] = useAtom(assFileAtom);
+  const media = useAtomValue(loadedMediaFileAtom);
+  const folder = useAtomValue(exportFolderAtom);
+  const pattern = useAtomValue(exportFileNamePatternAtom);
+  const confirmOverwrite = useAtomValue(exportConfirmOverwriteAtom);
+  const bom = useAtomValue(exportBomAtom);
+  const lineEnding = useAtomValue(exportLineEndingAtom);
+  const fileName = exportFileName(pattern, media?.name ?? null);
+  const serialize = () =>
+    encodeAssText(serializeAss(script), { bom, lineEnding });
 
   // The file outcome is kept even when browser storage fails, so the success message is not hidden.
   const report = (message: string) => {
@@ -117,15 +142,28 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
   };
 
   const saveAs = async () => {
-    const content = serializeAss(script);
+    const content = serialize();
     if (!canPick()) {
-      downloadFile(content);
-      report("Downloaded subtitles.ass");
+      downloadFile(content, fileName);
+      report(`Downloaded ${fileName}`);
       return;
     }
     try {
-      const target = await pickTarget();
+      const target = await pickTarget(fileName, folder);
       if (!target) return;
+      // The browser picker cannot report an existing file, so this check only runs for native paths.
+      if (
+        target.kind === "path" &&
+        confirmOverwrite &&
+        (await exists(target.path)) &&
+        !(await ask(`${targetName(target)} already exists. Replace it?`, {
+          title: "Replace file?",
+          kind: "warning",
+          okLabel: "Replace",
+          cancelLabel: "Cancel",
+        }))
+      )
+        return;
       await writeTarget(target, content);
       linkTarget(target);
       report(`Saved ${targetName(target)} (${script.events.length} subtitles)`);
@@ -150,7 +188,7 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
     if (!fileTarget) setFileTarget(target);
     try {
       if (!(await hasWritePermission(target))) return saveAs();
-      await writeTarget(target, serializeAss(script));
+      await writeTarget(target, serialize());
       report(`Saved ${targetName(target)} (${script.events.length} subtitles)`);
     } catch (error) {
       // The file may have been moved or its permission revoked, so the next Save asks for a file again.

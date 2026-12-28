@@ -34,6 +34,7 @@ import {
   findBoundary,
   pasteOverSubtitles,
   createFollowingSubtitle,
+  inheritedFields,
   insertAfter,
   insertBefore,
   joinSubtitles,
@@ -542,6 +543,36 @@ describe("text helpers", () => {
     expect(longestLineLength("{\\b1}Hi{\\b0}\\NHello there\\nok")).toBe(11);
     expect(longestLineLength("ab\r\ncdef")).toBe(4);
     expect(longestLineLength("")).toBe(0);
+  });
+});
+
+describe("inheritedFields", () => {
+  const source = createSubtitleItem({
+    start: 0,
+    end: 1000,
+    style: "Sign",
+    name: "Kim",
+    effect: "fx",
+  });
+
+  it("copies style, actor and effect only when their settings are on", () => {
+    expect(
+      inheritedFields(source, "Default", {
+        style: true,
+        actor: false,
+        effect: true,
+      }),
+    ).toEqual({ style: "Sign", name: "", effect: "fx" });
+  });
+
+  it("falls back to the default style when there is no source", () => {
+    expect(
+      inheritedFields(null, "Default", {
+        style: true,
+        actor: true,
+        effect: true,
+      }),
+    ).toEqual({ style: "Default", name: "", effect: "" });
   });
 });
 

@@ -1,8 +1,11 @@
 import { Select, Stack, Switch } from "@mantine/core";
 import { useAtom } from "jotai";
+import { useEffect, useState } from "react";
 import { VIDEO_ZOOM_OPTIONS } from "@/modules/media/config/media";
+import { getHardwareDecoders } from "@/modules/media/utils/ffmpeg";
 import {
   defaultVideoZoomAtom,
+  hardwareDecodingAtom,
   resolutionMismatchAtom,
   seekSelectedLineAtom,
 } from "@/modules/settings/state/preferences";
@@ -13,6 +16,11 @@ export const VideoSettings = () => {
   const [zoom, setZoom] = useAtom(defaultVideoZoomAtom);
   const [seek, setSeek] = useAtom(seekSelectedLineAtom);
   const [mismatch, setMismatch] = useAtom(resolutionMismatchAtom);
+  const [hardware, setHardware] = useAtom(hardwareDecodingAtom);
+  const [decoders, setDecoders] = useState<string[]>([]);
+  useEffect(() => {
+    void getHardwareDecoders().then(setDecoders);
+  }, []);
   return (
     <Stack gap="md">
       <SettingsCard title="Video playback">
@@ -27,6 +35,19 @@ export const VideoSettings = () => {
             />
           }
         />
+        {decoders.length > 0 && (
+          <SettingsGroup
+            title="Hardware-accelerated decoding"
+            description={`Decodes video for snapshots on the GPU when possible (available: ${decoders.join(", ")}). Falls back to software decoding.`}
+            action={
+              <Switch
+                aria-label="Hardware-accelerated decoding"
+                checked={hardware}
+                onChange={(event) => setHardware(event.currentTarget.checked)}
+              />
+            }
+          />
+        )}
         <Select
           label="Default video zoom"
           description="Applied when a video or audio file is opened; manual zoom remains available."

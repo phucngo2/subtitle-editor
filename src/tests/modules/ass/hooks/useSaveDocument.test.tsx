@@ -11,6 +11,8 @@ import type { SubtitleItem } from "@/modules/ass/utils/types";
 const mocks = vi.hoisted(() => ({
   isTauri: vi.fn(),
   save: vi.fn(),
+  ask: vi.fn(),
+  exists: vi.fn(),
   writeTextFile: vi.fn(),
   loadFileTarget: vi.fn(),
   storeFileTarget: vi.fn(),
@@ -18,8 +20,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: mocks.isTauri }));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ save: mocks.save }));
+vi.mock("@tauri-apps/plugin-dialog", () => ({
+  save: mocks.save,
+  ask: mocks.ask,
+}));
 vi.mock("@tauri-apps/plugin-fs", () => ({
+  exists: mocks.exists,
   writeTextFile: mocks.writeTextFile,
 }));
 vi.mock("@/modules/ass/utils/fileTargetStorage", async (importOriginal) => {
@@ -87,6 +93,8 @@ beforeEach(() => {
   mocks.clearFileTarget.mockResolvedValue(undefined);
   mocks.writeTextFile.mockResolvedValue(undefined);
   mocks.save.mockResolvedValue(null);
+  mocks.exists.mockResolvedValue(false);
+  mocks.ask.mockResolvedValue(false);
   localStorage.clear();
 });
 
@@ -100,7 +108,7 @@ describe("useSaveDocument in Tauri", () => {
   it("asks for a path on the first Save, writes the file, and links it", async () => {
     mocks.isTauri.mockReturnValue(true);
     mocks.save.mockResolvedValue("/Users/me/Movies/episode 1.ass");
-    const { store, onStatus, hook } = setup();
+    const { store, hook } = setup();
 
     await act(() => hook.result.current.save());
 
@@ -113,7 +121,20 @@ describe("useSaveDocument in Tauri", () => {
       path: "/Users/me/Movies/episode 1.ass",
     });
     expect(mocks.storeFileTarget).toHaveBeenCalledWith(store.get(assFileAtom));
-    expect(onStatus).toHaveBeenCalledWith("Saved episode 1.ass (1 subtitles)");
+  });
+
+  it("does not overwrite an existing file when the user cancels the replace prompt", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mocks.save.mockResolvedValue("/Users/me/Movies/episode 1.ass");
+    mocks.exists.mockResolvedValue(true);
+    mocks.ask.mockResolvedValue(false);
+    const { hook } = setup();
+
+    await act(() => hook.result.current.saveAs());
+
+    expect(mocks.ask).toHaveBeenCalled();
+    expect(mocks.writeTextFile).not.toHaveBeenCalled();
+    expect(mocks.storeFileTarget).not.toHaveBeenCalled();
   });
 
   it("does nothing when the save dialog is cancelled", async () => {

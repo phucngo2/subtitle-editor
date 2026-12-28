@@ -176,3 +176,58 @@ export const spectrumQualityAtom = preference<number>(
   (value): value is number =>
     typeof value === "number" && [15, 30, 60].includes(value),
 );
+
+const stringPreference = (key: string, initial: string) =>
+  preference<string>(
+    key,
+    initial,
+    (value): value is string => typeof value === "string",
+  );
+
+export type AssVersion = "v4.00+" | "v4.00";
+export const newFileAssVersionAtom = preference<AssVersion>(
+  "newFile.assVersion",
+  "v4.00+",
+  (value): value is AssVersion => value === "v4.00+" || value === "v4.00",
+);
+export const newFilePlayResXAtom = numberPreference(
+  "newFile.playResX",
+  1920,
+  16,
+  16384,
+);
+export const newFilePlayResYAtom = numberPreference(
+  "newFile.playResY",
+  1080,
+  16,
+  16384,
+);
+export const exportBomAtom = booleanPreference("export.bom", false);
+export type LineEnding = "lf" | "crlf";
+export const exportLineEndingAtom = preference<LineEnding>(
+  "export.lineEnding",
+  "lf",
+  (value): value is LineEnding => value === "lf" || value === "crlf",
+);
+export const exportFolderAtom = stringPreference("export.folder", "");
+export const exportFileNamePatternAtom = stringPreference(
+  "export.fileNamePattern",
+  "{video}.ass",
+);
+export const exportConfirmOverwriteAtom = booleanPreference(
+  "export.confirmOverwrite",
+  true,
+);
+
+/** Whether a new subtitle copies the style, actor and effect of the selected subtitle. */
+export const inheritStyleAtom = booleanPreference("editor.inheritStyle", true);
+export const inheritActorAtom = booleanPreference("editor.inheritActor", true);
+export const inheritEffectAtom = booleanPreference(
+  "editor.inheritEffect",
+  true,
+);
+
+export const hardwareDecodingAtom = booleanPreference(
+  "video.hardwareDecoding",
+  false,
+);

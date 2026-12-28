@@ -21,6 +21,15 @@ export const canManageFfmpeg = (): boolean => isTauri();
 export const getFfmpegStatus = (): Promise<FfmpegStatus> =>
   invoke<FfmpegStatus>("ffmpeg_status");
 
+export const getHardwareDecoders = async (): Promise<string[]> => {
+  if (!isTauri()) return [];
+  try {
+    return await invoke<string[]>("ffmpeg_hwaccels");
+  } catch {
+    return [];
+  }
+};
+
 /**
  * Downloads a static FFmpeg build into the app's folder. `onProgress` receives each stage update.
  * Resolves with the new status. Rejects with the reason when the download or unpack fails.

@@ -8,6 +8,9 @@ import { SubtitleStatsSettings } from "./SubtitleStatsSettings";
 import { PreferenceNumber } from "./PreferenceNumber";
 import { SettingsGroup } from "./SettingsGroup";
 import {
+  inheritActorAtom,
+  inheritEffectAtom,
+  inheritStyleAtom,
   lineLengthWarningAtom,
   softBreakShortcutAtom,
   tagHelpAtom,
@@ -19,8 +22,48 @@ export const EditorSettings = () => {
   const [softBreak, setSoftBreak] = useAtom(softBreakShortcutAtom);
   const [highlightTags, setHighlightTags] = useAtom(tagHighlightAtom);
   const [tagHelp, setTagHelp] = useAtom(tagHelpAtom);
+  const [inheritStyle, setInheritStyle] = useAtom(inheritStyleAtom);
+  const [inheritActor, setInheritActor] = useAtom(inheritActorAtom);
+  const [inheritEffect, setInheritEffect] = useAtom(inheritEffectAtom);
   return (
     <Stack gap="md">
+      <SettingsCard
+        title="New subtitles"
+        description="Pressing Enter, adding or drawing a subtitle copies these from the selected subtitle. Turn off a field to use the default style and leave the actor and effect empty."
+      >
+        <SettingsGroup
+          title="Copy style"
+          action={
+            <Switch
+              aria-label="Copy style"
+              checked={inheritStyle}
+              onChange={(event) => setInheritStyle(event.currentTarget.checked)}
+            />
+          }
+        />
+        <SettingsGroup
+          title="Copy actor"
+          action={
+            <Switch
+              aria-label="Copy actor"
+              checked={inheritActor}
+              onChange={(event) => setInheritActor(event.currentTarget.checked)}
+            />
+          }
+        />
+        <SettingsGroup
+          title="Copy effect"
+          action={
+            <Switch
+              aria-label="Copy effect"
+              checked={inheritEffect}
+              onChange={(event) =>
+                setInheritEffect(event.currentTarget.checked)
+              }
+            />
+          }
+        />
+      </SettingsCard>
       <SettingsCard title="Fields">
         <LineFieldSettings />
       </SettingsCard>
