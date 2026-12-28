@@ -46,6 +46,17 @@ export const TimelineSettings = () => {
             />
           }
         />
+        <SettingsGroup
+          title="Spectrum"
+          description="Draws the frequency spectrum behind the waveform. Louder frequencies are brighter."
+          action={
+            <Switch
+              aria-label="Spectrum"
+              checked={spectrum}
+              onChange={(event) => setSpectrum(event.currentTarget.checked)}
+            />
+          }
+        />
         <SettingsGroup title="Waveform appearance">
           <SegmentedControl
             aria-label="Waveform appearance"
@@ -58,42 +69,6 @@ export const TimelineSettings = () => {
               { value: "neutral", label: "Neutral" },
               { value: "accent", label: "Accent" },
             ]}
-          />
-        </SettingsGroup>
-        <SettingsGroup
-          title="Inactive subtitle blocks"
-          description="Show unselected subtitle blocks on the timeline. Hidden blocks remain snapping targets."
-          action={
-            <Switch
-              aria-label="Inactive subtitle blocks"
-              checked={showInactive}
-              onChange={(event) => setShowInactive(event.currentTarget.checked)}
-            />
-          }
-        />
-        <SettingsGroup
-          title="Spectrum"
-          description="Draws the frequency spectrum behind the waveform. Louder frequencies are brighter."
-          action={
-            <Switch
-              aria-label="Spectrum"
-              checked={spectrum}
-              onChange={(event) => setSpectrum(event.currentTarget.checked)}
-            />
-          }
-        />
-        <SettingsGroup
-          title="Ruler ticks per label"
-          description={`Number of tick intervals between two ruler labels (default ${DEFAULT_RULER_DIVISIONS}).`}
-        >
-          <SegmentedControl
-            aria-label="Ruler ticks per label"
-            value={String(normalizeRulerDivisions(rulerDivisions))}
-            onChange={(value) => setRulerDivisions(Number(value))}
-            data={RULER_DIVISION_OPTIONS.map((option) => ({
-              value: String(option),
-              label: String(option),
-            }))}
           />
         </SettingsGroup>
         <SettingsGroup
@@ -112,6 +87,31 @@ export const TimelineSettings = () => {
               { value: "30", label: "Standard" },
               { value: "60", label: "High" },
             ]}
+          />
+        </SettingsGroup>
+        <SettingsGroup
+          title="Inactive subtitle blocks"
+          description="Show unselected subtitle blocks on the timeline. Hidden blocks remain snapping targets."
+          action={
+            <Switch
+              aria-label="Inactive subtitle blocks"
+              checked={showInactive}
+              onChange={(event) => setShowInactive(event.currentTarget.checked)}
+            />
+          }
+        />
+        <SettingsGroup
+          title="Ruler ticks per label"
+          description={`Number of tick intervals between two ruler labels (default ${DEFAULT_RULER_DIVISIONS}).`}
+        >
+          <SegmentedControl
+            aria-label="Ruler ticks per label"
+            value={String(normalizeRulerDivisions(rulerDivisions))}
+            onChange={(value) => setRulerDivisions(Number(value))}
+            data={RULER_DIVISION_OPTIONS.map((option) => ({
+              value: String(option),
+              label: String(option),
+            }))}
           />
         </SettingsGroup>
       </SettingsCard>

@@ -2,11 +2,21 @@ import {
   Checkbox,
   Group,
   SegmentedControl,
+  Slider,
   Stack,
   Switch,
+  useMantineColorScheme,
 } from "@mantine/core";
 import { useAtom } from "jotai";
-import { PanelLeft, PanelRight } from "lucide-react";
+import { PanelLeft, PanelRight, Type } from "lucide-react";
+import {
+  controlSizeAtom,
+  TEXT_SIZE_MAX,
+  TEXT_SIZE_MIN,
+  TEXT_SIZE_STEP,
+  textSizeAtom,
+  type ControlSize,
+} from "@/state/controlSize";
 import {
   navLayoutAtom,
   showAppTitleAtom,
@@ -15,6 +25,11 @@ import {
   type NavLayout,
 } from "@/state/layout";
 import { TOOLBAR_ITEMS, type ToolbarItem } from "@/config/layout";
+import {
+  CONTROL_SIZE_OPTIONS,
+  THEME_OPTIONS,
+  type ColorSchemeOption,
+} from "@/modules/settings/config/settings";
 import { SettingsCard } from "./SettingsCard";
 import { SettingsGroup } from "./SettingsGroup";
 
@@ -27,7 +42,10 @@ const inOrder = <T extends string>(
     .map((option) => option.value)
     .filter((value) => values.includes(value));
 
-export const LayoutSettings = () => {
+export const AppearanceSettings = () => {
+  const { colorScheme, setColorScheme } = useMantineColorScheme();
+  const [controlSize, setControlSize] = useAtom(controlSizeAtom);
+  const [textSize, setTextSize] = useAtom(textSizeAtom);
   const [navLayout, setNavLayout] = useAtom(navLayoutAtom);
   const [showTitle, setShowTitle] = useAtom(showAppTitleAtom);
   const [showToolbar, setShowToolbar] = useAtom(showToolbarAtom);
@@ -35,6 +53,60 @@ export const LayoutSettings = () => {
 
   return (
     <Stack gap="md">
+      <SettingsCard title="Theme">
+        <SettingsGroup
+          title="Color scheme"
+          description="Light, dark, or System to follow your device."
+        >
+          <SegmentedControl
+            fullWidth
+            value={colorScheme}
+            onChange={(value) => setColorScheme(value as ColorSchemeOption)}
+            data={THEME_OPTIONS.map(({ value, label, icon: Icon }) => ({
+              value,
+              label: (
+                <Group gap={6} justify="center" wrap="nowrap">
+                  <Icon size={16} />
+                  <span>{label}</span>
+                </Group>
+              ),
+            }))}
+          />
+        </SettingsGroup>
+      </SettingsCard>
+      <SettingsCard title="Size">
+        <SettingsGroup
+          title="Control size"
+          description="Size of buttons, fields, switches and icons across the app."
+        >
+          <SegmentedControl
+            fullWidth
+            value={controlSize === "large" ? "large" : "default"}
+            onChange={(value) => setControlSize(value as ControlSize)}
+            data={CONTROL_SIZE_OPTIONS}
+          />
+        </SettingsGroup>
+        <SettingsGroup
+          title="Text size"
+          description="Scales the text and the rest of the interface."
+        >
+          <Group gap="sm" wrap="nowrap" align="center">
+            <Type size={14} aria-hidden="true" />
+            <Slider
+              style={{ flex: 1 }}
+              aria-label="Text size"
+              min={TEXT_SIZE_MIN}
+              max={TEXT_SIZE_MAX}
+              step={TEXT_SIZE_STEP}
+              value={textSize}
+              onChange={setTextSize}
+              label={(value) => `${value}%`}
+              marks={[{ value: 100 }]}
+            />
+            <Type size={22} aria-hidden="true" />
+          </Group>
+        </SettingsGroup>
+      </SettingsCard>
       <SettingsCard title="Navigation bar">
         <SettingsGroup
           title="Menu position"

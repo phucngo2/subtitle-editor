@@ -49,12 +49,11 @@ import {
   type SettingsSectionId,
 } from "@/modules/settings/config/settings";
 import { DialogFooter, DialogLayout } from "@/components/DialogLayout";
+import { AppearanceSettings } from "./AppearanceSettings";
 import { EditorSettings } from "./EditorSettings";
 import { ColorSettings } from "./ColorSettings";
-import { GeneralSettings } from "./GeneralSettings";
 import { HotkeySettings } from "./HotkeySettings";
 import { KaraokeSettings } from "./KaraokeSettings";
-import { LayoutSettings } from "./LayoutSettings";
 import { SubtitleListSettings } from "./SubtitleListSettings";
 import { TimelineSettings } from "./TimelineSettings";
 import { UpdateSettings } from "./UpdateSettings";
@@ -95,18 +94,17 @@ import { VideoSettings } from "./VideoSettings";
 
 /** The component rendered for each settings section. */
 const SECTION_CONTENT: Record<SettingsSectionId, ComponentType> = {
-  appearance: GeneralSettings,
-  layout: LayoutSettings,
+  appearance: AppearanceSettings,
   editor: EditorSettings,
   colors: ColorSettings,
   list: SubtitleListSettings,
-  timeline: TimelineSettings,
-  backup: BackupSettings,
   timing: TimingSettings,
-  advanced: AdvancedSettings,
+  timeline: TimelineSettings,
   video: VideoSettings,
   karaoke: KaraokeSettings,
   hotkeys: HotkeySettings,
+  backup: BackupSettings,
+  advanced: AdvancedSettings,
   about: UpdateSettings,
 };
 
@@ -152,8 +150,6 @@ export const SettingsDialog = () => {
       store.set(controlSizeAtom, RESET);
       store.set(textSizeAtom, RESET);
       setColorScheme("auto");
-    },
-    layout: () => {
       store.set(navLayoutAtom, RESET);
       store.set(showAppTitleAtom, RESET);
       store.set(showToolbarAtom, RESET);

@@ -5,7 +5,6 @@ import {
   Captions,
   Info,
   Keyboard,
-  LayoutPanelTop,
   List,
   MicVocal,
   Monitor,
@@ -39,17 +38,16 @@ export const THEME_OPTIONS: {
 
 export type SettingsSectionId =
   | "appearance"
-  | "layout"
   | "editor"
   | "colors"
   | "list"
-  | "timeline"
-  | "backup"
   | "timing"
-  | "advanced"
+  | "timeline"
   | "video"
   | "karaoke"
   | "hotkeys"
+  | "backup"
+  | "advanced"
   | "about";
 
 export type SettingsSection = {
@@ -66,7 +64,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     id: "appearance",
     label: "Appearance",
-    description: "Theme and sizes",
+    description: "Theme, sizes, navigation and control bar",
     icon: Palette,
     settings: [
       "Color scheme",
@@ -74,14 +72,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       "Light mode",
       "Control size",
       "Text size",
-    ],
-  },
-  {
-    id: "layout",
-    label: "Layout",
-    description: "Navigation and control bars",
-    icon: LayoutPanelTop,
-    settings: [
       "Menu position",
       "App logo and title",
       "Control bar",
@@ -126,30 +116,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     settings: ["Subtitle list filter", "Extra columns"],
   },
   {
-    id: "timeline",
-    label: "Timeline",
-    description: "Waveform and timing",
-    icon: AudioWaveform,
-    settings: [
-      "Waveform",
-      "Waveform appearance",
-      "Inactive subtitle blocks",
-      "Wheel zoom",
-      "Spectrum",
-      "Spectrum quality",
-      "Ruler ticks per label",
-      "Auto-scroll",
-      "Play line on commit",
-    ],
-  },
-  {
-    id: "backup",
-    label: "Backup & recovery",
-    description: "Autosave and recovery",
-    icon: Archive,
-    settings: ["Autosave", "Autosave interval"],
-  },
-  {
     id: "timing",
     label: "Timing",
     description: "Durations, lead and snapping",
@@ -167,6 +133,23 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     ],
   },
   {
+    id: "timeline",
+    label: "Timeline",
+    description: "Waveform and timing",
+    icon: AudioWaveform,
+    settings: [
+      "Waveform",
+      "Spectrum",
+      "Waveform appearance",
+      "Spectrum quality",
+      "Inactive subtitle blocks",
+      "Ruler ticks per label",
+      "Wheel zoom",
+      "Auto-scroll",
+      "Play line on commit",
+    ],
+  },
+  {
     id: "video",
     label: "Video",
     description: "Playback and display",
@@ -175,17 +158,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       "Seek to selected line",
       "Default video zoom",
       "Script and video resolution mismatch",
-    ],
-  },
-  {
-    id: "advanced",
-    label: "Advanced",
-    description: "History and performance",
-    icon: Settings2,
-    settings: [
-      "Undo history limit",
-      "Preview resolution limit",
-      "Waveform sample density",
     ],
   },
   {
@@ -201,6 +173,24 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     description: "Keyboard shortcuts",
     icon: Keyboard,
     settings: ["Keyboard shortcuts"],
+  },
+  {
+    id: "backup",
+    label: "Backup & recovery",
+    description: "Autosave and recovery",
+    icon: Archive,
+    settings: ["Autosave", "Autosave interval"],
+  },
+  {
+    id: "advanced",
+    label: "Advanced",
+    description: "History and performance",
+    icon: Settings2,
+    settings: [
+      "Undo history limit",
+      "Preview resolution limit",
+      "Waveform sample density",
+    ],
   },
   {
     id: "about",
