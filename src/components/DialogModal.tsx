@@ -26,6 +26,7 @@ import { GoToDialog } from "./dialogs/GoToDialog";
 import { TranslationAssistantDialog } from "./dialogs/TranslationAssistantDialog";
 import { FontsCheckerDialog } from "./dialogs/FontsCheckerDialog";
 import { DummyVideoDialog } from "./dialogs/DummyVideoDialog";
+import { KaraokeEffectsDialog } from "./dialogs/KaraokeEffectsDialog";
 import { StylesDialog } from "./dialogs/StylesDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 
@@ -50,6 +51,7 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   translation: <TranslationAssistantDialog />,
   fontsCheck: <FontsCheckerDialog />,
   dummyVideo: <DummyVideoDialog />,
+  karaokeEffects: <KaraokeEffectsDialog />,
 };
 
 const ALL_ITEMS = [...NAV_ITEMS, ...EDIT_ITEMS, ...FILE_ITEMS];

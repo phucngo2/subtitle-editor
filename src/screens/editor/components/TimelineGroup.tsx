@@ -1,13 +1,29 @@
-import { useAtomValue } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { frameRateAtom } from "../../../state/frameRate";
+import {
+  karaokeModeAtom,
+  showKaraokeControlsAtom,
+} from "../../../state/karaoke";
+import { KaraokeBar } from "../../../components/editor/KaraokeBar";
 import {
   normalizeRulerDivisions,
   rulerDivisionsAtom,
   showSpectrumAtom,
   showWaveformAtom,
 } from "../../../state/timelineDisplay";
-import { Waveform } from "../../../components/editor/Waveform";
+import {
+  Waveform,
+  type WaveformKaraoke,
+} from "../../../components/editor/Waveform";
+import {
+  hasKaraoke,
+  parseKaraoke,
+  serializeKaraoke,
+  setSyllableBoundary,
+  syllableTimes,
+  visibleText,
+} from "../../../utils/editor/karaoke";
 import { fitSpectrumToDuration } from "../../../utils/editor/spectrum";
 import {
   fitPeaksToDuration,
@@ -32,6 +48,9 @@ export const TimelineGroup = ({
   const frameRate = useAtomValue(frameRateAtom);
   const showWaveform = useAtomValue(showWaveformAtom);
   const showSpectrum = useAtomValue(showSpectrumAtom);
+  const [karaokeOn, setKaraokeMode] = useAtom(karaokeModeAtom);
+  const showKaraokeControls = useAtomValue(showKaraokeControlsAtom);
+  const karaokeMode = karaokeOn && showKaraokeControls;
   const rulerDivisions = normalizeRulerDivisions(
     useAtomValue(rulerDivisionsAtom),
   );
@@ -48,6 +67,36 @@ export const TimelineGroup = ({
       fitSpectrumToDuration(media.spectrum, media.mediaDurationMs),
     [media.spectrum, media.mediaDurationMs],
   );
+  // Karaoke mode works on one selected line at a time, like Aegisub.
+  const karaokeItem =
+    karaokeMode && editing.selectedIds.length === 1 ? editing.activeItem : null;
+  let karaoke: WaveformKaraoke | null = null;
+  if (karaokeItem && hasKaraoke(karaokeItem.text)) {
+    const line = parseKaraoke(karaokeItem.text);
+    const times = syllableTimes(line);
+    const range = (index: number) => ({
+      start: karaokeItem.start + times[index].start,
+      end: karaokeItem.start + times[index].end,
+    });
+    karaoke = {
+      syllables: line.syllables.map((syl, index) => ({
+        ...range(index),
+        text: visibleText(syl.text).replace(/[|｜].*$/, ""),
+      })),
+      onBoundaryChange: (index, ms, gestureKey) =>
+        editing.patchSubtitle(
+          karaokeItem.id,
+          {
+            text: serializeKaraoke(
+              setSyllableBoundary(line, index, (ms - karaokeItem.start) / 10),
+            ),
+          },
+          gestureKey,
+        ),
+      onPlaySyllable: (index) => media.playSubtitle(range(index)),
+    };
+  }
+
   return (
     <div className="editor-layout-wave" ref={timeline.waveWrapRef}>
       <Waveform
@@ -72,7 +121,20 @@ export const TimelineGroup = ({
           editing.patchSubtitle(id, { start, end }, gestureKey)
         }
         onZoomBy={timeline.zoomBy}
+        karaoke={karaoke}
       />
+      {showKaraokeControls && (
+        <KaraokeBar
+          enabled={karaokeMode}
+          onToggle={() => setKaraokeMode((value) => !value)}
+          item={karaokeItem}
+          onCommit={(text, coalesceKey) =>
+            karaokeItem &&
+            editing.patchSubtitle(karaokeItem.id, { text }, coalesceKey ?? null)
+          }
+          onPlay={media.playSubtitle}
+        />
+      )}
     </div>
   );
 };

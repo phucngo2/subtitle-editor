@@ -28,6 +28,7 @@ import {
   sortByStart,
   splitSubtitle,
   subtitlesFromClipboard,
+  subtitlesFromPlainText,
   subtitlesToClipboard,
   swapSubtitleContent,
   toggleComment,
@@ -277,14 +278,18 @@ export const useSubtitleEditing = ({
     if (await copySelection()) deleteSelection();
   };
 
-  const readClipboardScript = async (): Promise<AssScript | null> => {
-    let text: string;
+  const readClipboardText = async (): Promise<string | null> => {
     try {
-      text = await navigator.clipboard.readText();
+      return await navigator.clipboard.readText();
     } catch {
       notify("Could not read the clipboard.");
       return null;
     }
+  };
+
+  const readClipboardScript = async (): Promise<AssScript | null> => {
+    const text = await readClipboardText();
+    if (text === null) return null;
     const parsed = subtitlesFromClipboard(text);
     if (parsed.events.length === 0) {
       notify("Clipboard has no .ass subtitles.");
@@ -293,9 +298,31 @@ export const useSubtitleEditing = ({
     return parsed;
   };
 
+  /** Pastes .ass subtitles, or plain text such as lyrics as one new line per text line. */
   const pasteFromClipboard = async () => {
-    const parsed = await readClipboardScript();
-    if (!parsed) return;
+    const text = await readClipboardText();
+    if (text === null) return;
+    const parsed = subtitlesFromClipboard(text);
+    if (parsed.events.length === 0) {
+      const lines = subtitlesFromPlainText(
+        text,
+        activeItem?.style ?? defaultStyle,
+      );
+      if (lines.length === 0) {
+        notify("The clipboard is empty.");
+        return;
+      }
+      setScript((s) => ({
+        ...s,
+        events: insertAfter(s.events, activeId, lines),
+      }));
+      setSelectedIds([lines[0].id]);
+      setReveal({ id: lines[0].id });
+      notify(
+        `Pasted ${lines.length} text line(s). Time each one, then press G to commit and move on.`,
+      );
+      return;
+    }
     setScript((s) => ({
       ...s,
       styles: mergeMissingStyles(s.styles, parsed.styles),

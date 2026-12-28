@@ -15,6 +15,7 @@ describe("navigation config", () => {
       "fontsCheck",
       "gaps",
       "goTo",
+      "karaokeEffects",
       "lead",
       "postProcess",
       "resample",

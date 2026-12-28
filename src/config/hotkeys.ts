@@ -293,6 +293,12 @@ export const HOTKEYS = [
   },
 
   {
+    id: "view.karaokeMode",
+    label: "Toggle karaoke mode",
+    category: "View",
+    keys: ["k"],
+  },
+  {
     id: "view.zoomIn",
     label: "Zoom in",
     category: "View",

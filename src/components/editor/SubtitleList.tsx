@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -22,6 +23,7 @@ import {
 import {
   SubtitleListHeader,
   SubtitleRow,
+  subtitleRowMinWidth,
   subtitleRowTemplate,
   type RowContext,
 } from "./SubtitleRow";
@@ -81,6 +83,11 @@ export const SubtitleList = ({
   revealRequest,
 }: SubtitleListProps) => {
   const reorder = useRef<ReorderGesture | null>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const syncHeader = useCallback(() => {
+    if (headerRef.current && scrollerRef.current)
+      headerRef.current.scrollLeft = scrollerRef.current.scrollLeft;
+  }, []);
   const listRef = useRef<VirtuosoHandle>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLElement | null>(null);
@@ -375,6 +382,7 @@ export const SubtitleList = ({
 
   const columnStyle = {
     "--subtitle-row-columns": subtitleRowTemplate(columns),
+    "--subtitle-row-min-width": `${subtitleRowMinWidth(columns)}px`,
   } as CSSProperties;
 
   return (
@@ -388,7 +396,10 @@ export const SubtitleList = ({
       style={columnStyle}
       onKeyDown={onListKeyDown}
     >
-      <SubtitleListHeader columns={columns} />
+      {/* The header can't scroll itself; it follows the rows' horizontal scroll. */}
+      <div ref={headerRef} className="subtitle-list-header-viewport">
+        <SubtitleListHeader columns={columns} />
+      </div>
       <Menu
         opened={menu !== null}
         onChange={(opened) => {
@@ -456,7 +467,12 @@ export const SubtitleList = ({
         data={visible}
         context={context}
         scrollerRef={(element) => {
-          scrollerRef.current = element instanceof HTMLElement ? element : null;
+          const scroller = element instanceof HTMLElement ? element : null;
+          if (scroller !== scrollerRef.current) {
+            scrollerRef.current?.removeEventListener("scroll", syncHeader);
+            scroller?.addEventListener("scroll", syncHeader, { passive: true });
+          }
+          scrollerRef.current = scroller;
         }}
         computeItemKey={(_, item) => item.id}
         itemContent={(index, item, ctx) => (

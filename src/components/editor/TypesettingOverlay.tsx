@@ -135,9 +135,17 @@ export const TypesettingOverlay = ({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(video);
+    // The player positions the video with inline styles (zoom, aspect ratio, centring), which can
+    // move it without resizing it, so style changes trigger a new measurement too.
+    const styleObserver = new MutationObserver(measure);
+    styleObserver.observe(video, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
     video.addEventListener("loadedmetadata", measure);
     return () => {
       observer.disconnect();
+      styleObserver.disconnect();
       video.removeEventListener("loadedmetadata", measure);
     };
   }, [videoRef]);

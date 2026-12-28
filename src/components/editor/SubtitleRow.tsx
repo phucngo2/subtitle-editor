@@ -18,25 +18,47 @@ import {
 import { highlightSegments } from "../../utils/editor/findReplace";
 import type { ListColumn } from "../../state/subtitleList";
 
-/** CSS grid columns for the list, in Aegisub's order. The header and every row share it. */
+/** Fixed column widths in pixels, in Aegisub's order, before the text column. */
+const columnWidths = (columns: ReadonlySet<ListColumn>): number[] => [
+  28,
+  32,
+  28,
+  ...(columns.has("layer") ? [36] : []),
+  96,
+  96,
+  88,
+  ...(columns.has("stats") ? [48, 48, 48] : []),
+  80,
+  ...(columns.has("actor") ? [80] : []),
+  ...(columns.has("effect") ? [80] : []),
+  ...(columns.has("margins") ? [40, 40, 40] : []),
+];
+
+/** The text column never gets narrower than this; below it the list scrolls sideways. */
+const TEXT_MIN_WIDTH = 160;
+/** Matches the row's CSS gap and horizontal padding. */
+const COLUMN_GAP = 8;
+const ROW_PADDING = 10;
+
+/** CSS grid columns for the list. The header and every row share it. */
 export const subtitleRowTemplate = (columns: ReadonlySet<ListColumn>): string =>
   [
-    "28px",
-    "32px",
-    "28px",
-    columns.has("layer") && "36px",
-    "96px",
-    "96px",
-    "88px",
-    columns.has("stats") && "48px 48px 48px",
-    "80px",
-    columns.has("actor") && "80px",
-    columns.has("effect") && "80px",
-    columns.has("margins") && "40px 40px 40px",
-    "minmax(0, 1fr)",
-  ]
-    .filter(Boolean)
-    .join(" ");
+    ...columnWidths(columns).map((width) => `${width}px`),
+    `minmax(${TEXT_MIN_WIDTH}px, 1fr)`,
+  ].join(" ");
+
+/** Narrowest a row can be before its text column would shrink below its minimum. */
+export const subtitleRowMinWidth = (
+  columns: ReadonlySet<ListColumn>,
+): number => {
+  const widths = columnWidths(columns);
+  return (
+    widths.reduce((sum, width) => sum + width, 0) +
+    TEXT_MIN_WIDTH +
+    COLUMN_GAP * widths.length +
+    ROW_PADDING * 2
+  );
+};
 
 /** Column titles above the rows. Empty cells sit over the grip and comment icon. */
 export const SubtitleListHeader = ({

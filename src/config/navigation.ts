@@ -14,6 +14,7 @@ import {
   Rows3,
   Scaling,
   Settings,
+  Sparkles,
   StretchHorizontal,
   Tags,
   Type,
@@ -40,7 +41,8 @@ export type DialogId =
   | "goTo"
   | "translation"
   | "fontsCheck"
-  | "dummyVideo";
+  | "dummyVideo"
+  | "karaokeEffects";
 
 type DialogItem = {
   id: DialogId;
@@ -93,6 +95,10 @@ export const EDIT_GROUPS: { label: string; items: DialogItem[] }[] = [
       { id: "gaps", label: "Insert / Remove Gaps", icon: Rows3 },
       { id: "postProcess", label: "Timing Post-Processor", icon: Wand2 },
     ],
+  },
+  {
+    label: "Karaoke",
+    items: [{ id: "karaokeEffects", label: "Karaoke Effects", icon: Sparkles }],
   },
   {
     label: "Tools",

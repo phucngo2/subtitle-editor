@@ -63,6 +63,15 @@ const SPECTRUM_MAX_ALPHA = 0.85;
 /** A drag shorter than this on empty space counts as a click and seeks instead of drawing. */
 const MIN_DRAW_MS = 100;
 
+/** Karaoke syllables of the draggable line, drawn inside its block with draggable boundaries. */
+export type WaveformKaraoke = {
+  /** Absolute times in milliseconds. */
+  syllables: { start: number; end: number; text: string }[];
+  /** Moves the boundary after syllable `index` to `ms`; `gestureKey` groups one drag into one undo step. */
+  onBoundaryChange: (index: number, ms: number, gestureKey: string) => void;
+  onPlaySyllable: (index: number) => void;
+};
+
 type WaveformProps = {
   /** False until media is opened; the timeline is hidden and a hint is shown instead. */
   hasMedia: boolean;
@@ -95,6 +104,7 @@ type WaveformProps = {
     gestureKey: string,
   ) => void;
   onZoomBy: (factor: number) => void;
+  karaoke?: WaveformKaraoke | null;
 };
 
 type DragState = {
@@ -143,6 +153,7 @@ export const Waveform = ({
   onSelect,
   onTimingChange,
   onZoomBy,
+  karaoke = null,
 }: WaveformProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -174,6 +185,7 @@ export const Waveform = ({
     onDraw,
     onTimingChange,
     onZoomBy,
+    karaoke,
   });
   latest.current = {
     events,
@@ -185,6 +197,7 @@ export const Waveform = ({
     onDraw,
     onTimingChange,
     onZoomBy,
+    karaoke,
   };
 
   // Pages the view when the playhead leaves it, so playback and seeks elsewhere stay visible.
@@ -440,6 +453,34 @@ export const Waveform = ({
     window.addEventListener("pointercancel", onUp);
   };
 
+  /** Drags the boundary after karaoke syllable `index`; the line's own edges stay put. */
+  const beginBoundaryDrag = (e: ReactPointerEvent, index: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    e.stopPropagation();
+    e.preventDefault();
+    gestureCount.current += 1;
+    const gestureKey = `karaoke:${gestureCount.current}`;
+    const follower = followPointer(e.clientX, (clientX) => {
+      const ms = scrubTimeMs(
+        clientX - track.getBoundingClientRect().left,
+        latest.current.pxPerSecond,
+        latest.current.durationMs,
+      );
+      latest.current.karaoke?.onBoundaryChange(index, ms, gestureKey);
+    });
+    const onMove = (event: PointerEvent) => follower.move(event.clientX);
+    const onUp = () => {
+      follower.stop();
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
   // Only blocks near the visible scroll window are mounted; the margin keeps edge handles from popping in.
   const visibleEvents = useMemo(() => {
     const from = scrollLeft - BLOCK_OVERSCAN_PX;
@@ -659,10 +700,11 @@ export const Waveform = ({
                 : msToPx(item.start, pxPerSecond);
             const selected = selectedIds.has(item.id);
             const draggable = item.id === draggableId;
+            const syllables = draggable ? karaoke?.syllables : undefined;
             return (
               <div
                 key={item.id}
-                className={`subtitle-block${selected ? " selected" : ""}`}
+                className={`subtitle-block${selected ? " selected" : ""}${syllables ? " karaoke" : ""}`}
                 title={plainSubtitleText(item.text)}
                 style={{
                   left,
@@ -681,9 +723,41 @@ export const Waveform = ({
                     onPointerDown={(e) => beginDrag(e, item, "start")}
                   />
                 )}
-                <span className="subtitle-block-label">
-                  {plainSubtitleText(item.text) || "\u00a0"}
-                </span>
+                {syllables ? (
+                  <>
+                    {syllables.map((syl, index) => (
+                      <span
+                        key={index}
+                        className="karaoke-syllable"
+                        title={`Play "${syl.text.trim()}"`}
+                        style={{
+                          left: msToPx(syl.start, pxPerSecond) - left,
+                          width: msToPx(syl.end - syl.start, pxPerSecond),
+                        }}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          karaoke?.onPlaySyllable(index);
+                        }}
+                      >
+                        {syl.text}
+                      </span>
+                    ))}
+                    {syllables.slice(0, -1).map((syl, index) => (
+                      <div
+                        key={`b${index}`}
+                        className="karaoke-boundary"
+                        role="separator"
+                        aria-label={`Boundary after syllable ${index + 1}`}
+                        style={{ left: msToPx(syl.end, pxPerSecond) - left }}
+                        onPointerDown={(e) => beginBoundaryDrag(e, index)}
+                      />
+                    ))}
+                  </>
+                ) : (
+                  <span className="subtitle-block-label">
+                    {plainSubtitleText(item.text) || "\u00a0"}
+                  </span>
+                )}
                 {draggable && (
                   <div
                     className="subtitle-handle end"

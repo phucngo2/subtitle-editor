@@ -321,13 +321,28 @@ describe("useSubtitleEditing clipboard", () => {
     expect(ids()).toEqual(["a"]);
   });
 
-  it("reports when the clipboard has no .ass subtitles", async () => {
-    clipboard.readText.mockResolvedValue("just plain text");
+  it("pastes plain text such as lyrics as one line per text line", async () => {
+    clipboard.readText.mockResolvedValue("first verse\n\nsecond verse\n");
+    const { result } = setup([a], ["a"]);
+    await act(async () => {
+      await result.current.pasteFromClipboard();
+    });
+    expect(
+      events().map((event) => [event.text, event.start, event.end]),
+    ).toEqual([
+      [a.text, a.start, a.end],
+      ["first verse", 0, 0],
+      ["second verse", 0, 0],
+    ]);
+  });
+
+  it("reports an empty clipboard and leaves the script unchanged", async () => {
+    clipboard.readText.mockResolvedValue("  \n ");
     const { result } = setup([a]);
     await act(async () => {
       await result.current.pasteFromClipboard();
     });
-    expect(notify).toHaveBeenCalledWith("Clipboard has no .ass subtitles.");
+    expect(notify).toHaveBeenCalledWith("The clipboard is empty.");
     expect(ids()).toEqual(["a"]);
   });
 });

@@ -281,6 +281,20 @@ export const subtitlesFromClipboard = (text: string): AssScript => {
   return parseAss(text);
 };
 
+/**
+ * One subtitle per non-empty line of plain text, all at 0:00 like pasting lyrics into Aegisub's
+ * grid, so each can then be timed in turn.
+ */
+export const subtitlesFromPlainText = (
+  text: string,
+  style: string,
+): SubtitleItem[] =>
+  text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => createSubtitleItem({ start: 0, end: 0, style, text: line }));
+
 /** Wraps the selected range with `open`/`close` tags and keeps the selection on the wrapped text. */
 export const wrapSelection = (
   text: string,

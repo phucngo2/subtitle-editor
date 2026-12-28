@@ -22,6 +22,7 @@ import { useState, type ComponentType } from "react";
 import { controlSizeAtom, textSizeAtom } from "../../state/controlSize";
 import { cpsThresholdsAtom } from "../../state/cps";
 import { hotkeyOverridesAtom } from "../../state/hotkeys";
+import { showKaraokeControlsAtom } from "../../state/karaoke";
 import { spellCheckAtom } from "../../state/spellCheck";
 import { listColumnsAtom } from "../../state/subtitleList";
 import {
@@ -76,7 +77,7 @@ const SECTIONS: SettingsSection[] = [
   {
     id: "timeline",
     label: "Timeline",
-    description: "Waveform, ruler and timing",
+    description: "Waveform, ruler, timing and karaoke",
     icon: AudioWaveform,
     Content: TimelineSettings,
   },
@@ -127,6 +128,7 @@ export const SettingsDialog = () => {
       store.set(rulerDivisionsAtom, RESET);
       store.set(autoScrollAtom, RESET);
       store.set(autoPlayOnCommitAtom, RESET);
+      store.set(showKaraokeControlsAtom, RESET);
     },
     hotkeys: () => {
       store.set(hotkeyOverridesAtom, RESET);

@@ -75,3 +75,28 @@ export const createFontDetector = (
     });
   };
 };
+
+/**
+ * Measures text in an ASS style with a canvas, for karaoke template layout. The height is the font
+ * size, which is how ASS sizes lines. Without canvas support, each character counts as half the
+ * font size wide.
+ */
+export const createCanvasTextMeasure = (
+  context: Pick<
+    CanvasRenderingContext2D,
+    "font" | "measureText"
+  > | null = typeof document === "undefined"
+    ? null
+    : document.createElement("canvas").getContext("2d"),
+) => {
+  return (text: string, style: Record<string, string>) => {
+    const size = Number(style.Fontsize) || 20;
+    if (!context)
+      return { width: (Array.from(text).length * size) / 2, height: size };
+    const italic = style.Italic && style.Italic !== "0" ? "italic " : "";
+    const bold = style.Bold && style.Bold !== "0" ? "bold " : "";
+    const family = `"${(style.Fontname ?? "Arial").replace(/^@/, "").replace(/["\\]/g, "\\$&")}"`;
+    context.font = `${italic}${bold}${size}px ${family}, sans-serif`;
+    return { width: context.measureText(text).width, height: size };
+  };
+};

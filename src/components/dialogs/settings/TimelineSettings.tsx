@@ -1,5 +1,6 @@
 import { SegmentedControl, Stack, Switch } from "@mantine/core";
 import { useAtom } from "jotai";
+import { showKaraokeControlsAtom } from "../../../state/karaoke";
 import {
   autoPlayOnCommitAtom,
   autoScrollAtom,
@@ -18,6 +19,9 @@ export const TimelineSettings = () => {
   const [rulerDivisions, setRulerDivisions] = useAtom(rulerDivisionsAtom);
   const [autoScroll, setAutoScroll] = useAtom(autoScrollAtom);
   const [autoPlay, setAutoPlay] = useAtom(autoPlayOnCommitAtom);
+  const [karaokeControls, setKaraokeControls] = useAtom(
+    showKaraokeControlsAtom,
+  );
 
   return (
     <Stack gap="lg">
@@ -76,6 +80,19 @@ export const TimelineSettings = () => {
             aria-label="Play line on commit"
             checked={autoPlay}
             onChange={(event) => setAutoPlay(event.currentTarget.checked)}
+          />
+        }
+      />
+      <SettingsGroup
+        title="Karaoke controls"
+        description="Shows the Karaoke, Join and Split bar under the timeline. Hiding it also turns karaoke mode off."
+        action={
+          <Switch
+            aria-label="Karaoke controls"
+            checked={karaokeControls}
+            onChange={(event) =>
+              setKaraokeControls(event.currentTarget.checked)
+            }
           />
         }
       />

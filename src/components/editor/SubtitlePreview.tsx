@@ -143,6 +143,13 @@ importScripts(${JSON.stringify(new URL(engineUrl, window.location.href).href)});
     }
     const observer = new ResizeObserver(resize);
     observer.observe(video);
+    // The player positions the video with inline styles (zoom, aspect ratio, centring), which can
+    // move it without resizing it, so style changes trigger a new measurement too.
+    const styleObserver = new MutationObserver(resize);
+    styleObserver.observe(video, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
     const listeners = {
       loadedmetadata: resize,
       resize,
@@ -160,6 +167,7 @@ importScripts(${JSON.stringify(new URL(engineUrl, window.location.href).href)});
     return () => {
       active = false;
       observer.disconnect();
+      styleObserver.disconnect();
       for (const [event, listener] of Object.entries(listeners))
         video.removeEventListener(event, listener);
       renderer.current = null;

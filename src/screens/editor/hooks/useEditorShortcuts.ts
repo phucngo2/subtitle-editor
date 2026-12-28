@@ -3,6 +3,10 @@ import { useEffect, useRef } from "react";
 import { GLOBAL_HOTKEYS, type HotkeyId } from "../../../config/hotkeys";
 import { useSaveDocument } from "../../../hooks/useSaveDocument";
 import { frameRateAtom } from "../../../state/frameRate";
+import {
+  karaokeModeAtom,
+  showKaraokeControlsAtom,
+} from "../../../state/karaoke";
 import { hotkeyBindingsAtom } from "../../../state/hotkeys";
 import { getPlayheadMs } from "../../../state/playhead";
 import { newScriptAtom, redoAtom, undoAtom } from "../../../state/script";
@@ -45,6 +49,8 @@ export const useEditorShortcuts = ({
   const redo = useSetAtom(redoAtom);
   const newScript = useSetAtom(newScriptAtom);
   const setDialog = useSetAtom(dialogAtom);
+  const setKaraokeMode = useSetAtom(karaokeModeAtom);
+  const showKaraokeControls = useAtomValue(showKaraokeControlsAtom);
   const frameRate = useAtomValue(frameRateAtom);
   const bindings = useAtomValue(hotkeyBindingsAtom);
   const { save, saveAs, unlinkTarget } = useSaveDocument(notify);
@@ -76,6 +82,9 @@ export const useEditorShortcuts = ({
     "edit.join": () => editing.joinSelection(),
     "edit.find": () => setDialog("find"),
     "nav.goTo": () => setDialog("goTo"),
+    "view.karaokeMode": () => {
+      if (showKaraokeControls) setKaraokeMode((value) => !value);
+    },
     "edit.timeShift": () => setDialog("shift"),
     "edit.leadIn": () => setDialog("lead"),
     "edit.leadOut": () => setDialog("lead"),

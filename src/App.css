@@ -614,8 +614,12 @@ button:disabled,
   min-height: 0;
 }
 
-.subtitle-list-header {
+.subtitle-list-header-viewport {
   flex: none;
+  overflow: hidden;
+}
+
+.subtitle-list-header {
   font-size: 12px;
   font-weight: 600;
   color: var(--mantine-color-dimmed);
@@ -642,6 +646,8 @@ button:disabled,
   gap: 8px;
   align-items: center;
   padding: 6px 10px;
+  /* Narrow lists scroll sideways instead of squeezing the text column away. */
+  min-width: var(--subtitle-row-min-width, 0);
   font-size: 13px;
   cursor: default;
   user-select: none;
@@ -829,4 +835,199 @@ button:disabled,
 /* Zoomed video scrolls inside its frame; the overlays scroll with it. */
 .editor-media-frame.zoomed {
   overflow: auto;
+}
+
+/* Karaoke mode: the active block is split into syllables with draggable boundaries. */
+.subtitle-block.karaoke {
+  cursor: default;
+}
+
+.karaoke-syllable {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: pre;
+  cursor: pointer;
+}
+
+.karaoke-syllable:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.karaoke-boundary {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  margin-left: -4px;
+  z-index: 1;
+  cursor: ew-resize;
+}
+
+.karaoke-boundary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: var(--mantine-color-blue-7);
+}
+
+.karaoke-boundary:hover::after {
+  width: 2px;
+  left: 3.5px;
+}
+
+/* The line's own edge handles stay above the syllables. */
+.subtitle-block.karaoke .subtitle-handle {
+  z-index: 2;
+}
+
+/* Grouped like the subtitle editor box, so the karaoke tools read as one section. */
+.karaoke-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  margin-top: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+/* Syllable settings sit under a divider, apart from the bar they edit. */
+.karaoke-bar-details {
+  padding-top: var(--mantine-spacing-xs);
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+/* The syllables of the line, like Aegisub's karaoke bar; it scrolls sideways on long lines. */
+.karaoke-bar-area {
+  /* Sits beside the buttons when there is room, and takes its own row in narrow layouts. */
+  flex: 1 1 260px;
+  min-width: 0;
+  min-height: 36px;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-body);
+}
+
+.karaoke-bar-hint {
+  align-self: center;
+  padding: 0 var(--mantine-spacing-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.karaoke-segment {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--mantine-color-blue-6);
+  background: transparent;
+  color: var(--mantine-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.karaoke-segment:last-child {
+  border-right: 0;
+}
+
+.karaoke-segment:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.karaoke-segment.selected {
+  background: var(--mantine-color-blue-light);
+}
+
+.karaoke-segment-text {
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.karaoke-segment-meta {
+  font-size: 10px;
+  color: var(--mantine-color-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+.karaoke-bar-area.splitting {
+  align-items: center;
+  padding: 0 6px;
+  font-size: 15px;
+}
+
+.karaoke-split-syllable {
+  display: inline-flex;
+  align-items: stretch;
+  align-self: stretch;
+}
+
+.karaoke-letter {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 1px;
+  white-space: pre;
+}
+
+/* Hovering a letter previews a split before it. */
+.karaoke-letter.splittable {
+  cursor: col-resize;
+  box-shadow: inset 1px 0 0 transparent;
+}
+
+.karaoke-letter.splittable:hover {
+  box-shadow: inset 2px 0 0 var(--mantine-color-blue-6);
+}
+
+.karaoke-divider {
+  width: 9px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  position: relative;
+  cursor: pointer;
+}
+
+.karaoke-divider::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 4px;
+  width: 1px;
+  background: var(--mantine-color-blue-6);
+}
+
+.karaoke-divider:hover::after {
+  left: 3px;
+  width: 3px;
+  background: var(--mantine-color-red-6);
+}
+
+/* The length and inline-fx fields share the space beside the tag switch. */
+.karaoke-bar-settings {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.karaoke-field {
+  flex: 1 1 100px;
+  min-width: 0;
 }
