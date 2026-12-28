@@ -128,6 +128,27 @@ describe("SubtitlePanel", () => {
     );
   });
 
+  it("preserves soft breaks and raw override tags while editing", () => {
+    const { onChange } = renderPanel({
+      item: makeItem({
+        text: "{\\fnFont\\Name\\t(0,500,\\fs40)}first\\nsecond\\Nthird",
+      }),
+    });
+
+    expect(textarea().value).toBe(
+      "{\\fnFont\\Name\\t(0,500,\\fs40)}first\\nsecond\nthird",
+    );
+    fireEvent.change(textarea(), {
+      target: {
+        value: "{\\fnFont\\Name\\t(0,500,\\fs40)}first\\nsecond\nthird!",
+      },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      { text: "{\\fnFont\\Name\\t(0,500,\\fs40)}first\\nsecond\\Nthird!" },
+      "text:a:0",
+    );
+  });
+
   it("wraps the selected text with a bold override tag", () => {
     const { onChange } = renderPanel();
     const field = textarea();

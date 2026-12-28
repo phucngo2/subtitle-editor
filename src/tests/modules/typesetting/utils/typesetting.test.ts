@@ -57,6 +57,17 @@ describe("writeTypesettingTags", () => {
       clip: { x1: 0, y1: 0, x2: 50, y2: 60 },
     });
   });
+
+  it("does not read or overwrite animated tags inside transforms", () => {
+    const text = "{\\t(0,1000,\\fscx150)\\fscx100}Hi";
+    expect(readTypesettingTags(text).fscx).toBe(100);
+    expect(writeTypesettingTags(text, { fscx: 120 })).toBe(
+      "{\\t(0,1000,\\fscx150)\\fscx120}Hi",
+    );
+    expect(
+      writeTypesettingTags("{\\t(0,1000,\\fscx150)}Hi", { fscx: 120 }),
+    ).toBe("{\\fscx120\\t(0,1000,\\fscx150)}Hi");
+  });
 });
 
 describe("readAlignment", () => {

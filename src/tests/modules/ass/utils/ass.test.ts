@@ -149,6 +149,30 @@ describe("parseAss", () => {
       "Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,line",
     );
   });
+
+  it("preserves override text, its whitespace, and embedded sections across repeated saves", () => {
+    const text = [
+      "[Fonts]",
+      "fontname: Example.ttf",
+      "encoded font data  ",
+      "",
+      "[Events]",
+      "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+      "Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,,  {\\fnExample\\t(0,500,\\fs40\\clip(m 0 0 l 10 10))}text  ",
+      "[Aegisub Extradata]",
+      "Data: 0,key,value",
+      "",
+    ].join("\n");
+    const first = parseAss(text);
+    const saved = serializeAss(first);
+    const second = parseAss(saved);
+    expect(second.events[0].text).toBe(first.events[0].text);
+    expect(first.events[0].text).toBe(
+      "  {\\fnExample\\t(0,500,\\fs40\\clip(m 0 0 l 10 10))}text  ",
+    );
+    expect(second.extraSections).toEqual(first.extraSections);
+    expect(serializeAss(second)).toBe(saved);
+  });
 });
 
 describe("keyframe list parsing", () => {

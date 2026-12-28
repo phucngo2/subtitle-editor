@@ -20,6 +20,12 @@ export type SubtitleItem = {
 /** A style keyed by its column name from the [V4+ Styles] Format line. */
 export type AssStyle = Record<string, string>;
 
+export type AssExtraSection = {
+  name: string;
+  lines: string[];
+  afterEvents: boolean;
+};
+
 export type AssScript = {
   /** [Script Info] key/value pairs in file order. */
   info: Record<string, string>;
@@ -27,4 +33,6 @@ export type AssScript = {
   styleFormat: string[];
   styles: AssStyle[];
   events: SubtitleItem[];
+  /** Sections not edited by the app, including embedded fonts and graphics. */
+  extraSections?: AssExtraSection[];
 };

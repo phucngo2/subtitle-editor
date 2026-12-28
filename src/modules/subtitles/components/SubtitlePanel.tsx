@@ -57,8 +57,12 @@ type SubtitlePanelProps = {
 
 const MAX_LINE_NUMBER = 9999;
 
-/** Shows ASS line breaks (\N) as real newlines so the text is easy to edit. */
-const toDisplayText = (text: string) => text.replace(/\\[Nn]/g, "\n");
+/** Show hard breaks as newlines; keep soft breaks and override blocks verbatim. */
+const toDisplayText = (text: string) =>
+  text
+    .split(/(\{[^}]*\})/g)
+    .map((part, index) => (index % 2 === 0 ? part.replace(/\\N/g, "\n") : part))
+    .join("");
 const toAssText = (text: string) => text.replace(/\r?\n/g, "\\N");
 
 const STYLE_FIELD_WIDTH = 120;

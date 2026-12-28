@@ -122,6 +122,10 @@ export const TagEditorDialog = () => {
         </Stack>
         <Stack gap="xs">
           <Text fw={500}>Tags in selection</Text>
+          <Text size="xs" c="dimmed">
+            Removing a tag removes all matching top-level tags in the selection,
+            but leaves tags inside transforms unchanged.
+          </Text>
           {!canEdit && (
             <Text size="sm" c="dimmed">
               Select subtitles to see their tags.
@@ -143,7 +147,7 @@ export const TagEditorDialog = () => {
               <ActionIcon
                 variant="subtle"
                 color="red"
-                aria-label={`Remove ${tag}`}
+                aria-label={`Remove all ${name} tags`}
                 onClick={() => removeName(name)}
               >
                 <X size={16} aria-hidden="true" />

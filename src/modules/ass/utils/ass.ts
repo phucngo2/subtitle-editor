@@ -1,4 +1,9 @@
-import type { AssScript, AssStyle, SubtitleItem } from "./types";
+import type {
+  AssExtraSection,
+  AssScript,
+  AssStyle,
+  SubtitleItem,
+} from "./types";
 
 export const DEFAULT_STYLE_FORMAT = [
   "Name",
@@ -133,26 +138,48 @@ export const parseAss = (content: string): AssScript => {
 
   let section = "";
   let eventFormat = EVENT_FORMAT;
+  let seenEvents = false;
+  let extraSection: AssExtraSection | undefined;
 
   const lines = content.replace(/^\uFEFF/, "").split(/\r?\n/);
+  if (lines[lines.length - 1] === "") lines.pop();
   for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (line === "" || line.startsWith(";")) continue;
-
-    const sectionMatch = /^\[(.+)\]$/.exec(line);
+    const line = rawLine.trimStart();
+    const sectionMatch = /^\[(.+)\]\s*$/.exec(line);
     if (sectionMatch) {
       section = sectionMatch[1].trim().toLowerCase();
+      if (section === "events") seenEvents = true;
+      if (
+        section !== "script info" &&
+        section !== "v4+ styles" &&
+        section !== "v4 styles" &&
+        section !== "events"
+      ) {
+        extraSection = {
+          name: sectionMatch[1],
+          lines: [],
+          afterEvents: seenEvents,
+        };
+        (script.extraSections ??= []).push(extraSection);
+      } else {
+        extraSection = undefined;
+      }
       continue;
     }
+    if (extraSection) {
+      extraSection.lines.push(rawLine);
+      continue;
+    }
+    if (line.trim() === "" || line.startsWith(";")) continue;
 
     const colon = line.indexOf(":");
     if (colon === -1) continue;
     const key = line.slice(0, colon).trim();
     const keyLower = key.toLowerCase();
-    const value = line.slice(colon + 1).trim();
+    const value = line.slice(colon + 1).trimStart();
 
     if (section === "script info") {
-      script.info[key] = value;
+      script.info[key] = value.trimEnd();
     } else if (section === "v4+ styles" || section === "v4 styles") {
       if (keyLower === "format") {
         script.styleFormat = parseFormatLine(value);
@@ -173,7 +200,11 @@ export const parseAss = (content: string): AssScript => {
           const index = eventFormat.findIndex(
             (f) => f.toLowerCase() === name.toLowerCase(),
           );
-          return index === -1 ? undefined : values[index]?.trim();
+          return index === -1
+            ? undefined
+            : name === "Text"
+              ? values[index]
+              : values[index]?.trim();
         };
         script.events.push({
           id: crypto.randomUUID(),
@@ -218,6 +249,14 @@ export const serializeAss = (script: AssScript): string => {
   }
   out.push("");
 
+  const appendExtraSections = (afterEvents: boolean) => {
+    for (const section of script.extraSections ?? []) {
+      if (section.afterEvents !== afterEvents) continue;
+      out.push(`[${section.name}]`, ...section.lines);
+    }
+  };
+  appendExtraSections(false);
+
   out.push("[Events]");
   out.push(`Format: ${EVENT_FORMAT.join(", ")}`);
   for (const event of script.events) {
@@ -236,6 +275,8 @@ export const serializeAss = (script: AssScript): string => {
     ];
     out.push(`${event.comment ? "Comment" : "Dialogue"}: ${values.join(",")}`);
   }
+
+  appendExtraSections(true);
 
   return out.join("\n") + "\n";
 };

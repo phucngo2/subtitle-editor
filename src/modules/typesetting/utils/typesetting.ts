@@ -1,3 +1,8 @@
+import {
+  listOverrideTags,
+  mapOverrideTags,
+} from "@/modules/ass/utils/overrideTags";
+
 export type Point = { x: number; y: number };
 export type ClipRect = { x1: number; y1: number; x2: number; y2: number };
 
@@ -48,15 +53,18 @@ const serializeTag = (
 export const hasTypesettingTag = (
   text: string,
   key: keyof TypesettingTags,
-): boolean => new RegExp(TAG_SOURCE[key]).test(blocksOf(text));
-
-const blocksOf = (text: string): string => (text.match(BLOCK) ?? []).join("");
+): boolean =>
+  listOverrideTags(text).some((tag) =>
+    new RegExp(`^${TAG_SOURCE[key]}`).test(tag),
+  );
 
 /** Reads the typesetting tags from every override block. The first occurrence of each tag wins. */
 export const readTypesettingTags = (text: string): TypesettingTags => {
-  const blocks = blocksOf(text);
+  const tags = listOverrideTags(text);
   const first = (key: keyof TypesettingTags) =>
-    new RegExp(TAG_SOURCE[key]).exec(blocks);
+    tags
+      .map((tag) => new RegExp(`^${TAG_SOURCE[key]}`).exec(tag))
+      .find((match) => match !== null);
   const pos = first("pos");
   const org = first("org");
   const frz = first("frz");
@@ -94,8 +102,10 @@ export const writeTypesettingTags = (
     if (value === null || value === undefined) continue;
     const tag = serializeTag(key, value);
     if (hasTypesettingTag(result, key)) {
-      const pattern = new RegExp(TAG_SOURCE[key], "g");
-      result = result.replace(BLOCK, (block) => block.replace(pattern, tag));
+      const pattern = new RegExp(`^${TAG_SOURCE[key]}`);
+      result = mapOverrideTags(result, (existing) =>
+        existing.replace(pattern, tag),
+      );
     } else if (/\{[^}]*\}/.test(result)) {
       result = result.replace("{", `{${tag}`);
     } else {
@@ -107,7 +117,9 @@ export const writeTypesettingTags = (
 
 /** Alignment from `\an`, or the style's alignment when the text does not override it. */
 export const readAlignment = (text: string, styleAlignment: number): number => {
-  const m = /\\an(\d)/.exec(blocksOf(text));
+  const m = listOverrideTags(text)
+    .map((tag) => /^\\an(\d)/.exec(tag))
+    .find((match) => match !== null);
   return m ? Number(m[1]) : styleAlignment;
 };
 
