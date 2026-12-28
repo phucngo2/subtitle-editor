@@ -1,4 +1,4 @@
-declare module "fengari" {
+declare module "fengari-web" {
   type LuaState = unknown;
   type LuaHook = (L: LuaState, ar: unknown) => void;
   type LuaFunction = (L: LuaState) => number;

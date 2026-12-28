@@ -1,4 +1,4 @@
-import { lauxlib, lua, lualib, to_luastring } from "fengari";
+import { lauxlib, lua, lualib, to_luastring } from "fengari-web";
 import prelude from "../../../../resources/lua/aegisub.lua?raw";
 import type { LuaRunRequest } from "../types/lua";
 
