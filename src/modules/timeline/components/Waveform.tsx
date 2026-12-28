@@ -19,6 +19,15 @@ import {
 } from "@/modules/timeline/state/playhead";
 import { autoScrollAtom } from "@/modules/timeline/state/timelineDisplay";
 import {
+  snapDistanceAtom,
+  snapFramesAtom,
+  snapLinesAtom,
+  snapPlayheadAtom,
+  showInactiveLinesAtom,
+  waveformAppearanceAtom,
+  wheelZoomAtom,
+} from "@/modules/settings/state/preferences";
+import {
   DEFAULT_RULER_DIVISIONS,
   type RulerDivisions,
 } from "@/modules/timeline/config/timeline";
@@ -79,8 +88,10 @@ type WaveformProps = {
   /** False until media is opened; the timeline is hidden and a hint is shown instead. */
   hasMedia: boolean;
   peaks: Float32Array | null;
+  peaksPerSecond?: number;
   /** Frequency-by-time grid drawn behind the wave; null until audio is decoded. */
   spectrum: Uint8Array | null;
+  spectrumColumnsPerSecond?: number;
   /** Hides the wave without unloading it, so it returns instantly when turned back on. */
   showWaveform: boolean;
   /** Hides the spectrum canvas. */
@@ -121,9 +132,6 @@ type DragState = {
   bypassSnap: boolean;
 };
 
-/** Distance in screen pixels within which a dragged edge snaps to another subtitle edge or the playhead. */
-const SNAP_PX = 8;
-
 /** Edge times of every subtitle except the dragged one, plus the playhead. */
 const NO_KEYFRAMES: number[] = [];
 
@@ -131,17 +139,24 @@ const snapTargets = (
   events: SubtitleItem[],
   exceptId: string,
   keyframes: number[],
+  lines: boolean,
+  playhead: boolean,
 ): number[] => {
-  const times = [getPlayheadMs(), ...keyframes];
-  for (const item of events)
-    if (item.id !== exceptId) times.push(item.start, item.end);
+  const times = [...keyframes];
+  if (playhead) times.push(getPlayheadMs());
+  if (lines) {
+    for (const item of events)
+      if (item.id !== exceptId) times.push(item.start, item.end);
+  }
   return times;
 };
 
 export const Waveform = ({
   hasMedia,
   peaks,
+  peaksPerSecond = PEAKS_PER_SECOND,
   spectrum,
+  spectrumColumnsPerSecond = SPECTRUM_COLUMNS_PER_SECOND,
   showWaveform,
   showSpectrum,
   durationMs,
@@ -176,6 +191,13 @@ export const Waveform = ({
   const keyframes = useAtomValue(keyframesAtom);
   const showKeyframes = useAtomValue(showKeyframesAtom);
   const snapToKeyframes = useAtomValue(snapToKeyframesAtom);
+  const snapDistance = useAtomValue(snapDistanceAtom);
+  const snapFrames = useAtomValue(snapFramesAtom);
+  const snapLines = useAtomValue(snapLinesAtom);
+  const snapPlayhead = useAtomValue(snapPlayheadAtom);
+  const wheelZoom = useAtomValue(wheelZoomAtom);
+  const showInactiveLines = useAtomValue(showInactiveLinesAtom);
+  const waveformAppearance = useAtomValue(waveformAppearanceAtom);
   const snapKeyframes = snapToKeyframes ? keyframes : NO_KEYFRAMES;
 
   const latest = useRef({
@@ -184,6 +206,10 @@ export const Waveform = ({
     durationMs,
     frameRate,
     snapKeyframes,
+    snapDistance,
+    snapFrames,
+    snapLines,
+    snapPlayhead,
     onSeek,
     onDraw,
     onTimingChange,
@@ -196,6 +222,10 @@ export const Waveform = ({
     durationMs,
     frameRate,
     snapKeyframes,
+    snapDistance,
+    snapFrames,
+    snapLines,
+    snapPlayhead,
     onSeek,
     onDraw,
     onTimingChange,
@@ -267,7 +297,7 @@ export const Waveform = ({
       return;
     }
     let cancelled = false;
-    ws.load("", [peaks], peaks.length / PEAKS_PER_SECOND)
+    ws.load("", [peaks], peaks.length / peaksPerSecond)
       .then(() => {
         if (cancelled) return;
         waveLoaded.current = true;
@@ -277,12 +307,20 @@ export const Waveform = ({
     return () => {
       cancelled = true;
     };
-  }, [peaks]);
+  }, [peaks, peaksPerSecond]);
 
   useEffect(() => {
     if (!waveLoaded.current) return;
     wavesurfer.current?.zoom(pxPerSecond);
   }, [pxPerSecond]);
+
+  useEffect(() => {
+    const color =
+      waveformAppearance === "accent"
+        ? "rgba(34, 139, 230, 0.6)"
+        : "rgba(134, 142, 150, 0.5)";
+    wavesurfer.current?.setOptions({ waveColor: color, progressColor: color });
+  }, [waveformAppearance]);
 
   // The spectrum is only painted for the visible part of the track, so long media at high zoom
   // never needs a canvas wider than the viewport.
@@ -304,7 +342,7 @@ export const Waveform = ({
     const columns = spectrum.length / SPECTRUM_BANDS;
     for (let x = 0; x < spectrumWidth; x++) {
       const col = Math.floor(
-        ((spectrumLeft + x) / pxPerSecond) * SPECTRUM_COLUMNS_PER_SECOND,
+        ((spectrumLeft + x) / pxPerSecond) * spectrumColumnsPerSecond,
       );
       if (col < 0 || col >= columns) continue;
       for (let y = 0; y < WAVE_HEIGHT; y++) {
@@ -320,20 +358,44 @@ export const Waveform = ({
       }
     }
     ctx.putImageData(image, 0, 0);
-  }, [spectrum, pxPerSecond, spectrumLeft, spectrumWidth]);
+  }, [
+    spectrum,
+    pxPerSecond,
+    spectrumLeft,
+    spectrumWidth,
+    spectrumColumnsPerSecond,
+  ]);
 
-  // Ctrl/Cmd + wheel zooms. It needs a non-passive listener so preventDefault stops page zoom.
+  // A non-passive listener is needed to prevent page zoom or scrolling when zooming the timeline.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
+      if (wheelZoom === "wheel" && e.shiftKey) {
+        const delta = e.deltaX || e.deltaY;
+        if (delta === 0) return;
+        const scale =
+          e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientWidth : 1;
+        e.preventDefault();
+        el.scrollLeft = clampScrollLeft(
+          el.scrollLeft + delta * scale,
+          el.scrollWidth,
+          el.clientWidth,
+        );
+        return;
+      }
+      if (
+        wheelZoom === "off" ||
+        (wheelZoom === "modifier" && !e.ctrlKey && !e.metaKey) ||
+        e.deltaY === 0
+      )
+        return;
       e.preventDefault();
       latest.current.onZoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [wheelZoom]);
 
   /**
    * Re-runs `apply` every frame while the pointer is held. Near either edge of the scroll
@@ -417,25 +479,27 @@ export const Waveform = ({
         frameRate: fps,
         events: all,
         snapKeyframes: keyframeTimes,
+        snapDistance: distance,
+        snapFrames: frames,
+        snapLines: lines,
+        snapPlayhead: playhead,
         onTimingChange: change,
       } = latest.current;
       const scrolled =
         (scrollRef.current?.scrollLeft ?? startScrollLeft) - startScrollLeft;
       const delta = pxToMs(clientX - state.startX + scrolled, pps);
-      const framed = quantizeRange(
-        applyDrag(state, state.mode, delta, duration),
-        state.mode,
-        fps,
-        duration,
-      );
+      const dragged = applyDrag(state, state.mode, delta, duration);
+      const framed = frames
+        ? quantizeRange(dragged, state.mode, fps, duration)
+        : dragged;
       // Snapping runs after framing so a snapped edge wins over the frame grid.
       const timing = state.bypassSnap
         ? framed
         : snapRange(
             framed,
             state.mode,
-            snapTargets(all, state.id, keyframeTimes),
-            pxToMs(SNAP_PX, pps),
+            snapTargets(all, state.id, keyframeTimes, lines, playhead),
+            pxToMs(distance, pps),
           );
       change(state.id, timing.start, timing.end, state.gestureKey);
     };
@@ -489,12 +553,26 @@ export const Waveform = ({
     const from = scrollLeft - BLOCK_OVERSCAN_PX;
     const to = scrollLeft + viewportWidth + BLOCK_OVERSCAN_PX;
     return events.filter((item) => {
+      if (
+        !showInactiveLines &&
+        !selectedIds.has(item.id) &&
+        item.id !== draggableId
+      )
+        return false;
       const left = msToPx(item.start, pxPerSecond);
       const right =
         left + Math.max(6, msToPx(item.end - item.start, pxPerSecond));
       return right >= from && left <= to;
     });
-  }, [events, pxPerSecond, scrollLeft, viewportWidth]);
+  }, [
+    events,
+    pxPerSecond,
+    scrollLeft,
+    viewportWidth,
+    showInactiveLines,
+    selectedIds,
+    draggableId,
+  ]);
 
   /** Keyframe markers inside the visible range. Keyframes are thin, so they are drawn without labels. */
   const visibleKeyframes = useMemo(() => {
@@ -599,10 +677,17 @@ export const Waveform = ({
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
       if (range.end - range.start >= MIN_DRAW_MS) {
-        const { durationMs: duration, frameRate: fps } = latest.current;
+        const {
+          durationMs: duration,
+          frameRate: fps,
+          snapFrames: frames,
+        } = latest.current;
         latest.current.onDraw(
-          Math.min(duration, snapToFrame(range.start, fps)),
-          Math.min(duration, snapToFrame(range.end, fps)),
+          Math.min(
+            duration,
+            frames ? snapToFrame(range.start, fps) : range.start,
+          ),
+          Math.min(duration, frames ? snapToFrame(range.end, fps) : range.end),
         );
       } else {
         latest.current.onSeek(anchor);
@@ -630,7 +715,15 @@ export const Waveform = ({
         <div
           ref={trackRef}
           className="waveform-track"
+          role="region"
+          aria-label="Subtitle timeline"
+          tabIndex={0}
+          title="Click the timeline, then use Left and Right to step frames (default shortcuts)."
           style={{ width: trackWidth, height: trackHeight }}
+          onPointerDownCapture={(event) => {
+            if (event.button === 0)
+              trackRef.current?.focus({ preventScroll: true });
+          }}
           onPointerDown={handleTrackPointerDown}
         >
           {spectrum && showSpectrum && (

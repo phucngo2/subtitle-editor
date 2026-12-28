@@ -17,6 +17,8 @@ import {
 } from "@/modules/subtitles/state/subtitleList";
 import { createSubtitleItem } from "@/modules/ass/utils/ass";
 import type { SubtitleItem } from "@/modules/ass/utils/types";
+import { tagHighlightAtom } from "@/modules/settings/state/preferences";
+import { RESET } from "jotai/utils";
 
 const virtuoso = vi.hoisted(() => ({ scrollIntoView: vi.fn() }));
 
@@ -103,6 +105,7 @@ describe("SubtitleList", () => {
 
   afterEach(() => {
     Reflect.deleteProperty(document, "elementFromPoint");
+    getDefaultStore().set(tagHighlightAtom, RESET);
   });
 
   it("shows an empty-state hint when there are no subtitles", () => {
@@ -137,6 +140,28 @@ describe("SubtitleList", () => {
     );
   });
 
+  it("colours override tags in the text when tag highlighting is on", () => {
+    const store = getDefaultStore();
+    store.set(tagHighlightAtom, true);
+    renderList({
+      events: [
+        createSubtitleItem({
+          id: "tagged",
+          start: 0,
+          end: 1000,
+          text: "{\\b1}a{\\b0}",
+        }),
+      ],
+    });
+
+    const text = row("tagged").querySelector(".subtitle-row-text")!;
+    expect(text.textContent).toBe("{\\b1}a{\\b0}");
+    const tags = [...text.querySelectorAll(".ass-override-tag")].map(
+      (el) => el.textContent,
+    );
+    expect(tags).toEqual(["\\b", "\\b"]);
+  });
+
   it("marks an empty subtitle and styles a warning-level reading speed", () => {
     renderList();
 
@@ -144,7 +169,7 @@ describe("SubtitleList", () => {
       "(empty)",
     );
     expect(row("c").querySelector(".subtitle-row-text")!.textContent).toBe(
-      "Fast text",
+      "Fast {\\b1}text{\\b0}",
     );
     // 9 visible characters over 0.5s is 18 characters per second.
     expect(row("c").querySelector(".subtitle-row-cps")!.textContent).toBe("18");

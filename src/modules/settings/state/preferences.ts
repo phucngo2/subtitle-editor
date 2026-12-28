@@ -1,0 +1,145 @@
+import {
+  atomWithStorage,
+  createJSONStorage,
+  unstable_withStorageValidator,
+} from "jotai/utils";
+
+const storageOptions = { getOnInit: true };
+
+const preference = <T>(
+  key: string,
+  initial: T,
+  isValid: (value: unknown) => value is T,
+) => {
+  const storage = unstable_withStorageValidator<T>((value): value is T => {
+    if (isValid(value)) return true;
+    console.warn(`Invalid stored setting "${key}"; using its default.`);
+    return false;
+  })(createJSONStorage<unknown>());
+  return atomWithStorage(key, initial, storage, storageOptions);
+};
+
+const numberPreference = (
+  key: string,
+  initial: number,
+  min: number,
+  max: number,
+) =>
+  preference(
+    key,
+    initial,
+    (value): value is number =>
+      typeof value === "number" &&
+      Number.isInteger(value) &&
+      value >= min &&
+      value <= max,
+  );
+const booleanPreference = (key: string, initial: boolean) =>
+  preference(
+    key,
+    initial,
+    (value): value is boolean => typeof value === "boolean",
+  );
+
+export const autosaveEnabledAtom = booleanPreference("backup.enabled", true);
+export const autosaveIntervalAtom = numberPreference(
+  "backup.intervalSeconds",
+  300,
+  10,
+  86400,
+);
+export const historyLimitAtom = numberPreference(
+  "advanced.historyLimit",
+  50,
+  1,
+  500,
+);
+export const subtitleDurationAtom = numberPreference(
+  "timing.durationMs",
+  2000,
+  1,
+  3600000,
+);
+export const followingDurationAtom = numberPreference(
+  "timing.followingDurationMs",
+  5000,
+  1,
+  3600000,
+);
+export const leadInAtom = numberPreference("timing.leadInMs", 0, 0, 3600000);
+export const leadOutAtom = numberPreference("timing.leadOutMs", 0, 0, 3600000);
+export const snapDistanceAtom = numberPreference(
+  "timing.snapDistancePx",
+  8,
+  0,
+  100,
+);
+export const snapFramesAtom = booleanPreference("timing.snapFrames", true);
+export const snapLinesAtom = booleanPreference("timing.snapLines", true);
+export const snapPlayheadAtom = booleanPreference("timing.snapPlayhead", true);
+
+export type WheelZoomMode = "modifier" | "wheel" | "off";
+export const wheelZoomAtom = preference<WheelZoomMode>(
+  "timeline.wheelZoom",
+  "modifier",
+  (value): value is WheelZoomMode =>
+    value === "modifier" || value === "wheel" || value === "off",
+);
+export const showInactiveLinesAtom = booleanPreference(
+  "timeline.showInactiveLines",
+  true,
+);
+export type WaveformAppearance = "neutral" | "accent";
+export const waveformAppearanceAtom = preference<WaveformAppearance>(
+  "timeline.waveformAppearance",
+  "neutral",
+  (value): value is WaveformAppearance =>
+    value === "neutral" || value === "accent",
+);
+export const softBreakShortcutAtom = booleanPreference(
+  "editor.softBreakShortcut",
+  false,
+);
+export const tagHighlightAtom = booleanPreference("editor.tagHighlight", true);
+export const tagHelpAtom = booleanPreference("editor.tagHelp", false);
+export const lineLengthWarningAtom = numberPreference(
+  "editor.lineLengthWarning",
+  0,
+  0,
+  10000,
+);
+export const previewHeightLimitAtom = numberPreference(
+  "advanced.previewHeightLimit",
+  1080,
+  144,
+  4320,
+);
+export const defaultVideoZoomAtom = preference<number>(
+  "video.defaultZoom",
+  1,
+  (value): value is number =>
+    typeof value === "number" && [0.5, 0.75, 1, 1.5, 2].includes(value),
+);
+export const seekSelectedLineAtom = booleanPreference(
+  "video.seekSelectedLine",
+  false,
+);
+export type ResolutionMismatchMode = "leave" | "ask" | "resample";
+export const resolutionMismatchAtom = preference<ResolutionMismatchMode>(
+  "video.resolutionMismatch",
+  "ask",
+  (value): value is ResolutionMismatchMode =>
+    value === "leave" || value === "ask" || value === "resample",
+);
+export const waveformDensityAtom = preference<number>(
+  "advanced.waveformDensity",
+  100,
+  (value): value is number =>
+    typeof value === "number" && [50, 100, 200].includes(value),
+);
+export const spectrumQualityAtom = preference<number>(
+  "timeline.spectrumQuality",
+  30,
+  (value): value is number =>
+    typeof value === "number" && [15, 30, 60].includes(value),
+);

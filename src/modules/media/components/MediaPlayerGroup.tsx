@@ -1,4 +1,4 @@
-import { Badge } from "@mantine/core";
+import { Badge, Button, Group, Modal, Text } from "@mantine/core";
 import { SubtitlePreview } from "@/modules/typesetting/components/SubtitlePreview";
 import { MediaControls } from "./MediaControls";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
@@ -27,6 +27,16 @@ import { sampleVideoColor } from "@/modules/typesetting/utils/eyedropper";
 import { TypesettingOverlay } from "@/modules/typesetting/components/TypesettingOverlay";
 import type { MediaPlayback } from "@/modules/media/hooks/useMediaPlayback";
 import type { SubtitleEditing } from "@/modules/editor/hooks/useSubtitleEditing";
+import {
+  resolutionMismatchAtom,
+  seekSelectedLineAtom,
+} from "@/modules/settings/state/preferences";
+import {
+  readPlayRes,
+  resampleScript,
+  type Resolution,
+} from "@/modules/tools/utils/resample";
+import { notify } from "@/helpers/notify";
 
 type MediaPlayerGroupProps = {
   media: MediaPlayback;
@@ -49,6 +59,25 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
   const typesetting = useAtomValue(typesettingModeAtom);
   const { mediaRef, mediaUrl, mediaDurationMs } = media;
   const activeItem = editing.activeItem;
+  const seekSelectedLine = useAtomValue(seekSelectedLineAtom);
+  const mismatchMode = useAtomValue(resolutionMismatchAtom);
+  const [pendingResample, setPendingResample] = useState<{
+    file: File;
+    source: Resolution;
+    target: Resolution;
+  } | null>(null);
+  const handledMismatch = useRef<{ file: File; key: string } | null>(null);
+  const selectionRef = useRef({ activeItem, seek: media.seek });
+  selectionRef.current = { activeItem, seek: media.seek };
+
+  useEffect(() => {
+    const { activeItem: selected, seek } = selectionRef.current;
+    if (seekSelectedLine && mediaUrl && selected) seek(selected.start);
+  }, [seekSelectedLine, mediaUrl, activeItem?.id]);
+
+  useEffect(() => {
+    setPendingResample(null);
+  }, [media.mediaFile]);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -64,6 +93,65 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
   // The picture's display size: a dummy video's size, the video's own size, or the script
   // resolution for audio-only media, so subtitles can still be previewed and typeset.
   const isDummy = dummy !== null && dummy.file === media.mediaFile;
+  const handleResolution = (target: Resolution) => {
+    const file = media.mediaFile;
+    if (!file || isDummy || mismatchMode === "leave") return;
+    const source = readPlayRes(script);
+    if (source.x === target.x && source.y === target.y) return;
+    const key = `${source.x}x${source.y}:${target.x}x${target.y}`;
+    if (
+      handledMismatch.current?.file === file &&
+      handledMismatch.current.key === key
+    )
+      return;
+    handledMismatch.current = { file, key };
+    if (mismatchMode === "ask") {
+      setPendingResample({ file, source, target });
+      return;
+    }
+    setScript((current) =>
+      resampleScript(current, {
+        source: readPlayRes(current),
+        target,
+        mode: "stretch",
+        manualOffsets: { left: 0, right: 0, top: 0, bottom: 0 },
+      }),
+    );
+  };
+  useEffect(() => {
+    if (mismatchMode !== "ask") setPendingResample(null);
+    if (videoResolution) handleResolution(videoResolution);
+  }, [
+    media.mediaFile,
+    videoResolution?.x,
+    videoResolution?.y,
+    script.info.PlayResX,
+    script.info.PlayResY,
+    mismatchMode,
+  ]);
+  const acceptResample = () => {
+    if (!pendingResample) return;
+    const currentResolution = readPlayRes(script);
+    if (
+      pendingResample.file !== media.mediaFile ||
+      currentResolution.x !== pendingResample.source.x ||
+      currentResolution.y !== pendingResample.source.y
+    ) {
+      notify(
+        "The video or script resolution changed; resampling was cancelled.",
+      );
+    } else {
+      setScript((current) =>
+        resampleScript(current, {
+          source: pendingResample.source,
+          target: pendingResample.target,
+          mode: "stretch",
+          manualOffsets: { left: 0, right: 0, top: 0, bottom: 0 },
+        }),
+      );
+    }
+    setPendingResample(null);
+  };
   const source = isDummy
     ? { width: dummy.width, height: dummy.height }
     : videoResolution
@@ -165,6 +253,9 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
                   ? { x: video.videoWidth, y: video.videoHeight }
                   : null,
               );
+              if (video.videoWidth > 0 && video.videoHeight > 0) {
+                handleResolution({ x: video.videoWidth, y: video.videoHeight });
+              }
             }}
             onTimeUpdate={(e) => media.handleTimeUpdate(e.currentTarget)}
           />
@@ -182,6 +273,25 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
             Click the video to pick a color · Esc to cancel
           </Badge>
         )}
+        <Modal
+          opened={pendingResample !== null}
+          onClose={() => setPendingResample(null)}
+          title="Video resolution differs"
+        >
+          <Text size="sm">
+            The script is {pendingResample?.source.x} ×{" "}
+            {pendingResample?.source.y}, while the video is{" "}
+            {pendingResample?.target.x} × {pendingResample?.target.y}. Resample
+            the script to the video size? Some tags or drawings may need manual
+            adjustment. This change can be undone.
+          </Text>
+          <Group justify="flex-end" mt="md">
+            <Button variant="default" onClick={() => setPendingResample(null)}>
+              Keep unchanged
+            </Button>
+            <Button onClick={acceptResample}>Resample</Button>
+          </Group>
+        </Modal>
         {mediaUrl && (
           <SubtitlePreview
             videoRef={mediaRef}

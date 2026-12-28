@@ -73,6 +73,22 @@ describe("decodeWaveform", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it("uses configured peak and spectrum sampling rates", async () => {
+    vi.stubGlobal("Worker", undefined);
+    stubAudioContext(async () => ({
+      numberOfChannels: 1,
+      sampleRate: 1000,
+      duration: 2,
+      getChannelData: () => new Float32Array(2000),
+    }));
+    const decoded = await decodeWaveform(fakeFile, {
+      peaksPerSecond: 50,
+      spectrumColumnsPerSecond: 15,
+    });
+    expect(decoded.peaks).toHaveLength(100);
+    expect(decoded.spectrum).toHaveLength(30 * 48);
+  });
+
   it("still closes the audio context and rethrows when decoding fails", async () => {
     const { close } = stubAudioContext(async () => {
       throw new Error("unsupported format");

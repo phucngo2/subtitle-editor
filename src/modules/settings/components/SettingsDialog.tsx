@@ -58,6 +58,37 @@ import { SubtitleListSettings } from "./SubtitleListSettings";
 import { TimelineSettings } from "./TimelineSettings";
 import { UpdateSettings } from "./UpdateSettings";
 import { normalize } from "@/utils/text";
+import { snapToKeyframesAtom } from "@/modules/media/state/keyframes";
+import {
+  autosaveEnabledAtom,
+  autosaveIntervalAtom,
+  defaultVideoZoomAtom,
+  historyLimitAtom,
+  lineLengthWarningAtom,
+  previewHeightLimitAtom,
+  resolutionMismatchAtom,
+  followingDurationAtom,
+  leadInAtom,
+  leadOutAtom,
+  snapDistanceAtom,
+  snapFramesAtom,
+  snapLinesAtom,
+  snapPlayheadAtom,
+  spectrumQualityAtom,
+  showInactiveLinesAtom,
+  seekSelectedLineAtom,
+  softBreakShortcutAtom,
+  tagHelpAtom,
+  tagHighlightAtom,
+  subtitleDurationAtom,
+  waveformAppearanceAtom,
+  waveformDensityAtom,
+  wheelZoomAtom,
+} from "@/modules/settings/state/preferences";
+import { BackupSettings } from "./BackupSettings";
+import { TimingSettings } from "./TimingSettings";
+import { AdvancedSettings } from "./AdvancedSettings";
+import { VideoSettings } from "./VideoSettings";
 
 /** The component rendered for each settings section. */
 const SECTION_CONTENT: Record<SettingsSectionId, ComponentType> = {
@@ -66,6 +97,10 @@ const SECTION_CONTENT: Record<SettingsSectionId, ComponentType> = {
   editor: EditorSettings,
   list: SubtitleListSettings,
   timeline: TimelineSettings,
+  backup: BackupSettings,
+  timing: TimingSettings,
+  advanced: AdvancedSettings,
+  video: VideoSettings,
   karaoke: KaraokeSettings,
   hotkeys: HotkeySettings,
   about: UpdateSettings,
@@ -127,6 +162,10 @@ export const SettingsDialog = () => {
       store.set(showCpsAtom, RESET);
       store.set(cpsThresholdsAtom, RESET);
       store.set(spellCheckAtom, RESET);
+      store.set(lineLengthWarningAtom, RESET);
+      store.set(softBreakShortcutAtom, RESET);
+      store.set(tagHighlightAtom, RESET);
+      store.set(tagHelpAtom, RESET);
     },
     list: () => {
       store.set(showListFilterAtom, RESET);
@@ -138,6 +177,35 @@ export const SettingsDialog = () => {
       store.set(rulerDivisionsAtom, RESET);
       store.set(autoScrollAtom, RESET);
       store.set(autoPlayOnCommitAtom, RESET);
+      store.set(wheelZoomAtom, RESET);
+      store.set(showInactiveLinesAtom, RESET);
+      store.set(waveformAppearanceAtom, RESET);
+      store.set(spectrumQualityAtom, RESET);
+    },
+    backup: () => {
+      store.set(autosaveEnabledAtom, RESET);
+      store.set(autosaveIntervalAtom, RESET);
+    },
+    timing: () => {
+      store.set(subtitleDurationAtom, RESET);
+      store.set(followingDurationAtom, RESET);
+      store.set(leadInAtom, RESET);
+      store.set(leadOutAtom, RESET);
+      store.set(snapDistanceAtom, RESET);
+      store.set(snapFramesAtom, RESET);
+      store.set(snapLinesAtom, RESET);
+      store.set(snapPlayheadAtom, RESET);
+      store.set(snapToKeyframesAtom, RESET);
+    },
+    advanced: () => {
+      store.set(historyLimitAtom, RESET);
+      store.set(previewHeightLimitAtom, RESET);
+      store.set(waveformDensityAtom, RESET);
+    },
+    video: () => {
+      store.set(defaultVideoZoomAtom, RESET);
+      store.set(seekSelectedLineAtom, RESET);
+      store.set(resolutionMismatchAtom, RESET);
     },
     karaoke: () => {
       store.set(showKaraokeControlsAtom, RESET);

@@ -1,4 +1,4 @@
-import { computeSpectrum } from "./spectrum";
+import { computeSpectrum, SPECTRUM_COLUMNS_PER_SECOND } from "./spectrum";
 import type { SpectrumRequest } from "./spectrum.worker";
 
 /**
@@ -9,9 +9,12 @@ import type { SpectrumRequest } from "./spectrum.worker";
 export const computeSpectrumInWorker = (
   samples: Float32Array,
   sampleRate: number,
+  columnsPerSecond = SPECTRUM_COLUMNS_PER_SECOND,
 ): Promise<Uint8Array> => {
   if (typeof Worker === "undefined") {
-    return Promise.resolve(computeSpectrum([samples], sampleRate));
+    return Promise.resolve(
+      computeSpectrum([samples], sampleRate, columnsPerSecond),
+    );
   }
   return new Promise((resolve, reject) => {
     const worker = new Worker(
@@ -28,7 +31,7 @@ export const computeSpectrumInWorker = (
       worker.terminate();
       reject(new Error(event.message || "Spectrum worker failed"));
     };
-    const request: SpectrumRequest = { samples, sampleRate };
+    const request: SpectrumRequest = { samples, sampleRate, columnsPerSecond };
     worker.postMessage(request, [samples.buffer]);
   });
 };

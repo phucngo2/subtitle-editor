@@ -9,12 +9,13 @@ import {
   type UIEvent,
 } from "react";
 import { findHighlightAtom } from "@/modules/subtitles/state/findHighlight";
-import { highlightSegments } from "@/modules/tools/utils/findReplace";
+import { tagHighlightSegments } from "@/modules/ass/utils/tagHighlight";
 
 type HighlightedTextareaProps = Omit<TextareaProps, "ref" | "styles"> & {
   /** Text shown in the textarea. Matches of the active Find query are highlighted behind it. */
   value: string;
   textareaRef?: Ref<HTMLTextAreaElement>;
+  highlightAss?: boolean;
 };
 
 /** Copies the textarea's text metrics so the mirror lines up with the glyphs. */
@@ -45,6 +46,7 @@ const readMetrics = (el: HTMLTextAreaElement): CSSProperties => {
 export const HighlightedTextarea = ({
   value,
   textareaRef,
+  highlightAss = false,
   onScroll,
   ...props
 }: HighlightedTextareaProps) => {
@@ -71,10 +73,21 @@ export const HighlightedTextarea = ({
     return () => observer.disconnect();
   }, []);
 
-  const active = !!highlight?.query && value.length > 0;
+  const active = (!!highlight?.query || highlightAss) && value.length > 0;
   const segments = active
-    ? highlightSegments(value, highlight.query, highlight.matchCase)
+    ? tagHighlightSegments(
+        value,
+        highlight?.query ?? "",
+        highlight?.matchCase ?? false,
+        highlightAss,
+      )
     : [];
+
+  useLayoutEffect(() => {
+    if (!active || !innerRef.current || !mirrorRef.current) return;
+    mirrorRef.current.scrollTop = innerRef.current.scrollTop;
+    mirrorRef.current.scrollLeft = innerRef.current.scrollLeft;
+  }, [active]);
 
   return (
     <div style={{ position: "relative" }}>
@@ -97,15 +110,20 @@ export const HighlightedTextarea = ({
             boxSizing: "border-box",
           }}
         >
-          {segments.map((segment, index) =>
-            segment.match ? (
-              <mark key={index} className="find-match">
+          {segments.map((segment, index) => {
+            const content = (
+              <span className={segment.tag ? "ass-override-tag" : undefined}>
                 {segment.text}
+              </span>
+            );
+            return segment.match ? (
+              <mark key={index} className="find-match">
+                {content}
               </mark>
             ) : (
-              <span key={index}>{segment.text}</span>
-            ),
-          )}
+              <span key={index}>{content}</span>
+            );
+          })}
           {/* A trailing zero-width space keeps the last empty line the textarea shows. */}
           {"\u200b"}
         </div>
@@ -117,6 +135,7 @@ export const HighlightedTextarea = ({
         onScroll={(e: UIEvent<HTMLTextAreaElement>) => {
           if (mirrorRef.current) {
             mirrorRef.current.scrollTop = e.currentTarget.scrollTop;
+            mirrorRef.current.scrollLeft = e.currentTarget.scrollLeft;
           }
           onScroll?.(e);
         }}

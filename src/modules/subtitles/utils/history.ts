@@ -22,16 +22,14 @@ export const commit = <T>(
   history: History<T>,
   next: T,
   key: string | null = null,
+  limit = HISTORY_LIMIT,
 ): History<T> => {
   if (key !== null && key === history.lastKey) {
-    return { ...history, present: next };
+    return { ...history, past: history.past.slice(-limit), present: next };
   }
   const past = [...history.past, history.present];
   return {
-    past:
-      past.length > HISTORY_LIMIT
-        ? past.slice(past.length - HISTORY_LIMIT)
-        : past,
+    past: past.length > limit ? past.slice(past.length - limit) : past,
     present: next,
     future: [],
     lastKey: key,

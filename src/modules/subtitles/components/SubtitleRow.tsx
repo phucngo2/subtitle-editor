@@ -16,6 +16,8 @@ import {
   visibleCharCount,
 } from "@/modules/subtitles/utils/subtitles";
 import { highlightSegments } from "@/modules/tools/utils/findReplace";
+import { tagHighlightSegments } from "@/modules/ass/utils/tagHighlight";
+import { tagHighlightAtom } from "@/modules/settings/state/preferences";
 import type { ListColumn } from "@/modules/subtitles/config/subtitleList";
 
 /** Fixed column widths in pixels, in Aegisub's order, before the text column. */
@@ -130,6 +132,7 @@ export const SubtitleRow = ({
   const cps = subtitleCharsPerSecond(item);
   const cpsThresholds = useAtomValue(cpsThresholdsAtom);
   const highlight = useAtomValue(findHighlightAtom);
+  const showTags = useAtomValue(tagHighlightAtom);
   const plainText = plainSubtitleText(item.text);
   const { columns } = ctx;
   const lineNumber = ctx.lineNumbers.get(item.id) ?? index + 1;
@@ -223,21 +226,32 @@ export const SubtitleRow = ({
       )}
       <span className="subtitle-row-text">
         {plainText
-          ? highlight?.query
-            ? highlightSegments(
-                plainText,
-                highlight.query,
-                highlight.matchCase,
-              ).map((segment, i) =>
-                segment.match ? (
-                  <mark key={i} className="find-match">
-                    {segment.text}
-                  </mark>
-                ) : (
-                  <span key={i}>{segment.text}</span>
-                ),
-              )
-            : plainText
+          ? (showTags
+              ? tagHighlightSegments(
+                  item.text.replace(/\\N/gi, " ").trim(),
+                  highlight?.query ?? "",
+                  highlight?.matchCase ?? false,
+                  true,
+                )
+              : highlightSegments(
+                  plainText,
+                  highlight?.query ?? "",
+                  highlight?.matchCase ?? false,
+                ).map((segment) => ({ ...segment, tag: false }))
+            ).map((segment, i) => {
+              const content = (
+                <span className={segment.tag ? "ass-override-tag" : undefined}>
+                  {segment.text}
+                </span>
+              );
+              return segment.match ? (
+                <mark key={i} className="find-match">
+                  {content}
+                </mark>
+              ) : (
+                <span key={i}>{content}</span>
+              );
+            })
           : "(empty)"}
       </span>
     </div>

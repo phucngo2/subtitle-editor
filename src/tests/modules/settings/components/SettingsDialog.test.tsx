@@ -130,4 +130,29 @@ describe("SettingsDialog", () => {
     );
     expect(screen.getByText(/No settings match/)).toBeTruthy();
   });
+
+  it("finds and persists autosave settings and resets them by section", async () => {
+    localStorage.removeItem("backup.enabled");
+    render(
+      <MantineProvider theme={theme}>
+        <SettingsDialog />
+      </MantineProvider>,
+    );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search settings" }),
+      "autosave",
+    );
+    const toggle = screen.getByRole("switch", {
+      name: "Autosave",
+    }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    await userEvent.click(toggle);
+    expect(localStorage.getItem("backup.enabled")).toBe("false");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reset section" }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Reset" }));
+    expect(toggle.checked).toBe(true);
+    expect(localStorage.getItem("backup.enabled")).toBeNull();
+  });
 });

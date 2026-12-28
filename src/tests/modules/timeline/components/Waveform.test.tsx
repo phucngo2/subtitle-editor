@@ -1,16 +1,33 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { getDefaultStore } from "jotai";
+import { RESET } from "jotai/utils";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Waveform } from "@/modules/timeline/components/Waveform";
 import { theme } from "@/config/theme";
 import { setPlayheadMs } from "@/modules/timeline/state/playhead";
 import { createSubtitleItem } from "@/modules/ass/utils/ass";
+import {
+  showInactiveLinesAtom,
+  snapDistanceAtom,
+  snapFramesAtom,
+  snapLinesAtom,
+  waveformAppearanceAtom,
+  wheelZoomAtom,
+} from "@/modules/settings/state/preferences";
 
 const wavesurfer = vi.hoisted(() => {
   const instance = {
     load: vi.fn(() => Promise.resolve()),
     zoom: vi.fn(),
+    setOptions: vi.fn(),
     empty: vi.fn(),
     destroy: vi.fn(),
   };
@@ -75,6 +92,16 @@ describe("Waveform", () => {
 
   afterEach(() => {
     setPlayheadMs(0);
+    const store = getDefaultStore();
+    for (const setting of [
+      showInactiveLinesAtom,
+      snapFramesAtom,
+      snapLinesAtom,
+    ])
+      store.set(setting, RESET);
+    store.set(snapDistanceAtom, RESET);
+    store.set(wheelZoomAtom, RESET);
+    store.set(waveformAppearanceAtom, RESET);
   });
 
   it("shows a hint and hides the timeline until media is open", () => {
@@ -220,6 +247,7 @@ describe("Waveform", () => {
       end: 2000,
       text: "A",
     });
+
     const { props, container } = renderWaveform({
       events: [item],
       selectedIds: new Set(["a"]),
@@ -234,6 +262,84 @@ describe("Waveform", () => {
     expect(props.onTimingChange).toHaveBeenLastCalledWith(
       "a",
       1440,
+      2000,
+      "timing:1",
+    );
+    fireEvent.pointerUp(window, pointer(45));
+  });
+
+  it("uses configured frame and line snapping targets and distance", () => {
+    const store = getDefaultStore();
+    store.set(snapFramesAtom, false);
+    store.set(snapDistanceAtom, 20);
+    const item = createSubtitleItem({
+      id: "a",
+      start: 1000,
+      end: 2000,
+      text: "A",
+    });
+    const other = createSubtitleItem({
+      id: "b",
+      start: 1550,
+      end: 2500,
+      text: "B",
+    });
+    const { props, container } = renderWaveform({
+      events: [item, other],
+      selectedIds: new Set(["a"]),
+      draggableId: "a",
+      frameRate: 25,
+    });
+    const handle = container.querySelector(".subtitle-handle.start")!;
+    fireEvent.pointerDown(handle, pointer(0));
+    fireEvent.pointerMove(window, pointer(45));
+    expect(props.onTimingChange).toHaveBeenLastCalledWith(
+      "a",
+      1550,
+      2000,
+      "timing:1",
+    );
+    fireEvent.pointerUp(window, pointer(45));
+
+    act(() => store.set(snapLinesAtom, false));
+    fireEvent.pointerDown(handle, pointer(0));
+    fireEvent.pointerMove(window, pointer(45));
+    expect(props.onTimingChange).toHaveBeenLastCalledWith(
+      "a",
+      1450,
+      2000,
+      "timing:2",
+    );
+    fireEvent.pointerUp(window, pointer(45));
+  });
+
+  it("hides inactive blocks without removing them as snapping targets", () => {
+    const store = getDefaultStore();
+    store.set(showInactiveLinesAtom, false);
+    const item = createSubtitleItem({
+      id: "a",
+      start: 1000,
+      end: 2000,
+      text: "A",
+    });
+    const other = createSubtitleItem({
+      id: "b",
+      start: 1500,
+      end: 2500,
+      text: "B",
+    });
+    const { props, container } = renderWaveform({
+      events: [item, other],
+      selectedIds: new Set(["a"]),
+      draggableId: "a",
+    });
+    expect(screen.queryByTitle("B")).toBeNull();
+    const handle = container.querySelector(".subtitle-handle.start")!;
+    fireEvent.pointerDown(handle, pointer(0));
+    fireEvent.pointerMove(window, pointer(45));
+    expect(props.onTimingChange).toHaveBeenLastCalledWith(
+      "a",
+      1500,
       2000,
       "timing:1",
     );
@@ -293,6 +399,81 @@ describe("Waveform", () => {
     expect(props.onZoomBy).toHaveBeenCalledTimes(2);
   });
 
+  it("honors wheel zoom and waveform appearance settings", () => {
+    const store = getDefaultStore();
+    const { props, viewport } = renderWaveform();
+    act(() => store.set(wheelZoomAtom, "wheel"));
+    fireEvent.wheel(viewport(), { deltaY: -100 });
+    expect(props.onZoomBy).toHaveBeenCalledTimes(1);
+    act(() => store.set(wheelZoomAtom, "off"));
+    fireEvent.wheel(viewport(), { ctrlKey: true, deltaY: -100 });
+    expect(props.onZoomBy).toHaveBeenCalledTimes(1);
+    act(() => store.set(waveformAppearanceAtom, "accent"));
+    expect(wavesurfer.instance.setOptions).toHaveBeenLastCalledWith({
+      waveColor: "rgba(34, 139, 230, 0.6)",
+      progressColor: "rgba(34, 139, 230, 0.6)",
+    });
+  });
+
+  it("scrolls horizontally with Shift+wheel in wheel-zoom mode", () => {
+    const store = getDefaultStore();
+    store.set(wheelZoomAtom, "wheel");
+    const { props, viewport } = renderWaveform();
+    const el = viewport();
+    Object.defineProperties(el, {
+      clientWidth: { value: 200 },
+      scrollWidth: { value: 1000 },
+    });
+    el.scrollLeft = 100;
+
+    expect(
+      fireEvent.wheel(el, { shiftKey: true, deltaY: 60, cancelable: true }),
+    ).toBe(false);
+    expect(el.scrollLeft).toBe(160);
+    expect(props.onZoomBy).not.toHaveBeenCalled();
+
+    fireEvent.wheel(el, { shiftKey: true, deltaX: -500, deltaY: 0 });
+    expect(el.scrollLeft).toBe(0);
+    fireEvent.wheel(el, { shiftKey: true, deltaY: 1000 });
+    expect(el.scrollLeft).toBe(800);
+    fireEvent.wheel(el, { shiftKey: true, deltaY: -2, deltaMode: 1 });
+    expect(el.scrollLeft).toBe(768);
+    expect(props.onZoomBy).not.toHaveBeenCalled();
+
+    fireEvent.wheel(el, { deltaY: -100 });
+    expect(props.onZoomBy).toHaveBeenCalledWith(1.2);
+    expect(
+      fireEvent.wheel(el, { deltaX: 50, deltaY: 0, cancelable: true }),
+    ).toBe(true);
+    expect(props.onZoomBy).toHaveBeenCalledTimes(1);
+  });
+
+  it("focuses the timeline when interacting with its track or subtitle blocks", () => {
+    const input = document.createElement("textarea");
+    document.body.appendChild(input);
+    const item = createSubtitleItem({
+      id: "a",
+      start: 1000,
+      end: 2000,
+      text: "A",
+    });
+    const { track } = renderWaveform({
+      events: [item],
+      selectedIds: new Set(["a"]),
+      draggableId: "a",
+    });
+    input.focus();
+    fireEvent.pointerDown(track(), pointer(100, 10));
+    fireEvent.pointerUp(window, pointer(100, 10));
+    expect(document.activeElement).toBe(track());
+
+    input.focus();
+    fireEvent.pointerDown(screen.getByTitle("A"), pointer(0));
+    fireEvent.pointerUp(window, pointer(0));
+    expect(document.activeElement).toBe(track());
+    input.remove();
+  });
+
   it("loads precomputed peaks, re-zooms on change and ignores a failed load", async () => {
     const peaks = new Float32Array(300);
     const { rerenderWith, unmount } = renderWaveform({ peaks });
@@ -308,6 +489,12 @@ describe("Waveform", () => {
 
     unmount();
     expect(wavesurfer.instance.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("loads peaks at their actual sample density", () => {
+    const peaks = new Float32Array(200);
+    renderWaveform({ peaks, peaksPerSecond: 50 });
+    expect(wavesurfer.instance.load).toHaveBeenCalledWith("", [peaks], 4);
   });
 
   it("clears the waveform when there are no peaks and survives a rejected load", async () => {

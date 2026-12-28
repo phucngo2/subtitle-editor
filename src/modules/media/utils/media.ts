@@ -3,6 +3,7 @@ import {
   PEAKS_PER_SECOND,
 } from "@/modules/timeline/utils/timeline";
 import { computeSpectrumInWorker } from "@/modules/timeline/utils/spectrumWorkerClient";
+import { SPECTRUM_COLUMNS_PER_SECOND } from "@/modules/timeline/utils/spectrum";
 
 export type DecodedMedia = {
   /** Waveform peaks, one value per 1/PEAKS_PER_SECOND second. */
@@ -91,19 +92,30 @@ const mixToMono = (channels: Float32Array[]): Float32Array => {
 };
 
 /** Decodes the audio track of a video or audio file with Web Audio. */
-export const decodeWaveform = async (file: File): Promise<DecodedMedia> => {
+export const decodeWaveform = async (
+  file: File,
+  options = {
+    peaksPerSecond: PEAKS_PER_SECOND,
+    spectrumColumnsPerSecond: SPECTRUM_COLUMNS_PER_SECOND,
+  },
+): Promise<DecodedMedia> => {
   const context = new AudioContext();
   try {
     const buffer = await context.decodeAudioData(await file.arrayBuffer());
     const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
       buffer.getChannelData(i),
     );
-    const peaks = computePeaks(channels, buffer.sampleRate, PEAKS_PER_SECOND);
+    const peaks = computePeaks(
+      channels,
+      buffer.sampleRate,
+      options.peaksPerSecond,
+    );
     // The worker takes ownership of the mono copy, so the peaks above must be computed first.
     // A failed spectrum leaves the waveform working, with an empty spectrum.
     const spectrum = await computeSpectrumInWorker(
       mixToMono(channels),
       buffer.sampleRate,
+      options.spectrumColumnsPerSecond,
     ).catch(() => new Uint8Array(0));
     return { peaks, spectrum, durationMs: buffer.duration * 1000 };
   } finally {

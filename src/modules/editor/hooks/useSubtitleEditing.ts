@@ -3,6 +3,10 @@ import { useCallback, useEffect, useMemo } from "react";
 import { editScriptAtom, scriptAtom } from "@/modules/ass/state/script";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
 import { autoPlayOnCommitAtom } from "@/modules/timeline/state/timelineDisplay";
+import {
+  followingDurationAtom,
+  subtitleDurationAtom,
+} from "@/modules/settings/state/preferences";
 import { getPlayheadMs } from "@/modules/timeline/state/playhead";
 import { revealAtom, selectedIdsAtom } from "@/state/ui";
 import { createSubtitleItem } from "@/modules/ass/utils/ass";
@@ -41,8 +45,6 @@ import {
   type PreviewEdge,
 } from "@/modules/timeline/utils/timeline";
 
-const NEW_SUBTITLE_MS = 2000;
-const FOLLOWING_SUBTITLE_MS = 5000;
 /** Each half of a split must be at least this long. */
 const MIN_SPLIT_MS = MIN_SUBTITLE_MS;
 
@@ -62,6 +64,8 @@ export const useSubtitleEditing = ({
   const [reveal, setReveal] = useAtom(revealAtom);
   const frameRate = useAtomValue(frameRateAtom);
   const autoPlayOnCommit = useAtomValue(autoPlayOnCommitAtom);
+  const subtitleDuration = useAtomValue(subtitleDurationAtom);
+  const followingDuration = useAtomValue(followingDurationAtom);
 
   const events = script.events;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -168,7 +172,7 @@ export const useSubtitleEditing = ({
       events,
       id,
       defaultStyle,
-      FOLLOWING_SUBTITLE_MS,
+      followingDuration,
     );
     if (!item) return;
     setScript((s) => ({
@@ -183,7 +187,7 @@ export const useSubtitleEditing = ({
       events,
       id,
       defaultStyle,
-      FOLLOWING_SUBTITLE_MS,
+      followingDuration,
     );
     if (!item) return null;
     setScript((s) => ({
@@ -224,7 +228,7 @@ export const useSubtitleEditing = ({
   const addSubtitle = () => {
     const item = createSubtitleItem({
       start: Math.round(getPlayheadMs()),
-      end: Math.round(getPlayheadMs()) + NEW_SUBTITLE_MS,
+      end: Math.round(getPlayheadMs()) + subtitleDuration,
       style: defaultStyle,
     });
     setScript((s) => ({

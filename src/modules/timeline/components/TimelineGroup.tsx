@@ -21,7 +21,10 @@ import {
   syllableTimes,
   visibleText,
 } from "@/modules/karaoke/utils/karaoke";
-import { fitSpectrumToDuration } from "@/modules/timeline/utils/spectrum";
+import {
+  fitSpectrumToDuration,
+  SPECTRUM_COLUMNS_PER_SECOND,
+} from "@/modules/timeline/utils/spectrum";
 import {
   fitPeaksToDuration,
   PEAKS_PER_SECOND,
@@ -54,18 +57,27 @@ export const TimelineGroup = ({
   const rulerDivisions = normalizeRulerDivisions(
     useAtomValue(rulerDivisionsAtom),
   );
+  const peaksPerSecond =
+    media.analysisRates?.peaksPerSecond ?? PEAKS_PER_SECOND;
+  const spectrumColumnsPerSecond =
+    media.analysisRates?.spectrumColumnsPerSecond ??
+    SPECTRUM_COLUMNS_PER_SECOND;
   // Peaks follow the media length so waveform time lines up with the ruler and blocks.
   const peaks = useMemo(
     () =>
       media.peaks &&
-      fitPeaksToDuration(media.peaks, media.mediaDurationMs, PEAKS_PER_SECOND),
-    [media.peaks, media.mediaDurationMs],
+      fitPeaksToDuration(media.peaks, media.mediaDurationMs, peaksPerSecond),
+    [media.peaks, media.mediaDurationMs, peaksPerSecond],
   );
   const spectrum = useMemo(
     () =>
       media.spectrum &&
-      fitSpectrumToDuration(media.spectrum, media.mediaDurationMs),
-    [media.spectrum, media.mediaDurationMs],
+      fitSpectrumToDuration(
+        media.spectrum,
+        media.mediaDurationMs,
+        spectrumColumnsPerSecond,
+      ),
+    [media.spectrum, media.mediaDurationMs, spectrumColumnsPerSecond],
   );
   // Karaoke mode works on one selected line at a time, like Aegisub.
   const karaokeItem =
@@ -103,6 +115,8 @@ export const TimelineGroup = ({
         hasMedia={media.mediaUrl !== null}
         peaks={peaks}
         spectrum={spectrum}
+        peaksPerSecond={peaksPerSecond}
+        spectrumColumnsPerSecond={spectrumColumnsPerSecond}
         showWaveform={showWaveform}
         showSpectrum={showSpectrum}
         durationMs={timeline.timelineMs}

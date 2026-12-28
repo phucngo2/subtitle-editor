@@ -1,11 +1,20 @@
 import { notifications } from "@mantine/notifications";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
 import {
   dummyVideoAtom,
   pendingMediaFileAtom,
+  videoResolutionAtom,
+  videoZoomAtom,
 } from "@/modules/media/state/media";
+import {
+  defaultVideoZoomAtom,
+  spectrumQualityAtom,
+  waveformDensityAtom,
+} from "@/modules/settings/state/preferences";
+import { PEAKS_PER_SECOND } from "@/modules/timeline/utils/timeline";
+import { SPECTRUM_COLUMNS_PER_SECOND } from "@/modules/timeline/utils/spectrum";
 import { mediaRequestAtom } from "@/state/ui";
 import {
   getPlayheadMs,
@@ -24,11 +33,23 @@ export const useMediaPlayback = () => {
   const [peaks, setPeaks] = useState<Float32Array | null>(null);
   const [spectrum, setSpectrum] = useState<Uint8Array | null>(null);
   const frameRate = useAtomValue(frameRateAtom);
+  const defaultZoom = useAtomValue(defaultVideoZoomAtom);
+  const waveformDensity = useAtomValue(waveformDensityAtom);
+  const spectrumQuality = useAtomValue(spectrumQualityAtom);
+  const [analysisRates, setAnalysisRates] = useState({
+    peaksPerSecond: PEAKS_PER_SECOND,
+    spectrumColumnsPerSecond: SPECTRUM_COLUMNS_PER_SECOND,
+  });
+  const setVideoZoom = useSetAtom(videoZoomAtom);
+  const setVideoResolution = useSetAtom(videoResolutionAtom);
   const [pendingMedia, setPendingMedia] = useAtom(pendingMediaFileAtom);
   const [mediaRequest, setMediaRequest] = useAtom(mediaRequestAtom);
   const mediaRef = useRef<HTMLVideoElement>(null);
   /** Set by "Play Current" / "Play Next"; playback pauses once the video reaches this time. */
   const playUntilMs = useRef<number | null>(null);
+  // The last paused position we asked for. The video reports the time of the decoded frame it shows,
+  // which can differ from the requested time, so stepping from it would repeat the same frame.
+  const frameCursorMs = useRef<number | null>(null);
   const loadId = useRef(0);
 
   // Release the previous object URL when a new media file is loaded or the screen unmounts.
@@ -40,6 +61,13 @@ export const useMediaPlayback = () => {
   const openMedia = async (file: File | null) => {
     if (!file) return;
     const id = ++loadId.current;
+    setVideoZoom(defaultZoom);
+    setVideoResolution(null);
+    const rates = {
+      peaksPerSecond: waveformDensity,
+      spectrumColumnsPerSecond: spectrumQuality,
+    };
+    setAnalysisRates(rates);
     setMediaFile(file);
     setMediaUrl(URL.createObjectURL(file));
     setMediaDurationMs(0);
@@ -55,7 +83,7 @@ export const useMediaPlayback = () => {
       autoClose: false,
     });
     try {
-      const decoded = await decodeWaveform(file);
+      const decoded = await decodeWaveform(file, rates);
       if (id !== loadId.current) return;
       setPeaks(decoded.peaks);
       setSpectrum(decoded.spectrum);
@@ -76,6 +104,7 @@ export const useMediaPlayback = () => {
     const video = mediaRef.current;
     if (video && mediaUrl) video.currentTime = ms / 1000;
     playUntilMs.current = null;
+    frameCursorMs.current = ms;
     setPlayheadMs(ms);
   };
 
@@ -114,9 +143,22 @@ export const useMediaPlayback = () => {
   const stepFrameBy = (direction: 1 | -1) => {
     const video = mediaRef.current;
     const hasVideo = video !== null && mediaUrl !== null;
+    const wasPlaying = hasVideo && !video.paused;
     if (hasVideo) video.pause();
-    const fromMs = hasVideo ? video.currentTime * 1000 : getPlayheadMs();
-    seek(stepFrame(fromMs, frameRate, direction));
+    const cursor = frameCursorMs.current;
+    const videoMs = hasVideo ? video.currentTime * 1000 : 0;
+    // Trust the cursor only while the video still sits within a frame of it; otherwise it was moved elsewhere.
+    const cursorIsCurrent =
+      cursor !== null && Math.abs(videoMs - cursor) < 1000 / frameRate;
+    const fromMs = !hasVideo
+      ? getPlayheadMs()
+      : !wasPlaying && cursorIsCurrent
+        ? cursor
+        : videoMs;
+    const next = stepFrame(fromMs, frameRate, direction);
+    seek(
+      hasVideo && mediaDurationMs > 0 ? Math.min(next, mediaDurationMs) : next,
+    );
   };
 
   const handleLoadedMetadata = (video: HTMLVideoElement) => {
@@ -127,6 +169,7 @@ export const useMediaPlayback = () => {
   const handleTimeUpdate = (video: HTMLVideoElement) => {
     const ms = video.currentTime * 1000;
     setPlayheadMs(ms);
+    if (!video.paused) frameCursorMs.current = null;
     if (playUntilMs.current !== null && ms >= playUntilMs.current) {
       playUntilMs.current = null;
       video.pause();
@@ -155,6 +198,7 @@ export const useMediaPlayback = () => {
     mediaDurationMs,
     peaks,
     spectrum,
+    analysisRates,
     openMedia,
     seek,
     togglePlayback,

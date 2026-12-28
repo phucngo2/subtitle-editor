@@ -2,8 +2,6 @@ import { parseAss, serializeAss } from "./ass";
 import type { AssScript } from "./types";
 
 export const AUTOSAVE_KEY = "subtitle-editor.autosave";
-export const AUTOSAVE_INTERVAL_MS = 5 * 60 * 1000;
-
 type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export type AutosaveRecord = { savedAt: number; script: AssScript };
@@ -15,7 +13,8 @@ export const writeAutosave = (
   now = Date.now(),
 ): boolean => {
   try {
-    storage?.setItem(
+    if (!storage) return false;
+    storage.setItem(
       AUTOSAVE_KEY,
       JSON.stringify({ savedAt: now, ass: serializeAss(script) }),
     );

@@ -9,6 +9,8 @@ import { NumberField } from "@/components/NumberField";
 import type { SubtitleItem } from "@/modules/ass/utils/types";
 import { applyLeadInOut } from "@/modules/subtitles/utils/subtitles";
 import { ScopeField, useScope } from "@/components/ScopeField";
+import { useAtomValue } from "jotai";
+import { leadInAtom, leadOutAtom } from "@/modules/settings/state/preferences";
 
 type LeadInOutFormProps = {
   events: SubtitleItem[];
@@ -25,8 +27,10 @@ export const LeadInOutForm = ({
   onApply,
   onClose,
 }: LeadInOutFormProps) => {
-  const [leadInMs, setLeadInMs] = useState(0);
-  const [leadOutMs, setLeadOutMs] = useState(0);
+  const defaultLeadIn = useAtomValue(leadInAtom);
+  const defaultLeadOut = useAtomValue(leadOutAtom);
+  const [leadInMs, setLeadInMs] = useState(defaultLeadIn);
+  const [leadOutMs, setLeadOutMs] = useState(defaultLeadOut);
   const scopeField = useScope(events, selectedIds);
   const ids = scopeField.ids;
   const affected = ids.size;

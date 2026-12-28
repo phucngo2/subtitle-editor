@@ -1,4 +1,5 @@
 import { Alert } from "@mantine/core";
+import { useAtomValue } from "jotai";
 import {
   useEffect,
   useLayoutEffect,
@@ -23,6 +24,7 @@ import {
   getVideoViewport,
   videoDisplaySize,
 } from "@/modules/media/utils/media";
+import { previewHeightLimitAtom } from "@/modules/settings/state/preferences";
 
 type SubtitlePreviewProps = {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -36,8 +38,12 @@ export const SubtitlePreview = ({
   script,
 }: SubtitlePreviewProps) => {
   const currentMs = usePlayheadMs();
+  const previewHeightLimit = useAtomValue(previewHeightLimitAtom);
   const renderer = useRef<SubtitlesOctopus | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const resizeRef = useRef<(() => void) | null>(null);
+  const limitRef = useRef(previewHeightLimit);
+  limitRef.current = previewHeightLimit;
   const subtitles = useMemo(() => serializeAss(script), [script]);
   const latestSubtitles = useRef(subtitles);
   latestSubtitles.current = subtitles;
@@ -87,7 +93,7 @@ export const SubtitlePreview = ({
       });
       const scale = Math.min(
         window.devicePixelRatio || 1,
-        1080 / picture.height,
+        limitRef.current / picture.height,
       );
       const width = Math.max(1, Math.round(picture.width * scale));
       const height = Math.max(1, Math.round(picture.height * scale));
@@ -109,6 +115,7 @@ export const SubtitlePreview = ({
             : String(reason);
       setError(`Subtitle preview unavailable: ${message}`);
     };
+    resizeRef.current = resize;
     setError(null);
     try {
       if (typeof Worker === "undefined" || typeof WebAssembly === "undefined") {
@@ -177,11 +184,16 @@ importScripts(${JSON.stringify(new URL(engineUrl, window.location.href).href)});
       for (const [event, listener] of Object.entries(listeners))
         video.removeEventListener(event, listener);
       renderer.current = null;
+      resizeRef.current = null;
       // The library disposes itself on worker failure.
       if (instance?.worker) instance.dispose();
       if (workerUrl) URL.revokeObjectURL(workerUrl);
     };
   }, [source, videoRef]);
+
+  useEffect(() => {
+    resizeRef.current?.();
+  }, [previewHeightLimit]);
 
   useEffect(() => {
     const instance = renderer.current;

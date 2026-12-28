@@ -1,5 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { getDefaultStore } from "jotai";
+import { RESET } from "jotai/utils";
 import type { RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SubtitlePreview } from "@/modules/typesetting/components/SubtitlePreview";
@@ -10,6 +12,7 @@ import {
   serializeAss,
 } from "@/modules/ass/utils/ass";
 import type { AssScript } from "@/modules/ass/utils/types";
+import { previewHeightLimitAtom } from "@/modules/settings/state/preferences";
 
 const libass = vi.hoisted(() => {
   type Options = {
@@ -79,6 +82,7 @@ describe("SubtitlePreview", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    getDefaultStore().set(previewHeightLimitAtom, RESET);
   });
 
   it("reports that previews are unavailable when Web Workers are missing", () => {
@@ -110,6 +114,17 @@ describe("SubtitlePreview", () => {
     act(() => instance.options.onReady());
     expect(instance.setTrack).toHaveBeenCalledWith(serializeAss(script));
     expect(instance.resize).toHaveBeenCalledWith(640, 360);
+  });
+
+  it("resizes an existing renderer when the preview limit changes", () => {
+    vi.stubGlobal("Worker", class {});
+    const { video } = renderPreview();
+    sizeVideo(video);
+    const instance = lastInstance();
+    act(() => instance.options.onReady());
+    act(() => getDefaultStore().set(previewHeightLimitAtom, 180));
+    expect(instance.resize).toHaveBeenLastCalledWith(320, 180);
+    expect(libass.FakeOctopus.instances).toHaveLength(1);
   });
 
   it("forwards playback events from the video to the renderer", () => {

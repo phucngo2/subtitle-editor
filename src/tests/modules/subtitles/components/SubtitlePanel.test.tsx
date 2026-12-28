@@ -8,6 +8,14 @@ import { spellCheckAtom } from "@/modules/subtitles/state/spellCheck";
 import { showLineFieldsAtom } from "@/modules/subtitles/state/subtitleStats";
 import { createSubtitleItem, formatAssTimeMs } from "@/modules/ass/utils/ass";
 import type { SubtitleItem } from "@/modules/ass/utils/types";
+import { RESET } from "jotai/utils";
+import {
+  lineLengthWarningAtom,
+  softBreakShortcutAtom,
+  tagHelpAtom,
+  tagHighlightAtom,
+} from "@/modules/settings/state/preferences";
+import { findHighlightAtom } from "@/modules/subtitles/state/findHighlight";
 
 const makeItem = (overrides: Partial<SubtitleItem> = {}) =>
   createSubtitleItem({
@@ -66,6 +74,11 @@ describe("SubtitlePanel", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    getDefaultStore().set(softBreakShortcutAtom, RESET);
+    getDefaultStore().set(lineLengthWarningAtom, RESET);
+    getDefaultStore().set(tagHelpAtom, RESET);
+    getDefaultStore().set(tagHighlightAtom, RESET);
+    getDefaultStore().set(findHighlightAtom, null);
   });
 
   it("disables every field and shows the placeholder when nothing is selected", () => {
@@ -146,6 +159,45 @@ describe("SubtitlePanel", () => {
     expect(onChange).toHaveBeenLastCalledWith(
       { text: "{\\fnFont\\Name\\t(0,500,\\fs40)}first\\nsecond\\Nthird!" },
       "text:a:0",
+    );
+  });
+
+  it("inserts a soft break over the selection with the optional shortcut", () => {
+    getDefaultStore().set(softBreakShortcutAtom, true);
+    const { onChange } = renderPanel({
+      item: makeItem({ text: "hello world" }),
+    });
+    textarea().setSelectionRange(5, 6);
+    fireEvent.keyDown(textarea(), { key: "Enter", shiftKey: true });
+    expect(onChange).toHaveBeenLastCalledWith(
+      { text: "hello\\nworld" },
+      "text:a:0",
+    );
+  });
+
+  it("warns only when the longest visible line exceeds the configured threshold", () => {
+    getDefaultStore().set(lineLengthWarningAtom, 4);
+    renderPanel({ item: makeItem({ text: "{\\b1}hello\\Nyes" }) });
+    expect(screen.getByRole("status").textContent).toContain("4 characters");
+  });
+
+  it("shows contextual help and keeps find highlights alongside tag highlighting", () => {
+    getDefaultStore().set(tagHelpAtom, true);
+    getDefaultStore().set(tagHighlightAtom, true);
+    getDefaultStore().set(findHighlightAtom, { query: "fs", matchCase: false });
+    const text = "{\\fs40}hello";
+    const { onChange } = renderPanel({ item: makeItem({ text }) });
+    const field = textarea();
+    field.focus();
+    field.setSelectionRange(6, 6);
+    fireEvent.select(field);
+    expect(screen.getByRole("status").textContent).toContain("Font size");
+    const marked = document.querySelector(".find-match .ass-override-tag");
+    expect(marked?.textContent).toBe("fs");
+    fireEvent.change(field, { target: { value: "{\\fs40}hello!" } });
+    expect(onChange).toHaveBeenCalledWith(
+      { text: "{\\fs40}hello!" },
+      expect.any(String),
     );
   });
 

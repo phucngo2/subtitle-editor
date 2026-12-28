@@ -6,6 +6,7 @@ import {
   saveStyleLibrary,
 } from "@/modules/styles/utils/styleLibrary";
 import type { AssScript } from "@/modules/ass/utils/types";
+import { historyLimitAtom } from "@/modules/settings/state/preferences";
 import {
   commit,
   createHistory,
@@ -54,7 +55,7 @@ const commitScriptAtom = atom(
     const next =
       typeof update === "function" ? update(history.present) : update;
     persistStyles(history.present, next);
-    set(historyAtom, commit(history, next, coalesceKey));
+    set(historyAtom, commit(history, next, coalesceKey, get(historyLimitAtom)));
   },
 );
 
@@ -69,7 +70,10 @@ export const editScriptAtom = commitScriptAtom;
 
 /** Replaces the whole script from an imported file. Imported styles do not overwrite the saved style library. */
 export const importScriptAtom = atom(null, (get, set, script: AssScript) => {
-  set(historyAtom, commit(get(historyAtom), script, null));
+  set(
+    historyAtom,
+    commit(get(historyAtom), script, null, get(historyLimitAtom)),
+  );
 });
 
 /** Starts a blank script. The style library is kept, and the change can be undone. */
@@ -77,7 +81,12 @@ export const newScriptAtom = atom(null, (get, set) => {
   const { styles } = get(historyAtom).present;
   set(
     historyAtom,
-    commit(get(historyAtom), { ...createEmptyScript(), styles }, null),
+    commit(
+      get(historyAtom),
+      { ...createEmptyScript(), styles },
+      null,
+      get(historyLimitAtom),
+    ),
   );
 });
 

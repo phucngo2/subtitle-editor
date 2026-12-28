@@ -65,7 +65,11 @@ export const quantizeRange = (
   return { start: newStart, end: Math.max(newStart, toFrame(end)) };
 };
 
-const FRAME_EPSILON = 1e-6;
+/**
+ * Times are stored in whole milliseconds, so a frame time can come back up to half a millisecond off.
+ * Within this many frames of a boundary, the position counts as sitting on that frame.
+ */
+const ON_FRAME_TOLERANCE = 0.05;
 
 /** Returns the time of the next or previous frame boundary from `ms`, never before 0. */
 export const stepFrame = (
@@ -74,10 +78,13 @@ export const stepFrame = (
   direction: 1 | -1,
 ): number => {
   const position = (ms * fps) / 1000;
-  const frame =
-    direction > 0
-      ? Math.floor(position + FRAME_EPSILON) + 1
-      : Math.ceil(position - FRAME_EPSILON) - 1;
+  const nearest = Math.round(position);
+  const onFrame = Math.abs(position - nearest) < ON_FRAME_TOLERANCE;
+  const frame = onFrame
+    ? nearest + direction
+    : direction > 0
+      ? Math.floor(position) + 1
+      : Math.ceil(position) - 1;
   return Math.max(0, Math.round((frame * 1000) / fps));
 };
 

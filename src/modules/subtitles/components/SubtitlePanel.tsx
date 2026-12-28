@@ -11,7 +11,11 @@ import {
 } from "@mantine/core";
 import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
 import { useAtomValue } from "jotai";
-import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { cpsThresholdsAtom } from "@/modules/subtitles/state/cps";
 import { spellCheckAtom } from "@/modules/subtitles/state/spellCheck";
 import {
@@ -36,6 +40,13 @@ import { FuriganaPopover } from "@/modules/karaoke/components/FuriganaPopover";
 import { HighlightedTextarea } from "@/components/HighlightedTextarea";
 import { TIME_FIELD_WIDTH, TimeField } from "@/components/TimeField";
 import { LINE_NUMBER_FIELDS } from "@/modules/editor/config/editor";
+import {
+  lineLengthWarningAtom,
+  softBreakShortcutAtom,
+  tagHelpAtom,
+  tagHighlightAtom,
+} from "@/modules/settings/state/preferences";
+import { tagHelpAt } from "@/modules/ass/utils/tagHelp";
 
 type SubtitlePanelProps = {
   item: SubtitleItem | null;
@@ -84,6 +95,11 @@ export const SubtitlePanel = ({
   const showLongestLine = useAtomValue(showLongestLineAtom);
   const showCps = useAtomValue(showCpsAtom);
   const showLineFields = useAtomValue(showLineFieldsAtom);
+  const softBreakShortcut = useAtomValue(softBreakShortcutAtom);
+  const lineLengthWarning = useAtomValue(lineLengthWarningAtom);
+  const highlightTags = useAtomValue(tagHighlightAtom);
+  const helpEnabled = useAtomValue(tagHelpAtom);
+  const [tagHelp, setTagHelp] = useState<string | null>(null);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
   const sessionRef = useRef(0);
 
@@ -91,6 +107,13 @@ export const SubtitlePanel = ({
 
   const changeText = (text: string) => {
     onChange({ text: toAssText(text) }, `text:${itemId}:${sessionRef.current}`);
+  };
+  const updateTagHelp = (el: HTMLTextAreaElement) => {
+    setTagHelp(
+      helpEnabled && el.selectionStart === el.selectionEnd
+        ? tagHelpAt(el.value, el.selectionStart)
+        : null,
+    );
   };
 
   const applyWrap = (open: string, close: string) => {
@@ -118,6 +141,23 @@ export const SubtitlePanel = ({
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       onStepSelection(1);
+    } else if (
+      e.key === "Enter" &&
+      e.shiftKey &&
+      !e.altKey &&
+      softBreakShortcut &&
+      item
+    ) {
+      e.preventDefault();
+      const el = e.currentTarget;
+      const start = el.selectionStart;
+      const text =
+        el.value.slice(0, start) + "\\n" + el.value.slice(el.selectionEnd);
+      changeText(text);
+      requestAnimationFrame(() => {
+        el.focus();
+        el.setSelectionRange(start + 2, start + 2);
+      });
     } else if (e.altKey && e.key === "ArrowUp") {
       e.preventDefault();
       onStepSelection(-1);
@@ -294,6 +334,7 @@ export const SubtitlePanel = ({
         <div className="subtitle-text-field">
           <HighlightedTextarea
             textareaRef={textRef}
+            highlightAss={highlightTags}
             autosize
             spellCheck={spellCheck}
             minRows={3}
@@ -301,10 +342,16 @@ export const SubtitlePanel = ({
             disabled={!item}
             placeholder="Select a subtitle to edit its text and timing."
             value={toDisplayText(item?.text ?? "")}
-            onFocus={() => {
+            onFocus={(event) => {
               sessionRef.current += 1;
+              updateTagHelp(event.currentTarget);
             }}
-            onChange={(e) => changeText(e.currentTarget.value)}
+            onBlur={() => setTagHelp(null)}
+            onSelect={(event) => updateTagHelp(event.currentTarget)}
+            onChange={(e) => {
+              changeText(e.currentTarget.value);
+              updateTagHelp(e.currentTarget);
+            }}
             onKeyDown={onTextKeyDown}
           />
           <Group className="subtitle-text-total" gap="sm">
@@ -334,6 +381,18 @@ export const SubtitlePanel = ({
             )}
           </Group>
         </div>
+        {helpEnabled && tagHelp && (
+          <Text size="xs" c="dimmed" role="status">
+            {tagHelp}
+          </Text>
+        )}
+        {item &&
+          lineLengthWarning > 0 &&
+          longestLineLength(item.text) > lineLengthWarning && (
+            <Text size="xs" c="orange" role="status">
+              Line exceeds {lineLengthWarning} characters
+            </Text>
+          )}
       </Stack>
     </Stack>
   );

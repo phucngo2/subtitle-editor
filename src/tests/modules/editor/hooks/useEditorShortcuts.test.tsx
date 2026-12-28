@@ -1,10 +1,17 @@
 import { createStore, Provider } from "jotai";
-import { fireEvent, renderHook } from "@testing-library/react";
+import { MantineProvider } from "@mantine/core";
+import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEditorShortcuts } from "@/modules/editor/hooks/useEditorShortcuts";
 import { dialogAtom } from "@/state/ui";
 import { MEDIA_ACCEPT } from "@/modules/ass/utils/pickFile";
+import { Waveform } from "@/modules/timeline/components/Waveform";
+import {
+  getPlayheadMs,
+  setPlayheadMs,
+} from "@/modules/timeline/state/playhead";
+import { stepFrame } from "@/modules/timeline/utils/timeline";
 
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
@@ -23,6 +30,18 @@ vi.mock("@/modules/ass/hooks/useSaveDocument", () => ({
 vi.mock("@/modules/ass/utils/pickFile", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/ass/utils/pickFile")>()),
   pickFile: mocks.pickFile,
+}));
+
+vi.mock("wavesurfer.js", () => ({
+  default: {
+    create: () => ({
+      load: vi.fn(() => Promise.resolve()),
+      zoom: vi.fn(),
+      setOptions: vi.fn(),
+      empty: vi.fn(),
+      destroy: vi.fn(),
+    }),
+  },
 }));
 
 const makeHookArgs = (activeItem: { start: number; end: number } | null) => ({
@@ -129,6 +148,62 @@ describe("useEditorShortcuts", () => {
     // Shift+Arrow is not a frame step, so the browser default is kept.
     expect(press({ key: "ArrowRight", shiftKey: true })).toBe(true);
     expect(args.media.stepFrameBy).toHaveBeenCalledTimes(2);
+  });
+
+  it("moves the playhead with arrow keys after clicking the timeline instead of editing text", () => {
+    const { args } = setup();
+    args.media.stepFrameBy.mockImplementation((direction: 1 | -1) =>
+      setPlayheadMs(stepFrame(getPlayheadMs(), 25, direction)),
+    );
+    render(
+      <MantineProvider>
+        <Waveform
+          hasMedia
+          peaks={null}
+          spectrum={null}
+          showWaveform
+          showSpectrum
+          durationMs={10000}
+          pxPerSecond={100}
+          frameRate={25}
+          events={[]}
+          selectedIds={new Set()}
+          draggableId={null}
+          onSeek={setPlayheadMs}
+          onDraw={vi.fn()}
+          onSelect={vi.fn()}
+          onTimingChange={vi.fn()}
+          onZoomBy={vi.fn()}
+        />
+      </MantineProvider>,
+    );
+    const input = document.createElement("textarea");
+    document.body.appendChild(input);
+    input.focus();
+    expect(press({ key: "ArrowRight" }, input)).toBe(true);
+    expect(args.media.stepFrameBy).not.toHaveBeenCalled();
+
+    const timeline = screen.getByRole("region", { name: "Subtitle timeline" });
+    fireEvent.pointerDown(timeline, {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 10,
+    });
+    fireEvent.pointerUp(window, {
+      button: 0,
+      pointerId: 1,
+      clientX: 100,
+      clientY: 10,
+    });
+    expect(document.activeElement).toBe(timeline);
+    expect(getPlayheadMs()).toBe(1000);
+    expect(press({ key: "ArrowRight" }, timeline)).toBe(false);
+    expect(getPlayheadMs()).toBe(1040);
+    expect(press({ key: "ArrowLeft" }, timeline)).toBe(false);
+    expect(getPlayheadMs()).toBe(1000);
+    expect(args.media.stepFrameBy.mock.calls).toEqual([[1], [-1]]);
+    setPlayheadMs(0);
   });
 
   it("inserts a following subtitle on Enter, but leaves Enter on a button alone", () => {

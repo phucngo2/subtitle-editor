@@ -9,10 +9,14 @@ const scope = self as unknown as {
   postMessage: (message: Uint8Array, transfer: Transferable[]) => void;
 };
 
-export type SpectrumRequest = { samples: Float32Array; sampleRate: number };
+export type SpectrumRequest = {
+  samples: Float32Array;
+  sampleRate: number;
+  columnsPerSecond: number;
+};
 
 scope.onmessage = (event) => {
-  const { samples, sampleRate } = event.data;
-  const spectrum = computeSpectrum([samples], sampleRate);
+  const { samples, sampleRate, columnsPerSecond } = event.data;
+  const spectrum = computeSpectrum([samples], sampleRate, columnsPerSecond);
   scope.postMessage(spectrum, [spectrum.buffer]);
 };

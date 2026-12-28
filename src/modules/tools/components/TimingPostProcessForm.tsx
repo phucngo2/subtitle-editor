@@ -8,6 +8,8 @@ import { useState } from "react";
 import { NumberField } from "@/components/NumberField";
 import type { SubtitleItem } from "@/modules/ass/utils/types";
 import { applyLeadInOut } from "@/modules/subtitles/utils/subtitles";
+import { useAtomValue } from "jotai";
+import { leadInAtom, leadOutAtom } from "@/modules/settings/state/preferences";
 import { makeAdjacentContinuous } from "@/modules/tools/utils/timingPostProcess";
 import { ScopeField, useScope } from "@/components/ScopeField";
 
@@ -26,8 +28,10 @@ export const TimingPostProcessForm = ({
   onApply,
   onClose,
 }: TimingPostProcessFormProps) => {
-  const [leadInMs, setLeadInMs] = useState(0);
-  const [leadOutMs, setLeadOutMs] = useState(0);
+  const defaultLeadIn = useAtomValue(leadInAtom);
+  const defaultLeadOut = useAtomValue(leadOutAtom);
+  const [leadInMs, setLeadInMs] = useState(defaultLeadIn);
+  const [leadOutMs, setLeadOutMs] = useState(defaultLeadOut);
   const [makeContinuous, setMakeContinuous] = useState(false);
   const [gapMs, setGapMs] = useState(500);
   const [bias, setBias] = useState(50);

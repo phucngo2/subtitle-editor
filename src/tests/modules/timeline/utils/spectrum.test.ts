@@ -55,10 +55,12 @@ describe("computeSpectrumInWorker", () => {
   it("resolves with the worker's result and shuts the worker down", async () => {
     const result = new Uint8Array([1, 2, 3]);
     const terminate = vi.fn();
+    const sent = vi.fn();
     class FakeWorker {
       onmessage: ((event: MessageEvent) => void) | null = null;
       onerror: ((event: ErrorEvent) => void) | null = null;
-      postMessage = vi.fn(() => {
+      postMessage = vi.fn((request: unknown) => {
+        sent(request);
         queueMicrotask(() =>
           this.onmessage?.({ data: result } as MessageEvent),
         );
@@ -68,8 +70,11 @@ describe("computeSpectrumInWorker", () => {
     vi.stubGlobal("Worker", FakeWorker);
 
     await expect(
-      computeSpectrumInWorker(new Float32Array(8), 16000),
+      computeSpectrumInWorker(new Float32Array(8), 16000, 60),
     ).resolves.toEqual(result);
+    expect(sent).toHaveBeenCalledWith(
+      expect.objectContaining({ sampleRate: 16000, columnsPerSecond: 60 }),
+    );
     expect(terminate).toHaveBeenCalledTimes(1);
   });
 });

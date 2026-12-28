@@ -9,6 +9,10 @@ import { revealAtom, selectedIdsAtom } from "@/state/ui";
 import { createEmptyScript, createSubtitleItem } from "@/modules/ass/utils/ass";
 import type { SubtitleItem } from "@/modules/ass/utils/types";
 import { notify } from "@/helpers/notify";
+import {
+  followingDurationAtom,
+  subtitleDurationAtom,
+} from "@/modules/settings/state/preferences";
 
 vi.mock("@/helpers/notify", () => ({ notify: vi.fn() }));
 
@@ -161,6 +165,18 @@ describe("useSubtitleEditing creating subtitles", () => {
     expect(added.end).toBe(3234);
     expect(added.style).toBe("Default");
     expect(store.get(selectedIdsAtom)).toEqual([added.id]);
+  });
+
+  it("uses configured durations for new and following subtitles", () => {
+    store.set(subtitleDurationAtom, 3500);
+    store.set(followingDurationAtom, 7000);
+    const { result } = setup([c], ["c"]);
+    act(() => result.current.addSubtitle());
+    expect(events()[1].end - events()[1].start).toBe(3500);
+    act(() => result.current.insertFollowingSubtitle());
+    expect(events()[2].end - events()[2].start).toBe(7000);
+    localStorage.removeItem("timing.durationMs");
+    localStorage.removeItem("timing.followingDurationMs");
   });
 
   it("draws a subtitle in start-time order", () => {

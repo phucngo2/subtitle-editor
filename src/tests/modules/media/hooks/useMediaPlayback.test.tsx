@@ -5,7 +5,16 @@ import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMediaPlayback } from "@/modules/media/hooks/useMediaPlayback";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
-import { pendingMediaFileAtom } from "@/modules/media/state/media";
+import {
+  pendingMediaFileAtom,
+  videoResolutionAtom,
+  videoZoomAtom,
+} from "@/modules/media/state/media";
+import {
+  defaultVideoZoomAtom,
+  spectrumQualityAtom,
+  waveformDensityAtom,
+} from "@/modules/settings/state/preferences";
 import {
   getPlayheadMs,
   setPlayheadMs,
@@ -91,8 +100,54 @@ describe("useMediaPlayback loading", () => {
     await act(async () => {
       await result.current.openMedia(null);
     });
+
     expect(URL.createObjectURL).not.toHaveBeenCalled();
     expect(result.current.mediaUrl).toBeNull();
+  });
+
+  it("applies the default zoom and clears stale resolution when opening media", async () => {
+    store.set(defaultVideoZoomAtom, 1.5);
+    store.set(videoResolutionAtom, { x: 640, y: 480 });
+    const { result } = setup();
+    await loadFile(result);
+    expect(store.get(videoZoomAtom)).toBe(1.5);
+    expect(store.get(videoResolutionAtom)).toBeNull();
+    act(() => store.set(videoZoomAtom, 2));
+    act(() => store.set(defaultVideoZoomAtom, 0.5));
+    expect(store.get(videoZoomAtom)).toBe(2);
+    await loadFile(result, new File(["y"], "next.mp4"));
+    expect(store.get(videoZoomAtom)).toBe(0.5);
+    localStorage.removeItem("video.defaultZoom");
+  });
+
+  it("keeps the analysis rates used for loaded media until the next open", async () => {
+    store.set(waveformDensityAtom, 50);
+    store.set(spectrumQualityAtom, 15);
+    const { result } = setup();
+    const first = new File(["x"], "first.mp4");
+    await loadFile(result, first);
+    expect(decodeWaveform).toHaveBeenLastCalledWith(first, {
+      peaksPerSecond: 50,
+      spectrumColumnsPerSecond: 15,
+    });
+    act(() => store.set(waveformDensityAtom, 200));
+    act(() => store.set(spectrumQualityAtom, 60));
+    expect(result.current.analysisRates).toEqual({
+      peaksPerSecond: 50,
+      spectrumColumnsPerSecond: 15,
+    });
+    const second = new File(["x"], "second.mp4");
+    await loadFile(result, second);
+    expect(result.current.analysisRates).toEqual({
+      peaksPerSecond: 200,
+      spectrumColumnsPerSecond: 60,
+    });
+    expect(decodeWaveform).toHaveBeenLastCalledWith(second, {
+      peaksPerSecond: 200,
+      spectrumColumnsPerSecond: 60,
+    });
+    localStorage.removeItem("advanced.waveformDensity");
+    localStorage.removeItem("timeline.spectrumQuality");
   });
 
   it("keeps playing and reports when the waveform cannot be decoded", async () => {
@@ -185,6 +240,23 @@ describe("useMediaPlayback transport", () => {
     expect(getPlayheadMs()).toBe(2500);
   });
 
+  it("keeps frame stepping within the loaded media duration", async () => {
+    store.set(frameRateAtom, 25);
+    const { result, video } = setup();
+    await loadFile(result);
+    act(() =>
+      result.current.handleLoadedMetadata({ duration: 2 } as HTMLVideoElement),
+    );
+    video.currentTime = 1.99;
+    act(() => result.current.stepFrameBy(1));
+    expect(video.currentTime).toBe(2);
+    expect(getPlayheadMs()).toBe(2000);
+    video.currentTime = 0;
+    act(() => result.current.stepFrameBy(-1));
+    expect(video.currentTime).toBe(0);
+    expect(getPlayheadMs()).toBe(0);
+  });
+
   it("moves only the playhead when no media is loaded", () => {
     const { result, video } = setup();
     act(() => result.current.seek(800));
@@ -270,6 +342,21 @@ describe("useMediaPlayback transport", () => {
     video.currentTime = 0.04;
     act(() => result.current.stepFrameBy(-1));
     expect(video.currentTime).toBe(0);
+  });
+
+  it("advances on every repeated step at a fractional frame rate", async () => {
+    store.set(frameRateAtom, 23.976);
+    const { result, video } = setup(makeVideo(60));
+    await loadFile(result);
+
+    const times: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      act(() => result.current.stepFrameBy(1));
+      times.push(video.currentTime * 1000);
+    }
+    times.forEach((time, i) => {
+      if (i > 0) expect(time).toBeGreaterThan(times[i - 1]);
+    });
   });
 
   it("steps from the playhead when no media is loaded", () => {

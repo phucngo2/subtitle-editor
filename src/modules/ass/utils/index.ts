@@ -7,4 +7,6 @@ export * from "./fileTargetStorage";
 export * from "./overrideTags";
 export * from "./pickFile";
 export * from "./projectStorage";
+export * from "./tagHelp";
+export * from "./tagHighlight";
 export * from "./types";

@@ -1,10 +1,16 @@
 import { MantineProvider } from "@mantine/core";
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { theme } from "@/config/theme";
-import { scriptAtom } from "@/modules/ass/state/script";
+import { scriptAtom, undoAtom } from "@/modules/ass/state/script";
 import { MediaPlayerGroup } from "@/modules/media/components/MediaPlayerGroup";
 import { SubtitleListGroup } from "@/modules/editor/components/SubtitleListGroup";
 import { TextEditorGroup } from "@/modules/editor/components/TextEditorGroup";
@@ -13,7 +19,11 @@ import type { MediaPlayback } from "@/modules/media/hooks/useMediaPlayback";
 import type { SubtitleEditing } from "@/modules/editor/hooks/useSubtitleEditing";
 import type { KaraokeTap } from "@/modules/karaoke/hooks/useKaraokeTap";
 import type { Timeline } from "@/modules/timeline/hooks/useTimeline";
-import { createEmptyScript } from "@/modules/ass/utils/ass";
+import { createEmptyScript, createSubtitleItem } from "@/modules/ass/utils/ass";
+import {
+  resolutionMismatchAtom,
+  seekSelectedLineAtom,
+} from "@/modules/settings/state/preferences";
 
 // Child components are replaced with stubs that record their props, so each test checks what a group forwards.
 const probes = vi.hoisted(() => ({
@@ -140,6 +150,129 @@ describe("editor layout groups", () => {
       expect(probes.preview).not.toHaveBeenCalled();
     });
 
+    it("seeks on selection changes, but not when the selected line is edited", () => {
+      const store = createStore();
+      store.set(seekSelectedLineAtom, true);
+      const media = makeMedia({ mediaUrl: "blob:clip" });
+      const first = createSubtitleItem({ id: "a", start: 1000, end: 1800 });
+      const next = createSubtitleItem({ id: "b", start: 2000, end: 2800 });
+      const ui = (item: typeof first) =>
+        withProviders(
+          <MediaPlayerGroup
+            media={media}
+            editing={makeEditing({ activeItem: item })}
+          />,
+          store,
+        );
+      const { rerender } = render(ui(first));
+      expect(media.seek).toHaveBeenLastCalledWith(1000);
+      rerender(ui({ ...first, start: 1500 }));
+      expect(media.seek).toHaveBeenCalledTimes(1);
+      rerender(ui(next));
+      expect(media.seek).toHaveBeenLastCalledWith(2000);
+      localStorage.removeItem("video.seekSelectedLine");
+    });
+
+    it("asks once before resampling, and keeps the script unchanged on rejection", async () => {
+      const store = createStore();
+      const original = createEmptyScript();
+      original.info.PlayResX = "640";
+      original.info.PlayResY = "480";
+      store.set(scriptAtom, original);
+      store.set(resolutionMismatchAtom, "ask");
+      const media = makeMedia({
+        mediaUrl: "blob:clip",
+        mediaFile: new File(["x"], "clip.mp4"),
+      });
+      const { container } = render(
+        withProviders(
+          <MediaPlayerGroup media={media} editing={makeEditing()} />,
+          store,
+        ),
+      );
+      const video = container.querySelector("video")!;
+      Object.defineProperties(video, {
+        videoWidth: { value: 1280 },
+        videoHeight: { value: 720 },
+      });
+      fireEvent.loadedMetadata(video);
+      expect(await screen.findByText("Video resolution differs")).toBeTruthy();
+      expect(store.get(scriptAtom)).toBe(original);
+      fireEvent.click(screen.getByRole("button", { name: "Keep unchanged" }));
+      await waitFor(() =>
+        expect(screen.queryByText("Video resolution differs")).toBeNull(),
+      );
+      fireEvent.loadedMetadata(video);
+      expect(screen.queryByText("Video resolution differs")).toBeNull();
+      expect(store.get(scriptAtom)).toBe(original);
+      localStorage.removeItem("video.resolutionMismatch");
+    });
+
+    it("resamples after confirmation as one undoable change", async () => {
+      const store = createStore();
+      const original = createEmptyScript();
+      original.info.PlayResX = "640";
+      original.info.PlayResY = "480";
+      store.set(scriptAtom, original);
+      store.set(resolutionMismatchAtom, "ask");
+      const media = makeMedia({
+        mediaUrl: "blob:clip",
+        mediaFile: new File(["x"], "clip.mp4"),
+      });
+      const { container } = render(
+        withProviders(
+          <MediaPlayerGroup media={media} editing={makeEditing()} />,
+          store,
+        ),
+      );
+      const video = container.querySelector("video")!;
+      Object.defineProperties(video, {
+        videoWidth: { value: 1280 },
+        videoHeight: { value: 720 },
+      });
+      fireEvent.loadedMetadata(video);
+      fireEvent.click(await screen.findByRole("button", { name: "Resample" }));
+      expect(store.get(scriptAtom).info).toMatchObject({
+        PlayResX: "1280",
+        PlayResY: "720",
+      });
+      act(() => store.set(undoAtom));
+      expect(store.get(scriptAtom)).toBe(original);
+      localStorage.removeItem("video.resolutionMismatch");
+    });
+
+    it("resamples automatically as one undoable change when explicitly configured", () => {
+      const store = createStore();
+      const original = createEmptyScript();
+      original.info.PlayResX = "640";
+      original.info.PlayResY = "480";
+      store.set(scriptAtom, original);
+      store.set(resolutionMismatchAtom, "resample");
+      const media = makeMedia({
+        mediaUrl: "blob:clip",
+        mediaFile: new File(["x"], "clip.mp4"),
+      });
+      const { container } = render(
+        withProviders(
+          <MediaPlayerGroup media={media} editing={makeEditing()} />,
+          store,
+        ),
+      );
+      const video = container.querySelector("video")!;
+      Object.defineProperties(video, {
+        videoWidth: { value: 1280 },
+        videoHeight: { value: 720 },
+      });
+      fireEvent.loadedMetadata(video);
+      expect(store.get(scriptAtom).info).toMatchObject({
+        PlayResX: "1280",
+        PlayResY: "720",
+      });
+      act(() => store.set(undoAtom));
+      expect(store.get(scriptAtom)).toBe(original);
+      localStorage.removeItem("video.resolutionMismatch");
+    });
+
     it("plays or pauses when the video is clicked and forwards the transport callbacks", () => {
       const media = makeMedia({
         mediaUrl: "blob:clip",
@@ -171,6 +304,31 @@ describe("editor layout groups", () => {
   });
 
   describe("TimelineGroup", () => {
+    it("fits audio data using the analysis rates of the loaded media", () => {
+      const media = makeMedia({
+        mediaUrl: "blob:clip",
+        mediaDurationMs: 1000,
+        peaks: new Float32Array(100),
+        spectrum: new Uint8Array(30 * 48),
+        analysisRates: { peaksPerSecond: 50, spectrumColumnsPerSecond: 15 },
+      });
+      render(
+        withProviders(
+          <TimelineGroup
+            media={media}
+            editing={makeEditing()}
+            timeline={makeTimeline()}
+            tap={makeTap()}
+          />,
+        ),
+      );
+      const waveform = lastProps(probes.waveform);
+      expect(waveform.peaks).toHaveLength(50);
+      expect(waveform.spectrum).toHaveLength(15 * 48);
+      expect(waveform.peaksPerSecond).toBe(50);
+      expect(waveform.spectrumColumnsPerSecond).toBe(15);
+    });
+
     it("passes the single selected subtitle as the draggable block", () => {
       const media = makeMedia({ mediaUrl: "blob:clip" });
       const editing = makeEditing({

@@ -1,5 +1,6 @@
 import {
   AudioWaveform,
+  Archive,
   Captions,
   Info,
   Keyboard,
@@ -9,7 +10,10 @@ import {
   Monitor,
   Moon,
   Palette,
+  Settings2,
   Sun,
+  Timer,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 import type { ControlSize } from "@/state/controlSize";
@@ -38,6 +42,10 @@ export type SettingsSectionId =
   | "editor"
   | "list"
   | "timeline"
+  | "backup"
+  | "timing"
+  | "advanced"
+  | "video"
   | "karaoke"
   | "hotkeys"
   | "about";
@@ -91,6 +99,10 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       "Reading speed (CPS)",
       "Reading speed thresholds",
       "Spell check",
+      "Line length warning",
+      "Shift+Enter soft break",
+      "ASS tag syntax highlighting",
+      "Contextual ASS tag help",
     ],
   },
   {
@@ -107,10 +119,60 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     icon: AudioWaveform,
     settings: [
       "Waveform",
+      "Waveform appearance",
+      "Inactive subtitle blocks",
+      "Wheel zoom",
       "Spectrum",
+      "Spectrum quality",
       "Ruler ticks per label",
       "Auto-scroll",
       "Play line on commit",
+    ],
+  },
+  {
+    id: "backup",
+    label: "Backup & recovery",
+    description: "Autosave and recovery",
+    icon: Archive,
+    settings: ["Autosave", "Autosave interval"],
+  },
+  {
+    id: "timing",
+    label: "Timing defaults",
+    description: "Durations, lead and snapping",
+    icon: Timer,
+    settings: [
+      "New subtitle duration",
+      "Following subtitle duration",
+      "Default lead in",
+      "Default lead out",
+      "Snap distance",
+      "Video frames",
+      "Subtitle edges",
+      "Playhead",
+      "Keyframes",
+    ],
+  },
+  {
+    id: "video",
+    label: "Video",
+    description: "Playback and display",
+    icon: Video,
+    settings: [
+      "Seek to selected line",
+      "Default video zoom",
+      "Script and video resolution mismatch",
+    ],
+  },
+  {
+    id: "advanced",
+    label: "Advanced",
+    description: "History and performance",
+    icon: Settings2,
+    settings: [
+      "Undo history limit",
+      "Preview resolution limit",
+      "Waveform sample density",
     ],
   },
   {
