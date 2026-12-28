@@ -40,7 +40,7 @@ describe("style colors", () => {
     expect(assColorToHex("&H000000FF")).toBe("#FF0000FF");
     expect(hexToAssColor("#12345600")).toBe("&HFF563412");
     expect(() => hexToAssColor("#bad")).toThrow();
-    expect(() => assColorToHex("not a colour")).toThrow();
+    expect(() => assColorToHex("not a color")).toThrow();
   });
 });
 

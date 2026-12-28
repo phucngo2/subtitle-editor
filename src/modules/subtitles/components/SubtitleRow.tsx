@@ -16,7 +16,11 @@ import {
   visibleCharCount,
 } from "@/modules/subtitles/utils/subtitles";
 import { highlightSegments } from "@/modules/tools/utils/findReplace";
-import { tagHighlightSegments } from "@/modules/ass/utils/tagHighlight";
+import { SyntaxSegments } from "@/modules/ass/components/SyntaxSegments";
+import {
+  isKaraokeTemplateEffect,
+  tagHighlightSegments,
+} from "@/modules/ass/utils/tagHighlight";
 import { tagHighlightAtom } from "@/modules/settings/state/preferences";
 import type { ListColumn } from "@/modules/subtitles/config/subtitleList";
 
@@ -134,6 +138,21 @@ export const SubtitleRow = ({
   const highlight = useAtomValue(findHighlightAtom);
   const showTags = useAtomValue(tagHighlightAtom);
   const plainText = plainSubtitleText(item.text);
+  const segments = plainText
+    ? showTags
+      ? tagHighlightSegments(
+          item.text.replace(/\\N/gi, " ").trim(),
+          highlight?.query ?? "",
+          highlight?.matchCase ?? false,
+          true,
+          isKaraokeTemplateEffect(item.effect),
+        )
+      : highlightSegments(
+          plainText,
+          highlight?.query ?? "",
+          highlight?.matchCase ?? false,
+        ).map((segment) => ({ ...segment, category: "text", underline: false }))
+    : [];
   const { columns } = ctx;
   const lineNumber = ctx.lineNumbers.get(item.id) ?? index + 1;
   return (
@@ -225,34 +244,7 @@ export const SubtitleRow = ({
         </>
       )}
       <span className="subtitle-row-text">
-        {plainText
-          ? (showTags
-              ? tagHighlightSegments(
-                  item.text.replace(/\\N/gi, " ").trim(),
-                  highlight?.query ?? "",
-                  highlight?.matchCase ?? false,
-                  true,
-                )
-              : highlightSegments(
-                  plainText,
-                  highlight?.query ?? "",
-                  highlight?.matchCase ?? false,
-                ).map((segment) => ({ ...segment, tag: false }))
-            ).map((segment, i) => {
-              const content = (
-                <span className={segment.tag ? "ass-override-tag" : undefined}>
-                  {segment.text}
-                </span>
-              );
-              return segment.match ? (
-                <mark key={i} className="find-match">
-                  {content}
-                </mark>
-              ) : (
-                <span key={i}>{content}</span>
-              );
-            })
-          : "(empty)"}
+        {plainText ? <SyntaxSegments segments={segments} /> : "(empty)"}
       </span>
     </div>
   );

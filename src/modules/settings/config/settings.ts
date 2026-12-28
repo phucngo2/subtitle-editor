@@ -1,6 +1,7 @@
 import {
   AudioWaveform,
   Archive,
+  Brush,
   Captions,
   Info,
   Keyboard,
@@ -40,6 +41,7 @@ export type SettingsSectionId =
   | "appearance"
   | "layout"
   | "editor"
+  | "colors"
   | "list"
   | "timeline"
   | "backup"
@@ -106,8 +108,19 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     ],
   },
   {
+    id: "colors",
+    label: "Colors",
+    description: "ASS syntax highlight colors",
+    icon: Brush,
+    settings: [
+      "Syntax color per category",
+      "Underline spline endpoints",
+      "Reset all colors",
+    ],
+  },
+  {
     id: "list",
-    label: "Subtitle list",
+    label: "Subtitles",
     description: "Filter and columns",
     icon: List,
     settings: ["Subtitle list filter", "Extra columns"],
@@ -138,7 +151,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "timing",
-    label: "Timing defaults",
+    label: "Timing",
     description: "Durations, lead and snapping",
     icon: Timer,
     settings: [

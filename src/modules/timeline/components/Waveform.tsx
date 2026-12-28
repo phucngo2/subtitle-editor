@@ -70,7 +70,7 @@ const BLOCK_OVERSCAN_PX = 200;
 const AUTO_SCROLL_EDGE_PX = 24;
 /** After paging, the playhead sits this far into the view, so the coming audio is visible. */
 const AUTO_SCROLL_LEAD = 0.1;
-/** Peak opacity of the spectrum colour; the wave is drawn on top of it. */
+/** Peak opacity of the spectrum color; the wave is drawn on top of it. */
 const SPECTRUM_MAX_ALPHA = 0.85;
 /** A drag shorter than this on empty space counts as a click and seeks instead of drawing. */
 const MIN_DRAW_MS = 100;

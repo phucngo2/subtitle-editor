@@ -1,3 +1,10 @@
+import { atom } from "jotai";
+import {
+  MANTINE_COLOR_NAMES,
+  SYNTAX_CATEGORIES,
+  type SyntaxCategoryKey,
+  type SyntaxColor,
+} from "@/modules/ass/config/syntax";
 import {
   atomWithStorage,
   createJSONStorage,
@@ -101,6 +108,32 @@ export const softBreakShortcutAtom = booleanPreference(
   false,
 );
 export const tagHighlightAtom = booleanPreference("editor.tagHighlight", true);
+
+const syntaxColorPreference = (key: string, initial: SyntaxColor) =>
+  preference<SyntaxColor>(
+    `editor.syntaxColor.${key}`,
+    initial,
+    (value): value is SyntaxColor =>
+      value === "default" ||
+      (typeof value === "string" && MANTINE_COLOR_NAMES.includes(value)),
+  );
+/** One atom per syntax category. Each stores "default" or a Mantine palette name. */
+export const syntaxColorAtoms = Object.fromEntries(
+  SYNTAX_CATEGORIES.map(({ key, defaultColor }) => [
+    key,
+    syntaxColorPreference(key, defaultColor),
+  ]),
+) as Record<SyntaxCategoryKey, ReturnType<typeof syntaxColorPreference>>;
+export const syntaxColorsAtom = atom(
+  (get) =>
+    Object.fromEntries(
+      SYNTAX_CATEGORIES.map(({ key }) => [key, get(syntaxColorAtoms[key])]),
+    ) as Record<SyntaxCategoryKey, SyntaxColor>,
+);
+export const syntaxUnderlineEndpointsAtom = booleanPreference(
+  "editor.syntaxUnderlineEndpoints",
+  true,
+);
 export const tagHelpAtom = booleanPreference("editor.tagHelp", false);
 export const lineLengthWarningAtom = numberPreference(
   "editor.lineLengthWarning",

@@ -277,6 +277,7 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
           opened={pendingResample !== null}
           onClose={() => setPendingResample(null)}
           title="Video resolution differs"
+          centered
         >
           <Text size="sm">
             The script is {pendingResample?.source.x} ×{" "}

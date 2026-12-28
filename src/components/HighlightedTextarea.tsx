@@ -10,12 +10,18 @@ import {
 } from "react";
 import { findHighlightAtom } from "@/modules/subtitles/state/findHighlight";
 import { tagHighlightSegments } from "@/modules/ass/utils/tagHighlight";
+import {
+  SyntaxSegments,
+  useSyntaxBackground,
+} from "@/modules/ass/components/SyntaxSegments";
 
 type HighlightedTextareaProps = Omit<TextareaProps, "ref" | "styles"> & {
   /** Text shown in the textarea. Matches of the active Find query are highlighted behind it. */
   value: string;
   textareaRef?: Ref<HTMLTextAreaElement>;
   highlightAss?: boolean;
+  /** Lines whose effect is a karaoke template also highlight `!expr!` and `$variable` tokens. */
+  karaokeTemplate?: boolean;
 };
 
 /** Copies the textarea's text metrics so the mirror lines up with the glyphs. */
@@ -47,10 +53,12 @@ export const HighlightedTextarea = ({
   value,
   textareaRef,
   highlightAss = false,
+  karaokeTemplate = false,
   onScroll,
   ...props
 }: HighlightedTextareaProps) => {
   const highlight = useAtomValue(findHighlightAtom);
+  const syntaxBackground = useSyntaxBackground();
   const innerRef = useRef<HTMLTextAreaElement | null>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const [metrics, setMetrics] = useState<CSSProperties>({});
@@ -80,6 +88,7 @@ export const HighlightedTextarea = ({
         highlight?.query ?? "",
         highlight?.matchCase ?? false,
         highlightAss,
+        karaokeTemplate,
       )
     : [];
 
@@ -104,26 +113,14 @@ export const HighlightedTextarea = ({
             whiteSpace: "pre-wrap",
             overflowWrap: "break-word",
             color: "var(--mantine-color-text)",
+            background: syntaxBackground,
             pointerEvents: "none",
             borderStyle: "solid",
             borderColor: "transparent",
             boxSizing: "border-box",
           }}
         >
-          {segments.map((segment, index) => {
-            const content = (
-              <span className={segment.tag ? "ass-override-tag" : undefined}>
-                {segment.text}
-              </span>
-            );
-            return segment.match ? (
-              <mark key={index} className="find-match">
-                {content}
-              </mark>
-            ) : (
-              <span key={index}>{content}</span>
-            );
-          })}
+          <SyntaxSegments segments={segments} />
           {/* A trailing zero-width space keeps the last empty line the textarea shows. */}
           {"\u200b"}
         </div>
@@ -147,7 +144,9 @@ export const HighlightedTextarea = ({
                 color: "transparent",
                 caretColor: "var(--mantine-color-text)",
               }
-            : {},
+            : syntaxBackground
+              ? { background: syntaxBackground }
+              : {},
         }}
       />
     </div>

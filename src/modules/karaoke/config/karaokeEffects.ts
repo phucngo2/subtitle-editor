@@ -32,8 +32,8 @@ export const KARAOKE_EFFECT_PRESETS: KaraokeEffectPreset[] = [
     ],
   },
   {
-    id: "colour",
-    label: "Colour change",
+    id: "color",
+    label: "Color change",
     description: "Each syllable turns gold while it is sung and stays gold.",
     templates: [
       {

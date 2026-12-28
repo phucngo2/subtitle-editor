@@ -35,7 +35,7 @@ button:disabled,
 }
 
 /* Translucent bar surface for the top nav, themed via Mantine's color scheme attribute.
-   Border widths/styles are set per element; the colour comes from here. */
+   Border widths/styles are set per element; the color comes from here. */
 .glass-bar {
   background: rgba(255, 255, 255, 0.55);
   border-color: rgba(0, 0, 0, 0.12);
@@ -57,7 +57,7 @@ button:disabled,
   padding-top: calc(8px + env(safe-area-inset-top));
 }
 
-/* Nav buttons: icon with an optional label, tinted with the primary colour on hover. */
+/* Nav buttons: icon with an optional label, tinted with the primary color on hover. */
 /* Nav buttons use Mantine's neutral hover instead of the subtle variant's primary tint. */
 .top-nav .mantine-Button-root:hover {
   background: var(--mantine-color-default-hover);
@@ -737,7 +737,7 @@ button:disabled,
   background: var(--mantine-color-yellow-light);
 }
 
-/* The line under the playhead gets an accent bar, which stays visible over the selection colour. */
+/* The line under the playhead gets an accent bar, which stays visible over the selection color. */
 .subtitle-row.current {
   box-shadow: inset 3px 0 0 var(--mantine-color-green-6);
 }
@@ -810,18 +810,6 @@ button:disabled,
   background: rgba(255, 214, 0, 0.6);
   color: #000;
   border-radius: 2px;
-}
-
-.ass-override-tag {
-  color: var(--mantine-color-blue-7);
-}
-
-[data-mantine-color-scheme="dark"] .ass-override-tag {
-  color: var(--mantine-color-blue-3);
-}
-
-.find-match .ass-override-tag {
-  color: var(--mantine-color-blue-9);
 }
 
 .subtitle-text-total {

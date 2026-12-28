@@ -140,7 +140,7 @@ describe("SubtitleList", () => {
     );
   });
 
-  it("colours override tags in the text when tag highlighting is on", () => {
+  it("colors override tags in the text when tag highlighting is on", () => {
     const store = getDefaultStore();
     store.set(tagHighlightAtom, true);
     renderList({
@@ -156,10 +156,10 @@ describe("SubtitleList", () => {
 
     const text = row("tagged").querySelector(".subtitle-row-text")!;
     expect(text.textContent).toBe("{\\b1}a{\\b0}");
-    const tags = [...text.querySelectorAll(".ass-override-tag")].map(
+    const tags = [...text.querySelectorAll(".ass-tag")].map(
       (el) => el.textContent,
     );
-    expect(tags).toEqual(["\\b", "\\b"]);
+    expect(tags).toEqual(["b", "b"]);
   });
 
   it("marks an empty subtitle and styles a warning-level reading speed", () => {

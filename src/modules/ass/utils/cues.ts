@@ -51,7 +51,7 @@ const decodeEntities = (text: string) =>
     return ENTITIES[name.toLowerCase()] ?? whole;
   });
 
-/** "#RRGGBB" or "RRGGBB" to ASS "&HBBGGRR&". Named colours are not converted. */
+/** "#RRGGBB" or "RRGGBB" to ASS "&HBBGGRR&". Named colors are not converted. */
 const htmlColorToAss = (value: string): string | null => {
   const hex = /^#?([\da-f]{6})$/i.exec(value.trim())?.[1];
   if (!hex) return null;
@@ -62,7 +62,7 @@ const htmlColorToAss = (value: string): string | null => {
 const SIMPLE_TAGS: Record<string, string> = { i: "i", b: "b", u: "u", s: "s" };
 
 /**
- * Converts SRT or WebVTT cue text to ASS text. Italic, bold, underline, strikeout and font colours
+ * Converts SRT or WebVTT cue text to ASS text. Italic, bold, underline, strikeout and font colors
  * become override tags, line breaks become \N, and other markup is dropped. A WebVTT `<v Name>`
  * voice span is returned as the actor.
  */

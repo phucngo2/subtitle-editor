@@ -32,7 +32,7 @@ const DEFAULT_DURATION_MS = 30 * 60 * 1000;
 const TAIL_MS = 10_000;
 
 /**
- * Opens a blank picture of a chosen size, length and colour, like Aegisub's dummy video. It plays
+ * Opens a blank picture of a chosen size, length and color, like Aegisub's dummy video. It plays
  * a generated silent track, so timing and typesetting work without a video file.
  */
 export const DummyVideoDialog = () => {
@@ -131,7 +131,7 @@ export const DummyVideoDialog = () => {
           data-autofocus
         />
         <ColorInput
-          label="Colour"
+          label="Color"
           format="hex"
           value={color}
           onChange={setColor}

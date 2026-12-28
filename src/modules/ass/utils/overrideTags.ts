@@ -1,7 +1,7 @@
 const BLOCK_PATTERN = /\{([^}]*)\}/g;
 
 // Longest names first: some tags take text arguments, such as \fnArial and \rDefault.
-const TAG_NAMES = [
+export const TAG_NAMES = [
   "alpha",
   "iclip",
   "fscx",

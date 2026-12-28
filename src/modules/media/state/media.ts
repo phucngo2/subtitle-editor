@@ -13,7 +13,7 @@ export const videoZoomAtom = atom<number>(1);
 export const videoAspectAtom = atom<number | null>(null);
 
 /**
- * A blank picture of a chosen size and colour, played from a generated silent track, for timing and
+ * A blank picture of a chosen size and color, played from a generated silent track, for timing and
  * typesetting without a video. It applies while `file` is the loaded media.
  */
 export type DummyVideo = {

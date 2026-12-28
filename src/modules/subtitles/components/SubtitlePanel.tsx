@@ -47,6 +47,7 @@ import {
   tagHighlightAtom,
 } from "@/modules/settings/state/preferences";
 import { tagHelpAt } from "@/modules/ass/utils/tagHelp";
+import { isKaraokeTemplateEffect } from "@/modules/ass/utils/tagHighlight";
 
 type SubtitlePanelProps = {
   item: SubtitleItem | null;
@@ -335,6 +336,7 @@ export const SubtitlePanel = ({
           <HighlightedTextarea
             textareaRef={textRef}
             highlightAss={highlightTags}
+            karaokeTemplate={isKaraokeTemplateEffect(item?.effect ?? "")}
             autosize
             spellCheck={spellCheck}
             minRows={3}

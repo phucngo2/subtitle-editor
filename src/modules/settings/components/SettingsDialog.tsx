@@ -50,6 +50,7 @@ import {
 } from "@/modules/settings/config/settings";
 import { DialogFooter, DialogLayout } from "@/components/DialogLayout";
 import { EditorSettings } from "./EditorSettings";
+import { ColorSettings } from "./ColorSettings";
 import { GeneralSettings } from "./GeneralSettings";
 import { HotkeySettings } from "./HotkeySettings";
 import { KaraokeSettings } from "./KaraokeSettings";
@@ -80,6 +81,8 @@ import {
   softBreakShortcutAtom,
   tagHelpAtom,
   tagHighlightAtom,
+  syntaxColorAtoms,
+  syntaxUnderlineEndpointsAtom,
   subtitleDurationAtom,
   waveformAppearanceAtom,
   waveformDensityAtom,
@@ -95,6 +98,7 @@ const SECTION_CONTENT: Record<SettingsSectionId, ComponentType> = {
   appearance: GeneralSettings,
   layout: LayoutSettings,
   editor: EditorSettings,
+  colors: ColorSettings,
   list: SubtitleListSettings,
   timeline: TimelineSettings,
   backup: BackupSettings,
@@ -166,6 +170,10 @@ export const SettingsDialog = () => {
       store.set(softBreakShortcutAtom, RESET);
       store.set(tagHighlightAtom, RESET);
       store.set(tagHelpAtom, RESET);
+    },
+    colors: () => {
+      Object.values(syntaxColorAtoms).forEach((atom) => store.set(atom, RESET));
+      store.set(syntaxUnderlineEndpointsAtom, RESET);
     },
     list: () => {
       store.set(showListFilterAtom, RESET);

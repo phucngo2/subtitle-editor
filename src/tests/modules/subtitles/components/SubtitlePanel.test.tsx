@@ -192,7 +192,7 @@ describe("SubtitlePanel", () => {
     field.setSelectionRange(6, 6);
     fireEvent.select(field);
     expect(screen.getByRole("status").textContent).toContain("Font size");
-    const marked = document.querySelector(".find-match .ass-override-tag");
+    const marked = document.querySelector(".find-match .ass-tag");
     expect(marked?.textContent).toBe("fs");
     fireEvent.change(field, { target: { value: "{\\fs40}hello!" } });
     expect(onChange).toHaveBeenCalledWith(
