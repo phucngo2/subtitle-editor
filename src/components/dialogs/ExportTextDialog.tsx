@@ -17,46 +17,11 @@ import { saveTextFile } from "../../utils/fileExport";
 import { notify } from "../../utils/notify";
 import { ScopeField, useScope } from "./ScopeField";
 import { SettingsGroup } from "./settings/SettingsGroup";
-
-const FORMAT_OPTIONS: {
-  value: ExportFormat;
-  label: string;
-  description: string;
-}[] = [
-  {
-    value: "copy",
-    label: "Clipboard",
-    description: "Copy the subtitles to the clipboard.",
-  },
-  {
-    value: "md",
-    label: "Markdown",
-    description: "Save the subtitles as a Markdown file (.md).",
-  },
-  {
-    value: "txt",
-    label: "Text",
-    description: "Save the subtitles as a plain text file (.txt).",
-  },
-  {
-    value: "srt",
-    label: "SubRip",
-    description: "Save the subtitles as a SubRip subtitle file (.srt).",
-  },
-  {
-    value: "vtt",
-    label: "WebVTT",
-    description: "Save the subtitles as a WebVTT subtitle file (.vtt).",
-  },
-];
-
-const TIME_FORMAT_OPTIONS = [
-  { value: "ass", label: "ASS  0:01:02.50" },
-  { value: "srt", label: "SRT  00:01:02,500" },
-];
-
-const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
+import {
+  EXPORT_FORMAT_OPTIONS,
+  EXPORT_TIME_FORMAT_OPTIONS,
+} from "../../config/dialogs";
+import { errorText } from "../../utils/helpers/errors";
 
 /** Exports the subtitles as text: copied to the clipboard, or saved as .md, .txt, .srt or .vtt. */
 export const ExportTextDialog = () => {
@@ -116,14 +81,14 @@ export const ExportTextDialog = () => {
             fullWidth
             value={format}
             onChange={(value) => setFormat(value as ExportFormat)}
-            data={FORMAT_OPTIONS.map((option) => ({
+            data={EXPORT_FORMAT_OPTIONS.map((option) => ({
               value: option.value,
               label: option.label,
             }))}
           />
           <Text size="sm" c="dimmed">
             {
-              FORMAT_OPTIONS.find((option) => option.value === format)
+              EXPORT_FORMAT_OPTIONS.find((option) => option.value === format)
                 ?.description
             }
           </Text>
@@ -149,7 +114,7 @@ export const ExportTextDialog = () => {
                 fullWidth
                 value={timeFormat}
                 onChange={(value) => setTimeFormat(value as TimeFormat)}
-                data={TIME_FORMAT_OPTIONS}
+                data={EXPORT_TIME_FORMAT_OPTIONS}
               />
             )}
           </SettingsGroup>

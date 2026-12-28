@@ -8,6 +8,7 @@ import { theme } from "../../config/theme";
 import { scriptAtom } from "../../state/script";
 import { latestVersionAtom } from "../../state/update";
 import { dialogAtom } from "../../state/ui";
+import { navLayoutAtom, showAppTitleAtom } from "../../state/layout";
 
 const renderNav = (store = createStore()) => {
   render(
@@ -81,5 +82,25 @@ describe("TopNav", () => {
       await screen.findByRole("menuitem", { name: /^Time Shift/ }),
     );
     expect(store.get(dialogAtom)).toBe("shift");
+  });
+
+  it("puts the menus on the left when chosen", () => {
+    const store = createStore();
+    store.set(navLayoutAtom, "menus-left");
+    renderNav(store);
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    const title = screen.getByText("Subtitle Editor");
+    // The menus come before the title in the bar.
+    expect(
+      nav.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("hides the app logo and title when turned off", () => {
+    const store = createStore();
+    store.set(showAppTitleAtom, false);
+    renderNav(store);
+    expect(screen.queryByText("Subtitle Editor")).toBeNull();
+    expect(screen.getByRole("button", { name: "File" })).toBeTruthy();
   });
 });

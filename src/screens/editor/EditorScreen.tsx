@@ -1,5 +1,7 @@
 import { ScrollArea, Stack } from "@mantine/core";
+import { useAtomValue } from "jotai";
 import { useRef, useState } from "react";
+import { showToolbarAtom, toolbarItemsAtom } from "../../state/layout";
 import { EditorToolbar } from "./components/EditorToolbar";
 import { MediaPlayerGroup } from "./components/MediaPlayerGroup";
 import { SubtitleListGroup } from "./components/SubtitleListGroup";
@@ -34,6 +36,10 @@ export const EditorScreen = () => {
     mediaDurationMs: media.mediaDurationMs,
   });
   const tap = useKaraokeTap(media, editing);
+  const toolbarOn = useAtomValue(showToolbarAtom);
+  const toolbarItems = useAtomValue(toolbarItemsAtom);
+  // With every item turned off, an empty bar would only take up space.
+  const showToolbar = toolbarOn && toolbarItems.length > 0;
   useEditorShortcuts({ media, editing, timeline, tap });
 
   // Share of the row given to the video; the rest goes to the timeline and subtitle panel.
@@ -42,7 +48,9 @@ export const EditorScreen = () => {
 
   return (
     <Stack className="screen editor-screen" px="md" py="md">
-      <EditorToolbar media={media} editing={editing} timeline={timeline} />
+      {showToolbar && (
+        <EditorToolbar media={media} editing={editing} timeline={timeline} />
+      )}
 
       <ScrollArea
         className="editor-scroll"

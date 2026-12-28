@@ -18,14 +18,7 @@ import {
   removeOverrideTag,
 } from "../../utils/editor/tags";
 import { DialogContent, DialogFooter, DialogLayout } from "./DialogLayout";
-
-const PRESETS: { label: string; tag: string }[] = [
-  { label: "Bold", tag: "\\b1" },
-  { label: "Not bold", tag: "\\b0" },
-  { label: "Italic", tag: "\\i1" },
-  { label: "Underline", tag: "\\u1" },
-  { label: "Strike-out", tag: "\\s1" },
-];
+import { TAG_PRESETS } from "../../config/dialogs";
 
 /** Adds, edits and removes override tags on the selected subtitles. */
 export const TagEditorDialog = () => {
@@ -85,7 +78,7 @@ export const TagEditorDialog = () => {
         <Stack gap="xs">
           <Text fw={500}>Add tag</Text>
           <Group gap="xs">
-            {PRESETS.map((preset) => (
+            {TAG_PRESETS.map((preset) => (
               <Button
                 key={preset.tag}
                 variant="light"

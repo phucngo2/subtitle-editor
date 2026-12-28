@@ -12,6 +12,8 @@ import {
   storeFileTarget,
   targetName,
 } from "../utils/ass/fileTargetStorage";
+import { ASS_FILE_TYPES, ASS_FILTERS } from "../config/fileTypes";
+import { errorText, isAbortError } from "../utils/helpers/errors";
 
 /** The File System Access save picker. Browsers without it, such as Firefox, fall back to a download. */
 type SaveFilePicker = (options: {
@@ -28,18 +30,6 @@ type PermissionedHandle = FileSystemFileHandle & {
     mode: "readwrite";
   }) => Promise<PermissionState>;
 };
-
-const ASS_FILE_TYPES = [
-  { description: "ASS subtitles", accept: { "text/x-ass": [".ass"] } },
-];
-
-const ASS_FILTERS = [{ name: "ASS subtitles", extensions: ["ass"] }];
-
-const isAbortError = (error: unknown) =>
-  error instanceof DOMException && error.name === "AbortError";
-
-const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 const pickerOf = () =>
   (window as Window & { showSaveFilePicker?: SaveFilePicker })

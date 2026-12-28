@@ -38,8 +38,8 @@ import {
   visibleText,
   type KaraokeLine,
   type KaraokeTag,
-  type SplitMode,
 } from "../../utils/editor/karaoke";
+import { KARAOKE_TAG_OPTIONS, KARAOKE_AUTO_SPLITS } from "../../config/karaoke";
 
 type KaraokeBarProps = {
   /** Karaoke mode, toggled by the Karaoke button. */
@@ -65,26 +65,6 @@ export type KaraokeTapControls = {
   cancel: () => void;
   replay: () => void;
 };
-
-const TAGS: { value: KaraokeTag; label: string }[] = [
-  { value: "k", label: "\\k" },
-  { value: "kf", label: "\\kf" },
-  { value: "ko", label: "\\ko" },
-];
-
-const AUTO_SPLITS: { mode: SplitMode; label: string; hint: string }[] = [
-  { mode: "words", label: "Words", hint: "One syllable per word" },
-  {
-    mode: "romaji",
-    label: "Syllables",
-    hint: "Romanized Japanese morae (ka, n, chi); other scripts per character",
-  },
-  {
-    mode: "characters",
-    label: "Characters",
-    hint: "One syllable per character",
-  },
-];
 
 const seconds = (cs: number) => `${(cs / 100).toFixed(2)} s`;
 
@@ -269,6 +249,8 @@ export const KaraokeBar = ({
   const total = line ? totalDuration(line) : 0;
   const tags = new Set(line?.syllables.map((syl) => syl.tag));
 
+  const area = renderArea();
+
   return (
     <div className="karaoke-bar">
       <Group gap="xs" wrap="wrap" align="stretch">
@@ -384,14 +366,17 @@ export const KaraokeBar = ({
             )}
           </>
         )}
-        <div
-          className={`karaoke-bar-area${splitting ? " splitting" : ""}`}
-          role={splitting ? "group" : "listbox"}
-          aria-label={splitting ? "Syllable splits" : "Syllables"}
-          onContextMenu={openMenu}
-        >
-          {renderArea()}
-        </div>
+        {/* The syllable box only shows when there is a line to show in it. */}
+        {area !== undefined && (
+          <div
+            className={`karaoke-bar-area${splitting ? " splitting" : ""}`}
+            role={splitting ? "group" : "listbox"}
+            aria-label={splitting ? "Syllable splits" : "Syllables"}
+            onContextMenu={openMenu}
+          >
+            {area}
+          </div>
+        )}
       </Group>
 
       <Menu
@@ -408,7 +393,7 @@ export const KaraokeBar = ({
         </Menu.Target>
         <Menu.Dropdown>
           <Menu.Label>Karaoke tag</Menu.Label>
-          {TAGS.map((tag) => (
+          {KARAOKE_TAG_OPTIONS.map((tag) => (
             <Menu.Item
               key={tag.value}
               leftSection={
@@ -432,7 +417,7 @@ export const KaraokeBar = ({
             Click between letters to split, click a divider to remove it. Auto
             split:
           </Text>
-          {AUTO_SPLITS.map(({ mode, label, hint }) => (
+          {KARAOKE_AUTO_SPLITS.map(({ mode, label, hint }) => (
             <Button
               key={mode}
               size="compact-xs"
@@ -476,7 +461,7 @@ export const KaraokeBar = ({
               onChange={(value) =>
                 commit(setKaraokeTag(line, value as KaraokeTag))
               }
-              data={TAGS}
+              data={KARAOKE_TAG_OPTIONS}
             />
             <NumberInput
               className="karaoke-field"

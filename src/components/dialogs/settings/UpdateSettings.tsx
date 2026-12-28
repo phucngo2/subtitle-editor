@@ -18,6 +18,7 @@ import {
   getFfmpegStatus,
 } from "../../../utils/ffmpeg";
 import { checkForUpdate } from "../../../utils/update";
+import { SettingsCard } from "./SettingsCard";
 import { SettingsGroup } from "./SettingsGroup";
 
 const describeFfmpeg = (status: FfmpegStatus): string => {
@@ -152,53 +153,59 @@ export const UpdateSettings = () => {
       : null;
 
   return (
-    <Stack gap="lg">
-      <SettingsGroup
-        title="Check for updates"
-        action={
-          <Group gap="xs" wrap="nowrap">
-            {hasUpdate && installer && (
-              <Button loading={installing} onClick={installUpdate}>
-                Install update
+    <Stack gap="md">
+      <SettingsCard title="Version">
+        <SettingsGroup
+          title="Check for updates"
+          action={
+            <Group gap="xs" wrap="nowrap">
+              {hasUpdate && installer && (
+                <Button loading={installing} onClick={installUpdate}>
+                  Install update
+                </Button>
+              )}
+              <Button
+                variant="default"
+                loading={checking}
+                onClick={checkNow}
+                leftSection={<RefreshCw size={16} aria-hidden="true" />}
+              >
+                Check for updates
               </Button>
-            )}
-            <Button
-              variant="default"
-              loading={checking}
-              onClick={checkNow}
-              leftSection={<RefreshCw size={16} aria-hidden="true" />}
-            >
-              Check for updates
-            </Button>
-          </Group>
-        }
-      >
-        <Text size="sm" c="dimmed">
-          Version {packageJson.version}
-        </Text>
-        {status && (
-          <Text
-            size="sm"
-            c={hasUpdate ? "red" : "dimmed"}
-            fw={hasUpdate ? 600 : undefined}
-          >
-            {status}
+            </Group>
+          }
+        >
+          <Text size="sm" c="dimmed">
+            Version {packageJson.version}
           </Text>
-        )}
-      </SettingsGroup>
+          {status && (
+            <Text
+              size="sm"
+              c={hasUpdate ? "red" : "dimmed"}
+              fw={hasUpdate ? 600 : undefined}
+            >
+              {status}
+            </Text>
+          )}
+        </SettingsGroup>
 
-      <SettingsGroup
-        title="Automatic checks"
-        description="Checks GitHub for a newer release when the app starts. Web never checks."
-        action={
-          <Switch
-            aria-label="Automatic checks"
-            checked={enabled}
-            onChange={(event) => setEnabled(event.currentTarget.checked)}
-          />
-        }
-      />
-      {canManageFfmpeg() && <FfmpegSettings />}
+        <SettingsGroup
+          title="Automatic checks"
+          description="Checks GitHub for a newer release when the app starts. Web never checks."
+          action={
+            <Switch
+              aria-label="Automatic checks"
+              checked={enabled}
+              onChange={(event) => setEnabled(event.currentTarget.checked)}
+            />
+          }
+        />
+      </SettingsCard>
+      {canManageFfmpeg() && (
+        <SettingsCard title="Desktop tools">
+          <FfmpegSettings />
+        </SettingsCard>
+      )}
     </Stack>
   );
 };

@@ -1,9 +1,8 @@
+import { clamp } from "../helpers/math";
+
 export type Rgb = { r: number; g: number; b: number };
 export type Hsl = { h: number; s: number; l: number };
 export type Hsv = { h: number; s: number; v: number };
-
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value));
 
 const toByte = (value: number) => clamp(Math.round(value), 0, 255);
 

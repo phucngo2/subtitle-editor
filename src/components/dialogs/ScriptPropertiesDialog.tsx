@@ -5,23 +5,7 @@ import { scriptAtom } from "../../state/script";
 import { dialogAtom } from "../../state/ui";
 import { NumberField } from "../NumberField";
 import { DialogContent, DialogFooter, DialogLayout } from "./DialogLayout";
-
-const WRAP_STYLES = [
-  { value: "0", label: "0 - Smart wrapping, top line wider" },
-  { value: "1", label: "1 - End-of-line wrapping" },
-  { value: "2", label: "2 - No word wrapping" },
-  { value: "3", label: "3 - Smart wrapping, bottom line wider" },
-];
-
-const TEXT_FIELDS: { key: string; label: string }[] = [
-  { key: "Title", label: "Title" },
-  { key: "Original Script", label: "Original script" },
-  { key: "Original Translation", label: "Original translation" },
-  { key: "Original Editing", label: "Original editing" },
-  { key: "Original Timing", label: "Original timing" },
-  { key: "Script Updated By", label: "Script updated by" },
-  { key: "Update Details", label: "Update details" },
-];
+import { WRAP_STYLES, SCRIPT_INFO_FIELDS } from "../../config/dialogs";
 
 /** Edits the [Script Info] section. Keys not listed here are kept as they are. */
 export const ScriptPropertiesDialog = () => {
@@ -49,7 +33,7 @@ export const ScriptPropertiesDialog = () => {
     <DialogLayout>
       <DialogContent>
         <Stack gap="sm">
-          {TEXT_FIELDS.map(({ key, label }) => (
+          {SCRIPT_INFO_FIELDS.map(({ key, label }) => (
             <TextInput
               key={key}
               label={label}

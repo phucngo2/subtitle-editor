@@ -13,7 +13,12 @@ import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { useHotkeyLabels } from "../../hooks/useHotkeyLabels";
 import { getPlayheadMs, subscribePlayhead } from "../../state/playhead";
-import { listColumnsAtom, listFilterAtom } from "../../state/subtitleList";
+import {
+  EMPTY_LIST_FILTER,
+  listColumnsAtom,
+  listFilterAtom,
+  showListFilterAtom,
+} from "../../state/subtitleList";
 import { autoScrollAtom } from "../../state/timelineDisplay";
 import {
   filterSubtitles,
@@ -93,7 +98,10 @@ export const SubtitleList = ({
   const scrollerRef = useRef<HTMLElement | null>(null);
   const anchorId = useRef<string | null>(null);
   const selection = useRef<SelectionGesture | null>(null);
-  const filter = useAtomValue(listFilterAtom);
+  const savedFilter = useAtomValue(listFilterAtom);
+  const showFilter = useAtomValue(showListFilterAtom);
+  // A hidden filter bar must not leave rows hidden with no way to see why.
+  const filter = showFilter ? savedFilter : EMPTY_LIST_FILTER;
   const columnList = useAtomValue(listColumnsAtom);
   const columns = useMemo(() => new Set(columnList), [columnList]);
   // Rows shown after the list filter. It is the same array as `events` when no filter is set.

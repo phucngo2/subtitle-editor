@@ -16,7 +16,7 @@ import {
   visibleCharCount,
 } from "../../utils/editor/subtitles";
 import { highlightSegments } from "../../utils/editor/findReplace";
-import type { ListColumn } from "../../state/subtitleList";
+import type { ListColumn } from "../../config/subtitleList";
 
 /** Fixed column widths in pixels, in Aegisub's order, before the text column. */
 const columnWidths = (columns: ReadonlySet<ListColumn>): number[] => [

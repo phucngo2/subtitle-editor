@@ -15,6 +15,7 @@ import { formatAssTimeMs } from "../../utils/ass/ass";
 import { createSilentWav } from "../../utils/editor/media";
 import { parseTimeInput } from "../../utils/editor/timeline";
 import { DialogContent, DialogFooter, DialogLayout } from "./DialogLayout";
+import { DUMMY_RESOLUTION_PRESETS } from "../../config/media";
 
 const MAX_DIMENSION = 7680;
 /** The silent track costs about 29 MB per hour, so long dummies are capped. */
@@ -22,13 +23,6 @@ const MAX_DURATION_MS = 2 * 60 * 60 * 1000;
 const DEFAULT_DURATION_MS = 30 * 60 * 1000;
 /** Extra time after the last line, so the end of the script can still be timed. */
 const TAIL_MS = 10_000;
-
-const RESOLUTION_PRESETS = [
-  { label: "640 × 480 (SD 4:3)", width: 640, height: 480 },
-  { label: "1280 × 720 (HD)", width: 1280, height: 720 },
-  { label: "1920 × 1080 (Full HD)", width: 1920, height: 1080 },
-  { label: "3840 × 2160 (4K)", width: 3840, height: 2160 },
-];
 
 /**
  * Opens a blank picture of a chosen size, length and colour, like Aegisub's dummy video. It plays
@@ -86,14 +80,16 @@ export const DummyVideoDialog = () => {
         <Select
           label="Resolution preset"
           placeholder="Custom"
-          data={RESOLUTION_PRESETS.map((preset) => preset.label)}
+          data={DUMMY_RESOLUTION_PRESETS.map((preset) => preset.label)}
           value={
-            RESOLUTION_PRESETS.find(
+            DUMMY_RESOLUTION_PRESETS.find(
               (preset) => preset.width === width && preset.height === height,
             )?.label ?? null
           }
           onChange={(label) => {
-            const preset = RESOLUTION_PRESETS.find((p) => p.label === label);
+            const preset = DUMMY_RESOLUTION_PRESETS.find(
+              (p) => p.label === label,
+            );
             if (!preset) return;
             setWidth(preset.width);
             setHeight(preset.height);

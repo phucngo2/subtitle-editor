@@ -19,6 +19,7 @@ import {
   type Resolution,
   type ResampleMode,
 } from "../../utils/editor/resample";
+import { RESAMPLE_MODES } from "../../config/dialogs";
 
 type ResampleFormProps = {
   script: AssScript;
@@ -28,31 +29,6 @@ type ResampleFormProps = {
   onApply: (script: AssScript) => void;
   onClose: () => void;
 };
-
-const MODES: { value: ResampleMode; label: string; description: string }[] = [
-  {
-    value: "stretch",
-    label: "Stretch",
-    description: "Scales each axis independently to the destination size.",
-  },
-  {
-    value: "addBorders",
-    label: "Add borders",
-    description:
-      "Keeps the aspect ratio and centres the frame, adding borders.",
-  },
-  {
-    value: "removeBorders",
-    label: "Remove borders",
-    description: "Keeps the aspect ratio and crops the overflow.",
-  },
-  {
-    value: "manual",
-    label: "Manual",
-    description:
-      "Stretches to the destination, then applies the margin offsets.",
-  },
-];
 
 const ZERO_OFFSETS: Margins = { left: 0, right: 0, top: 0, bottom: 0 };
 
@@ -183,7 +159,7 @@ export const ResampleForm = ({
             onChange={(value) => setMode(value as ResampleMode)}
           >
             <Stack gap="xs">
-              {MODES.map((option) => (
+              {RESAMPLE_MODES.map((option) => (
                 <Radio
                   key={option.value}
                   value={option.value}

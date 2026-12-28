@@ -45,6 +45,8 @@ describe("KaraokeBar", () => {
     const props = renderBar("{\\k10}a{\\k20}b", false);
     expect(button("Join").disabled).toBe(true);
     expect(button("Split").disabled).toBe(true);
+    // With karaoke off there is nothing to show, so the syllable box is not drawn.
+    expect(screen.queryByRole("listbox", { name: "Syllables" })).toBeNull();
     fireEvent.click(button("Karaoke"));
     expect(props.onToggle).toHaveBeenCalled();
   });

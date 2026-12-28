@@ -6,15 +6,7 @@ import { scriptAtom } from "../../state/script";
 import { dialogAtom, revealAtom, selectedIdsAtom } from "../../state/ui";
 import { collectScriptFonts, createFontDetector } from "../../utils/fonts";
 import { DialogContent, DialogFooter, DialogLayout } from "./DialogLayout";
-
-type FontStatus = "bundled" | "installed" | "missing" | "unknown";
-
-const STATUS: Record<FontStatus, { label: string; color: string }> = {
-  bundled: { label: "Bundled", color: "green" },
-  installed: { label: "Installed", color: "blue" },
-  missing: { label: "Missing", color: "red" },
-  unknown: { label: "Unknown", color: "gray" },
-};
+import { FONT_STATUS, type FontStatus } from "../../config/dialogs";
 
 const BUNDLED = new Set(
   BUNDLED_FONT_FAMILIES.map((name) => name.toLowerCase()),
@@ -101,8 +93,11 @@ export const FontsCheckerDialog = () => {
                       </Text>
                     </Table.Td>
                     <Table.Td>
-                      <Badge variant="light" color={STATUS[row.status].color}>
-                        {STATUS[row.status].label}
+                      <Badge
+                        variant="light"
+                        color={FONT_STATUS[row.status].color}
+                      >
+                        {FONT_STATUS[row.status].label}
                       </Badge>
                     </Table.Td>
                     <Table.Td>

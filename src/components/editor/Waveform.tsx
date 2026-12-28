@@ -18,7 +18,7 @@ import { autoScrollAtom } from "../../state/timelineDisplay";
 import {
   DEFAULT_RULER_DIVISIONS,
   type RulerDivisions,
-} from "../../state/timelineDisplay";
+} from "../../config/timeline";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
   applyDrag,

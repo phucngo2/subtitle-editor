@@ -7,14 +7,14 @@ import { SettingsDialog } from "../../components/dialogs/SettingsDialog";
 import { theme } from "../../config/theme";
 
 describe("SettingsDialog", () => {
-  it("shows the app version in the Updates section", async () => {
+  it("shows the app version in the About & updates section", async () => {
     render(
       <MantineProvider theme={theme}>
         <SettingsDialog />
       </MantineProvider>,
     );
 
-    await userEvent.click(screen.getByText("Updates"));
+    await userEvent.click(screen.getByText("About & updates"));
 
     expect(screen.getByText(`Version ${packageJson.version}`)).toBeTruthy();
   });
@@ -44,7 +44,7 @@ describe("SettingsDialog", () => {
       </MantineProvider>,
     );
 
-    await userEvent.click(screen.getByText("Updates"));
+    await userEvent.click(screen.getByText("About & updates"));
     const toggle = document.querySelector<HTMLInputElement>(
       'input[type="checkbox"]',
     )!;
@@ -63,7 +63,7 @@ describe("SettingsDialog", () => {
       </MantineProvider>,
     );
 
-    await userEvent.click(screen.getByText("Updates"));
+    await userEvent.click(screen.getByText("About & updates"));
     const toggle = document.querySelector<HTMLInputElement>(
       'input[type="checkbox"]',
     )!;
@@ -88,17 +88,46 @@ describe("SettingsDialog", () => {
     expect(toggle.checked).toBe(false);
   });
 
-  it("shows the subtitle settings under the Subtitles section", async () => {
+  it("shows the reading speed settings under the Editor section", async () => {
     render(
       <MantineProvider theme={theme}>
         <SettingsDialog />
       </MantineProvider>,
     );
 
-    await userEvent.click(screen.getByText("Subtitles"));
+    await userEvent.click(screen.getByText("Editor"));
 
     expect(
       screen.getByText("Reading speed (characters per second)"),
     ).toBeTruthy();
+  });
+
+  it("finds a setting by name and opens its section", async () => {
+    render(
+      <MantineProvider theme={theme}>
+        <SettingsDialog />
+      </MantineProvider>,
+    );
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search settings" }),
+      "spell",
+    );
+
+    const sections = screen.getByRole("navigation", {
+      name: "Settings sections",
+    });
+    // Only the Editor section matches, and it names the matching setting.
+    expect(within(sections).getByText("Editor")).toBeTruthy();
+    expect(within(sections).queryByText("Appearance")).toBeNull();
+    expect(within(sections).getByText("Spell check")).toBeTruthy();
+    // The pane follows the search to the matching section.
+    expect(screen.getByRole("switch", { name: "Spell check" })).toBeTruthy();
+
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search settings" }),
+      "zzz",
+    );
+    expect(screen.getByText(/No settings match/)).toBeTruthy();
   });
 });

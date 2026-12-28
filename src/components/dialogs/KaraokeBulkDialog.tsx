@@ -9,42 +9,17 @@ import {
   serializeKaraoke,
   stripKaraoke,
   visibleText,
-  type SplitMode,
 } from "../../utils/editor/karaoke";
 import { notify } from "../../utils/notify";
 import { DialogContent, DialogFooter, DialogLayout } from "./DialogLayout";
 import { ScopeField, useScope } from "./ScopeField";
-
-type Mode = SplitMode | "remove";
-
-const MODES: { value: Mode; label: string; description: string }[] = [
-  {
-    value: "words",
-    label: "Words",
-    description:
-      "One syllable per word, timed by word length. Languages without spaces, such as Japanese, split with the browser's word segmenter.",
-  },
-  {
-    value: "romaji",
-    label: "Syllables",
-    description:
-      "Romanized Japanese morae (ka, n, chi), timed equally. Other scripts split per character.",
-  },
-  {
-    value: "characters",
-    label: "Characters",
-    description: "One syllable per character, timed equally.",
-  },
-  {
-    value: "remove",
-    label: "Remove",
-    description:
-      "Removes \\k tags and inline-fx, keeping the text and other tags.",
-  },
-];
+import { KARAOKE_BULK_MODES, type KaraokeBulkMode } from "../../config/karaoke";
 
 /** The new text for a line, or null when the line is left alone. */
-const karaokeText = (event: SubtitleItem, mode: Mode): string | null => {
+const karaokeText = (
+  event: SubtitleItem,
+  mode: KaraokeBulkMode,
+): string | null => {
   // Comments hold templates and karaoke kept for re-applying, so they are never rewritten.
   if (event.comment) return null;
   if (mode === "remove") return stripKaraoke(event.text);
@@ -62,7 +37,7 @@ export const KaraokeBulkDialog = () => {
   const selectedIds = useAtomValue(selectedIdsAtom);
   const setDialog = useSetAtom(dialogAtom);
   const scope = useScope(events, selectedIds);
-  const [mode, setMode] = useState<Mode>("words");
+  const [mode, setMode] = useState<KaraokeBulkMode>("words");
 
   const changes = new Map<string, string>();
   for (const event of events) {
@@ -93,12 +68,15 @@ export const KaraokeBulkDialog = () => {
         <SegmentedControl
           fullWidth
           value={mode}
-          onChange={(value) => setMode(value as Mode)}
-          data={MODES.map(({ value, label }) => ({ value, label }))}
+          onChange={(value) => setMode(value as KaraokeBulkMode)}
+          data={KARAOKE_BULK_MODES.map(({ value, label }) => ({
+            value,
+            label,
+          }))}
           data-autofocus
         />
         <Text size="sm" c="dimmed">
-          {MODES.find((item) => item.value === mode)?.description}
+          {KARAOKE_BULK_MODES.find((item) => item.value === mode)?.description}
           {mode !== "remove" &&
             " Existing \\k timing on these lines is replaced."}
         </Text>

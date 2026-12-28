@@ -13,7 +13,6 @@ import {
 } from "@mantine/core";
 import { useForm, type UseFormReturnType } from "@mantine/form";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
 import { IconButton } from "../IconButton";
 import { NumberField } from "../NumberField";
 import { FONT_FAMILIES } from "../../config/fonts";
@@ -27,6 +26,7 @@ import {
   NUMERIC_STYLE_FIELDS,
   type NumericStyleField,
 } from "../../config/styleForm";
+import { STYLE_TOGGLES } from "../../config/dialogs";
 
 type StyleFormProps = {
   initial: AssStyle;
@@ -38,13 +38,6 @@ type StyleFormProps = {
 type StyleFormInstance = UseFormReturnType<AssStyle>;
 
 export const STYLE_FORM_ID = "style-form";
-
-const STYLE_TOGGLES = [
-  { key: "Bold", label: "Bold", icon: Bold },
-  { key: "Italic", label: "Italic", icon: Italic },
-  { key: "Underline", label: "Underline", icon: Underline },
-  { key: "StrikeOut", label: "Strikeout", icon: Strikethrough },
-] as const;
 
 const numericError = (
   { key, label, min, max }: NumericStyleField,

@@ -2,6 +2,7 @@ import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
+import { toolbarItemsAtom } from "../../state/layout";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { theme } from "../../config/theme";
 import { frameRateAtom } from "../../state/frameRate";
@@ -153,5 +154,17 @@ describe("EditorToolbar", () => {
 
     fireEvent.change(frameRate, { target: { value: "" } });
     expect(store.get(frameRateAtom)).toBe(25);
+  });
+
+  it("shows only the control bar items turned on in settings", () => {
+    const store = createStore();
+    store.set(toolbarItemsAtom, ["undoRedo", "selection"]);
+    renderToolbar({ store });
+
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    expect(screen.getByText(/subtitle\(s\) selected/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Open media" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Frame rate" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
 });

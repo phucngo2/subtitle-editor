@@ -11,16 +11,7 @@ import {
 import { NumberField } from "../NumberField";
 import { DialogContent, DialogFooter, DialogLayout } from "./DialogLayout";
 import { ScopeField, useScope } from "./ScopeField";
-
-type EffectChoice = "keep" | "none" | "banner" | "scroll up" | "scroll down";
-
-const EFFECT_OPTIONS: { value: EffectChoice; label: string }[] = [
-  { value: "keep", label: "Keep current" },
-  { value: "none", label: "None" },
-  { value: "banner", label: "Banner" },
-  { value: "scroll up", label: "Scroll up" },
-  { value: "scroll down", label: "Scroll down" },
-];
+import { EFFECT_OPTIONS, type EffectChoice } from "../../config/dialogs";
 
 type Move = { x1: number; y1: number; x2: number; y2: number };
 

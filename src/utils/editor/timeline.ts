@@ -1,3 +1,5 @@
+import { clamp } from "../helpers/math";
+
 export const MIN_PX_PER_SECOND = 10;
 export const MAX_PX_PER_SECOND = 1200;
 export const DEFAULT_PX_PER_SECOND = 60;
@@ -7,10 +9,6 @@ export const PEAKS_PER_SECOND = 100;
 export const MIN_SUBTITLE_MS = 10;
 
 export type DragMode = "move" | "start" | "end";
-
-const clamp = (value: number, min: number, max: number): number => {
-  return Math.min(max, Math.max(min, value));
-};
 
 export const clampZoom = (
   pxPerSecond: number,

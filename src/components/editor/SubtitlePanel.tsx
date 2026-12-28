@@ -35,6 +35,7 @@ import { ColorPopover } from "./ColorPopover";
 import { FuriganaPopover } from "./FuriganaPopover";
 import { HighlightedTextarea } from "./HighlightedTextarea";
 import { TIME_FIELD_WIDTH, TimeField } from "./TimeField";
+import { LINE_NUMBER_FIELDS } from "../../config/editor";
 
 type SubtitlePanelProps = {
   item: SubtitleItem | null;
@@ -53,27 +54,6 @@ type SubtitlePanelProps = {
   /** Selects the previous (-1) or next (1) subtitle from the text box. */
   onStepSelection: (step: number) => void;
 };
-
-type NumberField = "layer" | "marginL" | "marginR" | "marginV";
-
-const NUMBER_FIELDS: { field: NumberField; label: string; title: string }[] = [
-  { field: "layer", label: "Layer", title: "Higher layers draw on top" },
-  {
-    field: "marginL",
-    label: "Left",
-    title: "Left margin. 0 uses the style's margin",
-  },
-  {
-    field: "marginR",
-    label: "Right",
-    title: "Right margin. 0 uses the style's margin",
-  },
-  {
-    field: "marginV",
-    label: "Vert",
-    title: "Vertical margin. 0 uses the style's margin",
-  },
-];
 
 const MAX_LINE_NUMBER = 9999;
 
@@ -147,7 +127,7 @@ export const SubtitlePanel = ({
     field,
     label,
     title,
-  }: (typeof NUMBER_FIELDS)[number]) => (
+  }: (typeof LINE_NUMBER_FIELDS)[number]) => (
     <NumberInput
       key={field}
       className="subtitle-line-number"
@@ -283,7 +263,7 @@ export const SubtitlePanel = ({
             gap="xs"
             wrap="nowrap"
           >
-            {renderNumberField(NUMBER_FIELDS[0])}
+            {renderNumberField(LINE_NUMBER_FIELDS[0])}
             <Autocomplete
               className="subtitle-line-text"
               label="Actor"
@@ -304,7 +284,7 @@ export const SubtitlePanel = ({
                 )
               }
             />
-            {NUMBER_FIELDS.slice(1).map(renderNumberField)}
+            {LINE_NUMBER_FIELDS.slice(1).map(renderNumberField)}
           </Group>
         )}
         <div className="subtitle-text-field">

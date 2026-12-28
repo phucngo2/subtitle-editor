@@ -75,7 +75,7 @@ export const HotkeySettings = () => {
   };
 
   return (
-    <Stack gap="md">
+    <Stack gap="sm">
       <Group justify="space-between">
         <Text size="sm" c="dimmed">
           Click a shortcut, then press the new keys. Esc cancels.

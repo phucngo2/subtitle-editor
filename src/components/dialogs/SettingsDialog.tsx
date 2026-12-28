@@ -1,30 +1,31 @@
 import {
   Button,
+  CloseButton,
   Group,
   Modal,
   NavLink,
   ScrollArea,
   Stack,
   Text,
+  TextInput,
   useMantineColorScheme,
 } from "@mantine/core";
-import {
-  AudioWaveform,
-  Captions,
-  Download,
-  Keyboard,
-  Palette,
-  type LucideIcon,
-} from "lucide-react";
+import { Search } from "lucide-react";
 import { useStore, useSetAtom } from "jotai";
 import { RESET } from "jotai/utils";
 import { useState, type ComponentType } from "react";
 import { controlSizeAtom, textSizeAtom } from "../../state/controlSize";
 import { cpsThresholdsAtom } from "../../state/cps";
 import { hotkeyOverridesAtom } from "../../state/hotkeys";
+import {
+  navLayoutAtom,
+  showAppTitleAtom,
+  showToolbarAtom,
+  toolbarItemsAtom,
+} from "../../state/layout";
 import { showKaraokeControlsAtom } from "../../state/karaoke";
 import { spellCheckAtom } from "../../state/spellCheck";
-import { listColumnsAtom } from "../../state/subtitleList";
+import { listColumnsAtom, showListFilterAtom } from "../../state/subtitleList";
 import {
   showCharacterCountAtom,
   showCpsAtom,
@@ -40,86 +41,92 @@ import {
 } from "../../state/timelineDisplay";
 import { updateCheckEnabledAtom } from "../../state/update";
 import { dialogAtom } from "../../state/ui";
+import {
+  SETTINGS_SECTIONS,
+  type SettingsSectionId,
+} from "../../config/settings";
 import { DialogFooter, DialogLayout } from "./DialogLayout";
+import { EditorSettings } from "./settings/EditorSettings";
 import { GeneralSettings } from "./settings/GeneralSettings";
 import { HotkeySettings } from "./settings/HotkeySettings";
-import { SubtitleSettings } from "./settings/SubtitleSettings";
+import { KaraokeSettings } from "./settings/KaraokeSettings";
+import { LayoutSettings } from "./settings/LayoutSettings";
+import { SubtitleListSettings } from "./settings/SubtitleListSettings";
 import { TimelineSettings } from "./settings/TimelineSettings";
 import { UpdateSettings } from "./settings/UpdateSettings";
+import { normalize } from "../../utils/helpers/text";
 
-type SectionId =
-  "preferences" | "subtitles" | "timeline" | "hotkeys" | "updates";
-
-type SettingsSection = {
-  id: SectionId;
-  label: string;
-  description: string;
-  icon: LucideIcon;
-  Content: ComponentType;
+/** The component rendered for each settings section. */
+const SECTION_CONTENT: Record<SettingsSectionId, ComponentType> = {
+  appearance: GeneralSettings,
+  layout: LayoutSettings,
+  editor: EditorSettings,
+  list: SubtitleListSettings,
+  timeline: TimelineSettings,
+  karaoke: KaraokeSettings,
+  hotkeys: HotkeySettings,
+  about: UpdateSettings,
 };
 
-/** Add new settings as a section here. It appears in the sidebar in this order. */
-const SECTIONS: SettingsSection[] = [
-  {
-    id: "preferences",
-    label: "Preferences",
-    description: "Theme and appearance",
-    icon: Palette,
-    Content: GeneralSettings,
-  },
-  {
-    id: "subtitles",
-    label: "Subtitles",
-    description: "Reading speed, spell check and list columns",
-    icon: Captions,
-    Content: SubtitleSettings,
-  },
-  {
-    id: "timeline",
-    label: "Timeline",
-    description: "Waveform, ruler, timing and karaoke",
-    icon: AudioWaveform,
-    Content: TimelineSettings,
-  },
-  {
-    id: "hotkeys",
-    label: "Hotkeys",
-    description: "Keyboard shortcuts for the editor",
-    icon: Keyboard,
-    Content: HotkeySettings,
-  },
-  {
-    id: "updates",
-    label: "Updates",
-    description: "Version and release checks",
-    icon: Download,
-    Content: UpdateSettings,
-  },
-];
+/** Sections matching a search, each with the names of its settings that match. */
+const searchSections = (query: string) => {
+  const q = normalize(query);
+  if (!q)
+    return SETTINGS_SECTIONS.map((section) => ({
+      section,
+      matches: [] as string[],
+    }));
+  return SETTINGS_SECTIONS.flatMap((section) => {
+    const matches = section.settings.filter((name) =>
+      normalize(name).includes(q),
+    );
+    const sectionMatch =
+      normalize(section.label).includes(q) ||
+      normalize(section.description).includes(q);
+    return matches.length > 0 || sectionMatch ? [{ section, matches }] : [];
+  });
+};
 
-/** Settings with a sidebar of sections. The content pane scrolls. */
+/** Settings with a searchable sidebar of sections. The content pane scrolls. */
 export const SettingsDialog = () => {
-  const [sectionId, setSectionId] = useState<SectionId>("preferences");
-  const section = SECTIONS.find((item) => item.id === sectionId) ?? SECTIONS[0];
-  const { Content } = section;
+  const [sectionId, setSectionId] = useState<SettingsSectionId>("appearance");
+  const [query, setQuery] = useState("");
+  const results = searchSections(query);
+  // While searching, the open section follows the results so the pane never shows a hidden one.
+  const visibleId = results.some(({ section }) => section.id === sectionId)
+    ? sectionId
+    : (results[0]?.section.id ?? sectionId);
+  const section =
+    SETTINGS_SECTIONS.find((item) => item.id === visibleId) ??
+    SETTINGS_SECTIONS[0];
+  const Content = SECTION_CONTENT[section.id];
   const store = useStore();
   const setDialog = useSetAtom(dialogAtom);
   const { setColorScheme } = useMantineColorScheme();
 
   // RESET restores each atom's initial value and clears its saved copy.
-  const RESETS: Record<SectionId, () => void> = {
-    preferences: () => {
+  const RESETS: Record<SettingsSectionId, () => void> = {
+    appearance: () => {
       store.set(controlSizeAtom, RESET);
       store.set(textSizeAtom, RESET);
       setColorScheme("auto");
     },
-    subtitles: () => {
-      store.set(cpsThresholdsAtom, RESET);
+    layout: () => {
+      store.set(navLayoutAtom, RESET);
+      store.set(showAppTitleAtom, RESET);
+      store.set(showToolbarAtom, RESET);
+      store.set(toolbarItemsAtom, RESET);
+    },
+    editor: () => {
+      store.set(showLineFieldsAtom, RESET);
       store.set(showCharacterCountAtom, RESET);
       store.set(showLongestLineAtom, RESET);
       store.set(showCpsAtom, RESET);
-      store.set(showLineFieldsAtom, RESET);
+      store.set(cpsThresholdsAtom, RESET);
       store.set(spellCheckAtom, RESET);
+    },
+    list: () => {
+      store.set(showListFilterAtom, RESET);
       store.set(listColumnsAtom, RESET);
     },
     timeline: () => {
@@ -128,12 +135,14 @@ export const SettingsDialog = () => {
       store.set(rulerDivisionsAtom, RESET);
       store.set(autoScrollAtom, RESET);
       store.set(autoPlayOnCommitAtom, RESET);
+    },
+    karaoke: () => {
       store.set(showKaraokeControlsAtom, RESET);
     },
     hotkeys: () => {
       store.set(hotkeyOverridesAtom, RESET);
     },
-    updates: () => {
+    about: () => {
       store.set(updateCheckEnabledAtom, RESET);
     },
   };
@@ -148,7 +157,7 @@ export const SettingsDialog = () => {
   );
 
   const confirmReset = () => {
-    if (pendingReset === "section") RESETS[sectionId]();
+    if (pendingReset === "section") RESETS[visibleId]();
     if (pendingReset === "all") resetAll();
     setPendingReset(null);
   };
@@ -157,21 +166,49 @@ export const SettingsDialog = () => {
     <DialogLayout>
       <div className="settings-dialog">
         <nav className="settings-sidebar" aria-label="Settings sections">
+          <TextInput
+            className="settings-search"
+            aria-label="Search settings"
+            placeholder="Search settings"
+            leftSection={<Search size={16} aria-hidden="true" />}
+            rightSection={
+              query ? (
+                <CloseButton
+                  size="sm"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                />
+              ) : null
+            }
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            data-autofocus
+          />
           <ScrollArea type="auto" scrollbars="y">
             <Stack gap={4} className="settings-sidebar-inner">
-              {SECTIONS.map((item) => {
+              {results.map(({ section: item, matches }) => {
                 const Icon = item.icon;
                 return (
                   <NavLink
                     key={item.id}
                     label={item.label}
-                    description={item.description}
+                    // While searching, show which settings matched instead of the summary.
+                    description={
+                      matches.length > 0
+                        ? matches.join(" · ")
+                        : item.description
+                    }
                     leftSection={<Icon size={18} aria-hidden="true" />}
-                    active={item.id === sectionId}
+                    active={item.id === visibleId}
                     onClick={() => setSectionId(item.id)}
                   />
                 );
               })}
+              {results.length === 0 && (
+                <Text size="sm" c="dimmed" p="xs">
+                  No settings match “{query.trim()}”.
+                </Text>
+              )}
             </Stack>
           </ScrollArea>
         </nav>

@@ -1,12 +1,8 @@
 import { ActionIcon, Menu } from "@mantine/core";
 import { useAtom } from "jotai";
 import { Check, MonitorCog } from "lucide-react";
-import {
-  VIDEO_ASPECT_OPTIONS,
-  VIDEO_ZOOM_OPTIONS,
-  videoAspectAtom,
-  videoZoomAtom,
-} from "../../state/media";
+import { videoAspectAtom, videoZoomAtom } from "../../state/media";
+import { VIDEO_ASPECT_OPTIONS, VIDEO_ZOOM_OPTIONS } from "../../config/media";
 
 const checkIcon = (active: boolean) =>
   active ? (

@@ -9,6 +9,12 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SubtitleList } from "../../components/editor/SubtitleList";
 import { theme } from "../../config/theme";
+import { getDefaultStore } from "jotai";
+import {
+  EMPTY_LIST_FILTER,
+  listFilterAtom,
+  showListFilterAtom,
+} from "../../state/subtitleList";
 import { createSubtitleItem } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
 
@@ -241,5 +247,25 @@ describe("SubtitleList", () => {
       index: 2,
       behavior: "auto",
     });
+  });
+
+  it("lists every line while the filter bar is hidden, and filters again when shown", () => {
+    const store = getDefaultStore();
+    store.set(listFilterAtom, { ...EMPTY_LIST_FILTER, query: "hello" });
+    const rows = () =>
+      [...document.querySelectorAll("[data-subtitle-id]")].map(
+        (row) => (row as HTMLElement).dataset.subtitleId,
+      );
+    try {
+      const { rerenderWith } = renderList();
+      expect(rows()).toEqual(["a"]);
+
+      store.set(showListFilterAtom, false);
+      rerenderWith({});
+      expect(rows()).toEqual(["a", "b", "c"]);
+    } finally {
+      store.set(showListFilterAtom, true);
+      store.set(listFilterAtom, EMPTY_LIST_FILTER);
+    }
   });
 });

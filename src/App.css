@@ -164,7 +164,7 @@ button:disabled,
 .settings-sidebar {
   display: flex;
   flex-direction: column;
-  flex: 0 0 200px;
+  flex: 0 0 220px;
   min-height: 0;
   border-right: 1px solid var(--mantine-color-default-border);
 }
@@ -181,6 +181,14 @@ button:disabled,
 
 .settings-sidebar-inner {
   padding: var(--mb-padding, var(--mantine-spacing-md));
+  padding-top: var(--mantine-spacing-xs);
+}
+
+/* The search stays at the top while the section list scrolls under it. */
+.settings-search {
+  flex: none;
+  padding: var(--mb-padding, var(--mantine-spacing-md));
+  padding-bottom: 0;
 }
 
 .settings-content {
@@ -818,8 +826,12 @@ button:disabled,
   min-width: 0;
 }
 
+/* Boxed like the editor and karaoke sections, so the filter reads as one group above the list. */
 .subtitle-list-filter {
   margin-bottom: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
 }
 
 .subtitle-list-filter-query {
