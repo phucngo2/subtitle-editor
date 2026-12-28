@@ -12,6 +12,7 @@ import {
   createSubtitleItem,
   serializeAss,
 } from "../../utils/ass/ass";
+import { SUBTITLE_IMPORT_ACCEPT } from "../../utils/ass/cues";
 import { notify } from "../../utils/notify";
 
 const saveMocks = vi.hoisted(() => ({
@@ -109,7 +110,7 @@ describe("FileMenu", () => {
     const file = new File([content], "movie.ass", { type: "text/x-ass" });
 
     await openMenu();
-    await userEvent.upload(fileInput(".ass"), file);
+    await userEvent.upload(fileInput(SUBTITLE_IMPORT_ACCEPT), file);
 
     expect(store.get(scriptAtom).events.map((event) => event.text)).toEqual([
       "One",
@@ -129,11 +130,31 @@ describe("FileMenu", () => {
     const before = store.get(scriptAtom);
 
     await openMenu();
-    await userEvent.upload(fileInput(".ass"), file);
+    await userEvent.upload(fileInput(SUBTITLE_IMPORT_ACCEPT), file);
 
     expect(notify).toHaveBeenCalledWith(
       expect.stringMatching(/^Import failed: Invalid ASS time/),
     );
     expect(store.get(scriptAtom)).toBe(before);
+  });
+
+  it("imports an .srt file onto the current style library", async () => {
+    const store = renderMenu();
+    const styles = [{ ...store.get(scriptAtom).styles[0], Name: "Main" }];
+    store.set(scriptAtom, { ...store.get(scriptAtom), styles });
+    const srt = "1\n00:00:01,000 --> 00:00:02,500\n<i>Hi</i>\nthere\n";
+    const file = new File([srt], "episode.srt", {
+      type: "application/x-subrip",
+    });
+
+    await openMenu();
+    await userEvent.upload(fileInput(SUBTITLE_IMPORT_ACCEPT), file);
+
+    const script = store.get(scriptAtom);
+    expect(script.styles.map((style) => style.Name)).toEqual(["Main"]);
+    expect(script.events).toMatchObject([
+      { start: 1000, end: 2500, style: "Main", text: "{\\i1}Hi{\\i0}\\Nthere" },
+    ]);
+    expect(notify).toHaveBeenCalledWith("Imported episode.srt (1 subtitles)");
   });
 });

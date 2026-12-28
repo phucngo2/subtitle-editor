@@ -22,6 +22,10 @@ import { SelectByStyleDialog } from "./dialogs/SelectByStyleDialog";
 import { TagEditorDialog } from "./dialogs/TagEditorDialog";
 import { ScriptPropertiesDialog } from "./dialogs/ScriptPropertiesDialog";
 import { KeyframesDialog } from "./dialogs/KeyframesDialog";
+import { GoToDialog } from "./dialogs/GoToDialog";
+import { TranslationAssistantDialog } from "./dialogs/TranslationAssistantDialog";
+import { FontsCheckerDialog } from "./dialogs/FontsCheckerDialog";
+import { DummyVideoDialog } from "./dialogs/DummyVideoDialog";
 import { StylesDialog } from "./dialogs/StylesDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 
@@ -42,6 +46,10 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   tags: <TagEditorDialog />,
   scriptProperties: <ScriptPropertiesDialog />,
   keyframes: <KeyframesDialog />,
+  goTo: <GoToDialog />,
+  translation: <TranslationAssistantDialog />,
+  fontsCheck: <FontsCheckerDialog />,
+  dummyVideo: <DummyVideoDialog />,
 };
 
 const ALL_ITEMS = [...NAV_ITEMS, ...EDIT_ITEMS, ...FILE_ITEMS];

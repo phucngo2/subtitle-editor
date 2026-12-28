@@ -1,5 +1,6 @@
 import { Stack } from "@mantine/core";
 import { CpsSettings } from "./CpsSettings";
+import { ListColumnSettings } from "./ListColumnSettings";
 import { SpellCheckSettings } from "./SpellCheckSettings";
 import { SubtitleStatsSettings } from "./SubtitleStatsSettings";
 
@@ -8,5 +9,6 @@ export const SubtitleSettings = () => (
     <SubtitleStatsSettings />
     <CpsSettings />
     <SpellCheckSettings />
+    <ListColumnSettings />
   </Stack>
 );

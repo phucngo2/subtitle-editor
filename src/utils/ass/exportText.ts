@@ -1,4 +1,5 @@
 import { formatAssTime } from "./ass";
+import { assTextToCue } from "./cues";
 import type { SubtitleItem } from "./types";
 
 export type ExportFormat = "copy" | "md" | "txt" | "srt" | "vtt";
@@ -82,7 +83,8 @@ export const formatExport = (
     const separator = format === "srt" ? "," : ".";
     const cues = items.map((item, index) => {
       const time = `${formatClock(item.start, separator)} --> ${formatClock(item.end, separator)}`;
-      const body = toPlainLines(item.text).join("\n");
+      // Italic, bold, underline and strikeout survive as HTML tags, which both formats support.
+      const body = assTextToCue(item.text);
       // SRT cues are numbered; WebVTT cue identifiers are optional, so they are omitted.
       return format === "srt"
         ? `${index + 1}\n${time}\n${body}`

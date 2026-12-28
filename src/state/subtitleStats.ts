@@ -14,3 +14,9 @@ export const showLongestLineAtom = atomWithStorage(
 
 /** Shows the reading speed (CPS) readout under the subtitle text. */
 export const showCpsAtom = atomWithStorage("editor.showCps", true);
+
+/** Shows the Layer, Actor, Effect and margin fields in the subtitle editor. */
+export const showLineFieldsAtom = atomWithStorage(
+  "editor.showLineFields",
+  true,
+);

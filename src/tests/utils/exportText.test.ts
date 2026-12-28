@@ -96,13 +96,15 @@ describe("formatExport", () => {
     );
   });
 
-  it("writes numbered SRT cues with comma milliseconds", () => {
+  it("writes numbered SRT cues with comma milliseconds and basic formatting", () => {
     const srt = formatExport(items, { ...options, format: "srt" });
-    expect(srt).toBe("1\n00:01:01,500 --> 00:01:05,000\nHi\nthere\n");
+    expect(srt).toBe("1\n00:01:01,500 --> 00:01:05,000\n<b>Hi\nthere</b>\n");
   });
 
   it("writes a WebVTT header and dot milliseconds", () => {
     const vtt = formatExport(items, { ...options, format: "vtt" });
-    expect(vtt).toBe("WEBVTT\n\n00:01:01.500 --> 00:01:05.000\nHi\nthere\n");
+    expect(vtt).toBe(
+      "WEBVTT\n\n00:01:01.500 --> 00:01:05.000\n<b>Hi\nthere</b>\n",
+    );
   });
 });

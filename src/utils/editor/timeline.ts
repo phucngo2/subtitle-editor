@@ -288,3 +288,46 @@ export const computePeaks = (
   }
   return peaks;
 };
+
+export type PreviewEdge = "before" | "after" | "first" | "last";
+
+/** Length of Aegisub's short previews around a line's edges. */
+export const PREVIEW_MS = 500;
+
+/**
+ * The range played by Aegisub's audio-mode previews: 500 ms before the start, after the end, or
+ * the first or last 500 ms of the line, clamped to the line and to 0.
+ */
+export const previewRange = (
+  item: { start: number; end: number },
+  edge: PreviewEdge,
+  ms = PREVIEW_MS,
+): { start: number; end: number } => {
+  const { start, end } = item;
+  switch (edge) {
+    case "before":
+      return { start: Math.max(0, start - ms), end: start };
+    case "after":
+      return { start: end, end: end + ms };
+    case "first":
+      return { start, end: Math.min(end, start + ms) };
+    case "last":
+      return { start: Math.max(start, end - ms), end };
+  }
+};
+
+/**
+ * Reads a time typed by the user: "SS", "MM:SS" or "H:MM:SS", each with optional fractional
+ * seconds after "." or ",". Returns milliseconds, or null when the text is not a time.
+ */
+export const parseTimeInput = (text: string): number | null => {
+  const match = /^(?:(?:(\d+):)?(\d+):)?(\d+)(?:[.,](\d{1,3}))?$/.exec(
+    text.trim(),
+  );
+  if (!match) return null;
+  const [, h = "0", m = "0", s, frac = ""] = match;
+  return (
+    (Number(h) * 3600 + Number(m) * 60 + Number(s)) * 1000 +
+    Number(frac.padEnd(3, "0"))
+  );
+};

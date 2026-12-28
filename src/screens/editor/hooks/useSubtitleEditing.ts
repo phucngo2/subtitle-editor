@@ -2,6 +2,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
 import { editScriptAtom, scriptAtom } from "../../../state/script";
 import { frameRateAtom } from "../../../state/frameRate";
+import { autoPlayOnCommitAtom } from "../../../state/timelineDisplay";
 import { getPlayheadMs } from "../../../state/playhead";
 import { revealAtom, selectedIdsAtom } from "../../../state/ui";
 import { createSubtitleItem } from "../../../utils/ass/ass";
@@ -21,6 +22,7 @@ import {
   moveItem,
   nudgeFrame,
   pasteOverSubtitles,
+  patchEvents,
   removeEvents,
   setSubtitleStyle,
   sortByStart,
@@ -31,7 +33,12 @@ import {
   toggleComment,
   updateEvent,
 } from "../../../utils/editor/subtitles";
-import { MIN_SUBTITLE_MS, snapToFrame } from "../../../utils/editor/timeline";
+import {
+  MIN_SUBTITLE_MS,
+  previewRange,
+  snapToFrame,
+  type PreviewEdge,
+} from "../../../utils/editor/timeline";
 
 const NEW_SUBTITLE_MS = 2000;
 const FOLLOWING_SUBTITLE_MS = 5000;
@@ -53,6 +60,7 @@ export const useSubtitleEditing = ({
   const [selectedIds, setSelectedIds] = useAtom(selectedIdsAtom);
   const [reveal, setReveal] = useAtom(revealAtom);
   const frameRate = useAtomValue(frameRateAtom);
+  const autoPlayOnCommit = useAtomValue(autoPlayOnCommitAtom);
 
   const events = script.events;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -113,6 +121,18 @@ export const useSubtitleEditing = ({
     if (activeId) patchSubtitle(activeId, patch, coalesceKey ?? null);
   };
 
+  /** Layer, actor, effect and margins apply to every selected line, as in Aegisub. */
+  const patchSelection = (
+    patch: Partial<Omit<SubtitleItem, "id">>,
+    coalesceKey?: string,
+  ) => {
+    if (selectedSet.size === 0) return;
+    editScript(
+      (s) => ({ ...s, events: patchEvents(s.events, selectedSet, patch) }),
+      coalesceKey ?? null,
+    );
+  };
+
   const setStyleForSelection = (style: string) => {
     setScript((s) => ({
       ...s,
@@ -164,12 +184,13 @@ export const useSubtitleEditing = ({
       defaultStyle,
       FOLLOWING_SUBTITLE_MS,
     );
-    if (!item) return;
+    if (!item) return null;
     setScript((s) => ({
       ...s,
       events: insertAfter(s.events, id, [item]),
     }));
     setSelectedIds([item.id]);
+    return item.id;
   };
 
   /** Splits the active subtitle at the playhead. Does nothing when the playhead is too close to an edge. */
@@ -306,6 +327,27 @@ export const useSubtitleEditing = ({
     if (activeItem) playSubtitle(activeItem);
   };
 
+  /** Plays a short window around the active line's edges (Aegisub's Q, W, E and D). */
+  const playPreview = (edge: PreviewEdge) => {
+    if (activeItem) playSubtitle(previewRange(activeItem, edge));
+  };
+
+  /**
+   * Aegisub's timing-mode commit: moves to the next line and plays it. On the last line it adds a
+   * following line instead, so timing can continue without leaving the keyboard.
+   */
+  const commitAndNext = () => {
+    if (activeId === null) return;
+    const next = events[activeIndex + 1];
+    if (!next) {
+      const id = insertSubtitleAfter(activeId);
+      if (id) setReveal({ id });
+      return;
+    }
+    focusSubtitle(next.id);
+    if (autoPlayOnCommit) playSubtitle(next);
+  };
+
   const playNext = () => {
     const next = events[activeIndex + 1];
     if (activeIndex === -1 || !next) return;
@@ -422,6 +464,8 @@ export const useSubtitleEditing = ({
     pasteOverSelection,
     playCurrent,
     playNext,
+    playPreview,
+    commitAndNext,
     playSelection,
     playSelectionToEnd,
     toggleCommentSelection,
@@ -433,6 +477,7 @@ export const useSubtitleEditing = ({
     moveSubtitle,
     patchSubtitle,
     patchActive,
+    patchSelection,
     setStyleForSelection,
   };
 };

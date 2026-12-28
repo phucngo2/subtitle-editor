@@ -1,9 +1,12 @@
 import {
   Captions,
+  Clapperboard,
   Clock,
   FileText,
   Info,
+  LocateFixed,
   KeyRound,
+  Languages,
   ListFilter,
   Palette,
   Pipette,
@@ -13,6 +16,7 @@ import {
   Settings,
   StretchHorizontal,
   Tags,
+  Type,
   Wand2,
   type LucideIcon,
 } from "lucide-react";
@@ -32,7 +36,11 @@ export type DialogId =
   | "selectStyle"
   | "tags"
   | "scriptProperties"
-  | "keyframes";
+  | "keyframes"
+  | "goTo"
+  | "translation"
+  | "fontsCheck"
+  | "dummyVideo";
 
 type DialogItem = {
   id: DialogId;
@@ -60,6 +68,11 @@ export const EDIT_GROUPS: { label: string; items: DialogItem[] }[] = [
       },
       { id: "selectStyle", label: "Select by Style", icon: ListFilter },
       { id: "tags", label: "Tag Editor", icon: Tags },
+      {
+        id: "translation",
+        label: "Translation Assistant",
+        icon: Languages,
+      },
     ],
   },
   {
@@ -84,6 +97,13 @@ export const EDIT_GROUPS: { label: string; items: DialogItem[] }[] = [
   {
     label: "Tools",
     items: [
+      {
+        id: "goTo",
+        label: "Go to Line or Time",
+        icon: LocateFixed,
+        hotkey: "nav.goTo",
+      },
+      { id: "fontsCheck", label: "Fonts Checker", icon: Type },
       { id: "colorPicker", label: "Color Picker", icon: Pipette },
       { id: "resample", label: "Resolution Resampler", icon: Scaling },
     ],
@@ -103,6 +123,7 @@ export const FILE_ITEMS: DialogItem[] = [
     icon: Info,
   },
   { id: "keyframes", label: "Keyframes", icon: KeyRound },
+  { id: "dummyVideo", label: "Open Dummy Video", icon: Clapperboard },
 ];
 
 export const APP_ICON = Captions;

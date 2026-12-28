@@ -16,12 +16,78 @@ import {
   visibleCharCount,
 } from "../../utils/editor/subtitles";
 import { highlightSegments } from "../../utils/editor/findReplace";
+import type { ListColumn } from "../../state/subtitleList";
+
+/** CSS grid columns for the list, in Aegisub's order. The header and every row share it. */
+export const subtitleRowTemplate = (columns: ReadonlySet<ListColumn>): string =>
+  [
+    "28px",
+    "32px",
+    "28px",
+    columns.has("layer") && "36px",
+    "96px",
+    "96px",
+    "88px",
+    columns.has("stats") && "48px 48px 48px",
+    "80px",
+    columns.has("actor") && "80px",
+    columns.has("effect") && "80px",
+    columns.has("margins") && "40px 40px 40px",
+    "minmax(0, 1fr)",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+/** Column titles above the rows. Empty cells sit over the grip and comment icon. */
+export const SubtitleListHeader = ({
+  columns,
+}: {
+  columns: ReadonlySet<ListColumn>;
+}) => (
+  <div className="subtitle-row subtitle-list-header" aria-hidden="true">
+    <span />
+    <span>#</span>
+    <span />
+    {columns.has("layer") && <span title="Layer">L</span>}
+    <span>Start</span>
+    <span>End</span>
+    <span>Duration</span>
+    {columns.has("stats") && (
+      <>
+        <span className="subtitle-row-chars">Chars</span>
+        <span className="subtitle-row-chars">LLL</span>
+        <span className="subtitle-row-chars">CPS</span>
+      </>
+    )}
+    <span>Style</span>
+    {columns.has("actor") && <span>Actor</span>}
+    {columns.has("effect") && <span>Effect</span>}
+    {columns.has("margins") && (
+      <>
+        <span className="subtitle-row-chars">Left</span>
+        <span className="subtitle-row-chars">Right</span>
+        <span className="subtitle-row-chars">Vert</span>
+      </>
+    )}
+    <span>Text</span>
+  </div>
+);
+
+/** A margin of 0 means the style's margin, so it is left blank like in Aegisub. */
+const marginText = (value: number) => (value === 0 ? "" : String(value));
 
 export type RowContext = {
   events: SubtitleItem[];
   selectedIds: Set<string>;
   overlapIds: Set<string>;
   dropIndex: number | null;
+  columns: ReadonlySet<ListColumn>;
+  /** 1-based position of each subtitle in the whole script, so filtered rows keep their numbers. */
+  lineNumbers: ReadonlyMap<string, number>;
+  /** Reordering is off while the list is filtered, since hidden rows would make the target ambiguous. */
+  canReorder: boolean;
+  /** The line under the playhead, or null. */
+  currentId: string | null;
   onSelectionStart: (id: string, event: ReactPointerEvent) => void;
   onContextMenu: (id: string, event: ReactMouseEvent) => void;
   onReorderStart: (id: string, event: ReactPointerEvent<HTMLElement>) => void;
@@ -43,6 +109,8 @@ export const SubtitleRow = ({
   const cpsThresholds = useAtomValue(cpsThresholdsAtom);
   const highlight = useAtomValue(findHighlightAtom);
   const plainText = plainSubtitleText(item.text);
+  const { columns } = ctx;
+  const lineNumber = ctx.lineNumbers.get(item.id) ?? index + 1;
   return (
     <div
       role="option"
@@ -53,6 +121,7 @@ export const SubtitleRow = ({
         selected ? "selected" : "",
         !selected && ctx.overlapIds.has(item.id) ? "overlap" : "",
         ctx.dropIndex === index ? "drop-target" : "",
+        ctx.currentId === item.id ? "current" : "",
       ].join(" ")}
       onPointerDown={(event) => ctx.onSelectionStart(item.id, event)}
       onContextMenu={(event) => ctx.onContextMenu(item.id, event)}
@@ -60,8 +129,11 @@ export const SubtitleRow = ({
       <button
         type="button"
         className="subtitle-row-drag-handle"
-        aria-label={`Reorder subtitle ${index + 1}`}
-        title="Drag to reorder"
+        aria-label={`Reorder subtitle ${lineNumber}`}
+        title={
+          ctx.canReorder ? "Drag to reorder" : "Clear the filter to reorder"
+        }
+        disabled={!ctx.canReorder}
         onPointerDown={(event) => {
           event.stopPropagation();
           ctx.onReorderStart(item.id, event);
@@ -72,7 +144,7 @@ export const SubtitleRow = ({
       >
         <GripVertical size={18} aria-hidden="true" />
       </button>
-      <span className="subtitle-row-index">{index + 1}</span>
+      <span className="subtitle-row-index">{lineNumber}</span>
       <span
         className="subtitle-row-comment"
         title="Comment line"
@@ -80,6 +152,11 @@ export const SubtitleRow = ({
       >
         {item.comment ? <MessageSquare size={14} aria-hidden="true" /> : null}
       </span>
+      {columns.has("layer") && (
+        <span className="subtitle-row-chars" title="Layer">
+          {item.layer}
+        </span>
+      )}
       <span className="subtitle-row-time" title="Start">
         {formatAssTimeMs(item.start)}
       </span>
@@ -89,22 +166,39 @@ export const SubtitleRow = ({
       <span className="subtitle-row-time" title="Duration">
         {formatAssTimeMs(Math.max(0, item.end - item.start))}
       </span>
-      <span className="subtitle-row-chars" title="Characters">
-        {visibleCharCount(item.text)}
-      </span>
-      <span className="subtitle-row-chars" title="Longest line length">
-        {longestLineLength(item.text)}
-      </span>
-      <span
-        className={[
-          "subtitle-row-cps",
-          cpsLevel(cps, cpsThresholds) ?? "",
-        ].join(" ")}
-        title="Characters per second"
-      >
-        {cps ?? "-"}
-      </span>
+      {columns.has("stats") && (
+        <>
+          <span className="subtitle-row-chars" title="Characters">
+            {visibleCharCount(item.text)}
+          </span>
+          <span className="subtitle-row-chars" title="Longest line length">
+            {longestLineLength(item.text)}
+          </span>
+          <span
+            className={[
+              "subtitle-row-cps",
+              cpsLevel(cps, cpsThresholds) ?? "",
+            ].join(" ")}
+            title="Characters per second"
+          >
+            {cps ?? "-"}
+          </span>
+        </>
+      )}
       <span className="subtitle-row-style">{item.style}</span>
+      {columns.has("actor") && (
+        <span className="subtitle-row-style">{item.name}</span>
+      )}
+      {columns.has("effect") && (
+        <span className="subtitle-row-style">{item.effect}</span>
+      )}
+      {columns.has("margins") && (
+        <>
+          <span className="subtitle-row-chars">{marginText(item.marginL)}</span>
+          <span className="subtitle-row-chars">{marginText(item.marginR)}</span>
+          <span className="subtitle-row-chars">{marginText(item.marginV)}</span>
+        </>
+      )}
       <span className="subtitle-row-text">
         {plainText
           ? highlight?.query

@@ -31,6 +31,9 @@ export const LIBASS_FONT_URLS = [
   livvicVietnamese700Url,
 ];
 
+/** Families the preview renderer has. Other fonts fall back to Noto Sans in the preview. */
+export const BUNDLED_FONT_FAMILIES = ["Inter", "Livvic", "Noto Sans"];
+
 export const FONT_FAMILIES = [
   "Arial",
   "Arial Black",

@@ -16,7 +16,7 @@ import { LIBASS_FALLBACK_FONT_URL, LIBASS_FONT_URLS } from "../../config/fonts";
 import { serializeAss } from "../../utils/ass/ass";
 import type { AssScript } from "../../utils/ass/types";
 import { usePlayheadMs } from "../../state/playhead";
-import { getVideoViewport } from "../../utils/editor/media";
+import { getVideoViewport, videoDisplaySize } from "../../utils/editor/media";
 
 type SubtitlePreviewProps = {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -64,11 +64,12 @@ export const SubtitlePreview = ({
     };
     const resize = () => {
       if (!instance?.worker) return;
+      const display = videoDisplaySize(video);
       const picture = getVideoViewport(
         video.clientWidth,
         video.clientHeight,
-        video.videoWidth,
-        video.videoHeight,
+        display.width,
+        display.height,
       );
       canvas.style.display = picture ? "block" : "none";
       if (!picture) return;

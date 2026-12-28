@@ -2,7 +2,8 @@ import { notifications } from "@mantine/notifications";
 import { useAtom, useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { frameRateAtom } from "../../../state/frameRate";
-import { pendingMediaFileAtom } from "../../../state/media";
+import { dummyVideoAtom, pendingMediaFileAtom } from "../../../state/media";
+import { mediaRequestAtom } from "../../../state/ui";
 import { getPlayheadMs, setPlayheadMs } from "../../../state/playhead";
 import type { SubtitleItem } from "../../../utils/ass/types";
 import { decodeWaveform } from "../../../utils/editor/media";
@@ -11,11 +12,14 @@ import { stepFrame } from "../../../utils/editor/timeline";
 /** Media loading, transport and playhead state for the Media Player group. */
 export const useMediaPlayback = () => {
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const dummyVideo = useAtomValue(dummyVideoAtom);
   const [mediaDurationMs, setMediaDurationMs] = useState(0);
   const [peaks, setPeaks] = useState<Float32Array | null>(null);
   const [spectrum, setSpectrum] = useState<Uint8Array | null>(null);
   const frameRate = useAtomValue(frameRateAtom);
   const [pendingMedia, setPendingMedia] = useAtom(pendingMediaFileAtom);
+  const [mediaRequest, setMediaRequest] = useAtom(mediaRequestAtom);
   const mediaRef = useRef<HTMLVideoElement>(null);
   /** Set by "Play Current" / "Play Next"; playback pauses once the video reaches this time. */
   const playUntilMs = useRef<number | null>(null);
@@ -30,11 +34,14 @@ export const useMediaPlayback = () => {
   const openMedia = async (file: File | null) => {
     if (!file) return;
     const id = ++loadId.current;
+    setMediaFile(file);
     setMediaUrl(URL.createObjectURL(file));
     setMediaDurationMs(0);
     setPeaks(null);
     setSpectrum(null);
     setPlayheadMs(0);
+    // A dummy video's track is silence, so there is no waveform worth decoding.
+    if (dummyVideo?.file === file) return;
     notifications.show({
       id: "waveform",
       message: "Decoding waveform…",
@@ -121,9 +128,18 @@ export const useMediaPlayback = () => {
     void openMedia(pendingMedia);
   }, [pendingMedia]);
 
+  // Seeks and plays asked for by dialogs such as Go To and the translation assistant.
+  useEffect(() => {
+    if (!mediaRequest) return;
+    setMediaRequest(null);
+    if (mediaRequest.kind === "seek") seek(mediaRequest.ms);
+    else playSubtitle(mediaRequest);
+  }, [mediaRequest]);
+
   return {
     mediaRef,
     mediaUrl,
+    mediaFile,
     mediaDurationMs,
     peaks,
     spectrum,

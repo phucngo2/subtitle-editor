@@ -12,7 +12,9 @@ describe("navigation config", () => {
     expect(ids.sort()).toEqual([
       "colorPicker",
       "find",
+      "fontsCheck",
       "gaps",
+      "goTo",
       "lead",
       "postProcess",
       "resample",
@@ -21,6 +23,7 @@ describe("navigation config", () => {
       "shift",
       "styles",
       "tags",
+      "translation",
     ]);
   });
 });

@@ -9,3 +9,9 @@ export const selectedIdsAtom = atom<string[]>([]);
 
 /** Set to ask the subtitle list to scroll a subtitle into view. */
 export const revealAtom = atom<{ id: string } | null>(null);
+
+/** Asks the media player to seek or play a range. Lets dialogs drive playback; the player clears it once handled. */
+export type MediaRequest =
+  { kind: "seek"; ms: number } | { kind: "play"; start: number; end: number };
+
+export const mediaRequestAtom = atom<MediaRequest | null>(null);

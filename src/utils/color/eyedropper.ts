@@ -1,4 +1,4 @@
-import { getVideoViewport } from "../editor/media";
+import { getVideoViewport, videoDisplaySize } from "../editor/media";
 import { pointerToVideoPixel, rgbToHex, type Rgb } from "./colorSpace";
 
 /**
@@ -11,12 +11,16 @@ export const sampleVideoColor = (
   clientY: number,
 ): string | null => {
   const { videoWidth, videoHeight } = video;
+  // Audio-only media and dummy videos have no pixels to sample.
+  if (videoWidth <= 0 || videoHeight <= 0) return null;
   const rect = video.getBoundingClientRect();
+  // The picture is laid out at its display size, which an aspect override can stretch.
+  const display = videoDisplaySize(video);
   const picture = getVideoViewport(
     rect.width,
     rect.height,
-    videoWidth,
-    videoHeight,
+    display.width,
+    display.height,
   );
   if (!picture) return null;
   const pixel = pointerToVideoPixel(

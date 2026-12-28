@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from "react";
 import type { AssScript, SubtitleItem } from "../../utils/ass/types";
-import { getVideoViewport } from "../../utils/editor/media";
+import { getVideoViewport, videoDisplaySize } from "../../utils/editor/media";
 import {
   alignmentColumn,
   alignmentRow,
@@ -114,11 +114,12 @@ export const TypesettingOverlay = ({
     if (!video) return;
     // Same geometry as SubtitlePreview, so handles line up with the libass canvas.
     const measure = () => {
+      const display = videoDisplaySize(video);
       const viewport = getVideoViewport(
         video.clientWidth,
         video.clientHeight,
-        video.videoWidth,
-        video.videoHeight,
+        display.width,
+        display.height,
       );
       setPicture(
         viewport

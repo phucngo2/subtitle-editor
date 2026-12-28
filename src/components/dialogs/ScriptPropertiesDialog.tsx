@@ -84,7 +84,10 @@ export const ScriptPropertiesDialog = () => {
           label="Scale border and shadow with play resolution"
           checked={scaled}
           onChange={(event) =>
-            update("ScaledBorderAndShadow", event.currentTarget.checked ? "yes" : "no")
+            update(
+              "ScaledBorderAndShadow",
+              event.currentTarget.checked ? "yes" : "no",
+            )
           }
         />
       </DialogContent>

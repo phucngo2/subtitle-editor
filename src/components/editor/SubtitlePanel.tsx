@@ -1,6 +1,8 @@
 import {
+  Autocomplete,
   Group,
   Input,
+  NumberInput,
   Select,
   Stack,
   Switch,
@@ -15,6 +17,7 @@ import { spellCheckAtom } from "../../state/spellCheck";
 import {
   showCharacterCountAtom,
   showCpsAtom,
+  showLineFieldsAtom,
   showLongestLineAtom,
 } from "../../state/subtitleStats";
 import { formatAssTimeMs } from "../../utils/ass/ass";
@@ -39,9 +42,39 @@ type SubtitlePanelProps = {
   onStyleChange: (style: string) => void;
   /** `coalesceKey` merges consecutive text edits from one editing session into one undo step. */
   onChange: (patch: Partial<SubtitleItem>, coalesceKey?: string) => void;
+  /** Applies layer, actor, effect or margin changes to every selected subtitle. */
+  onSelectionChange: (
+    patch: Partial<Omit<SubtitleItem, "id">>,
+    coalesceKey?: string,
+  ) => void;
+  /** Actor names already used in the script, offered as suggestions. */
+  actorNames: string[];
   /** Selects the previous (-1) or next (1) subtitle from the text box. */
   onStepSelection: (step: number) => void;
 };
+
+type NumberField = "layer" | "marginL" | "marginR" | "marginV";
+
+const NUMBER_FIELDS: { field: NumberField; label: string; title: string }[] = [
+  { field: "layer", label: "Layer", title: "Higher layers draw on top" },
+  {
+    field: "marginL",
+    label: "Left",
+    title: "Left margin. 0 uses the style's margin",
+  },
+  {
+    field: "marginR",
+    label: "Right",
+    title: "Right margin. 0 uses the style's margin",
+  },
+  {
+    field: "marginV",
+    label: "Vert",
+    title: "Vertical margin. 0 uses the style's margin",
+  },
+];
+
+const MAX_LINE_NUMBER = 9999;
 
 /** Shows ASS line breaks (\N) as real newlines so the text is easy to edit. */
 const toDisplayText = (text: string) => text.replace(/\\[Nn]/g, "\n");
@@ -55,6 +88,8 @@ export const SubtitlePanel = ({
   selectedStyle,
   onStyleChange,
   onChange,
+  onSelectionChange,
+  actorNames,
   onStepSelection,
 }: SubtitlePanelProps) => {
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -63,6 +98,7 @@ export const SubtitlePanel = ({
   const showCharacterCount = useAtomValue(showCharacterCountAtom);
   const showLongestLine = useAtomValue(showLongestLineAtom);
   const showCps = useAtomValue(showCpsAtom);
+  const showLineFields = useAtomValue(showLineFieldsAtom);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
   const sessionRef = useRef(0);
 
@@ -105,6 +141,29 @@ export const SubtitlePanel = ({
       onStepSelection(1);
     }
   };
+
+  const renderNumberField = ({
+    field,
+    label,
+    title,
+  }: (typeof NUMBER_FIELDS)[number]) => (
+    <NumberInput
+      key={field}
+      className="subtitle-line-number"
+      label={label}
+      title={title}
+      disabled={!item}
+      min={0}
+      max={MAX_LINE_NUMBER}
+      allowDecimal={false}
+      allowNegative={false}
+      hideControls
+      value={item?.[field] ?? 0}
+      onChange={(value) =>
+        onSelectionChange({ [field]: Number(value) || 0 }, `${field}:${itemId}`)
+      }
+    />
+  );
 
   return (
     <Stack className="subtitle-panel" gap="sm">
@@ -209,6 +268,37 @@ export const SubtitlePanel = ({
             />
           </Group>
         </Group>
+        {showLineFields && (
+          <Group
+            className="subtitle-line-fields"
+            align="flex-start"
+            gap="xs"
+            wrap="nowrap"
+          >
+            {renderNumberField(NUMBER_FIELDS[0])}
+            <Autocomplete
+              className="subtitle-line-text"
+              label="Actor"
+              disabled={!item}
+              data={actorNames}
+              value={item?.name ?? ""}
+              onChange={(name) => onSelectionChange({ name }, `name:${itemId}`)}
+            />
+            <TextInput
+              className="subtitle-line-text"
+              label="Effect"
+              disabled={!item}
+              value={item?.effect ?? ""}
+              onChange={(e) =>
+                onSelectionChange(
+                  { effect: e.currentTarget.value },
+                  `effect:${itemId}`,
+                )
+              }
+            />
+            {NUMBER_FIELDS.slice(1).map(renderNumberField)}
+          </Group>
+        )}
         <div className="subtitle-text-field">
           <HighlightedTextarea
             textareaRef={textRef}

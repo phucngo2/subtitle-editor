@@ -3,17 +3,28 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { Menu } from "@mantine/core";
+import { useAtomValue } from "jotai";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import type { SubtitleItem } from "../../utils/ass/types";
 import { useHotkeyLabels } from "../../hooks/useHotkeyLabels";
+import { getPlayheadMs, subscribePlayhead } from "../../state/playhead";
+import { listColumnsAtom, listFilterAtom } from "../../state/subtitleList";
+import { autoScrollAtom } from "../../state/timelineDisplay";
 import {
+  filterSubtitles,
   overlappingSubtitleIds,
   selectSubtitleRange,
 } from "../../utils/editor/subtitles";
-import { SubtitleRow, type RowContext } from "./SubtitleRow";
+import {
+  SubtitleListHeader,
+  SubtitleRow,
+  subtitleRowTemplate,
+  type RowContext,
+} from "./SubtitleRow";
 
 type SubtitleListProps = {
   events: SubtitleItem[];
@@ -75,8 +86,48 @@ export const SubtitleList = ({
   const scrollerRef = useRef<HTMLElement | null>(null);
   const anchorId = useRef<string | null>(null);
   const selection = useRef<SelectionGesture | null>(null);
-  const latest = useRef({ events, onSelectionChange, onMove });
-  latest.current = { events, onSelectionChange, onMove };
+  const filter = useAtomValue(listFilterAtom);
+  const columnList = useAtomValue(listColumnsAtom);
+  const columns = useMemo(() => new Set(columnList), [columnList]);
+  // Rows shown after the list filter. It is the same array as `events` when no filter is set.
+  const visible = useMemo(
+    () => filterSubtitles(events, filter),
+    [events, filter],
+  );
+  const canReorder = visible === events;
+  const lineNumbers = useMemo(
+    () => new Map(events.map((event, index) => [event.id, index + 1])),
+    [events],
+  );
+  // The line under the playhead, marked in the list and scrolled into view as playback moves on.
+  const autoScroll = useAtomValue(autoScrollAtom);
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const currentRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!autoScroll) {
+      currentRef.current = null;
+      setCurrentId(null);
+      return;
+    }
+    const update = (scroll: boolean) => {
+      const ms = getPlayheadMs();
+      const index = visible.findIndex(
+        (event) => !event.comment && event.start <= ms && ms < event.end,
+      );
+      const id = index === -1 ? null : visible[index].id;
+      if (id === currentRef.current) return;
+      currentRef.current = id;
+      setCurrentId(id);
+      if (scroll && id !== null)
+        listRef.current?.scrollIntoView({ index, behavior: "auto" });
+    };
+    // Mounting or editing only refreshes the marker. The list scrolls when the playhead moves
+    // onto another line, so typing in a line away from the playhead never yanks the list back.
+    update(false);
+    return subscribePlayhead(() => update(true));
+  }, [autoScroll, visible]);
+  const latest = useRef({ events: visible, onSelectionChange, onMove });
+  latest.current = { events: visible, onSelectionChange, onMove };
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const [menu, setMenu] = useState<ContextMenuState | null>(null);
   const hotkey = useHotkeyLabels();
@@ -173,7 +224,7 @@ export const SubtitleList = ({
 
   useEffect(() => {
     if (!revealRequest) return;
-    const index = events.findIndex((event) => event.id === revealRequest.id);
+    const index = visible.findIndex((event) => event.id === revealRequest.id);
     if (index !== -1)
       listRef.current?.scrollIntoView({ index, behavior: "auto" });
     // Only a new request object should scroll, not every change to the events.
@@ -187,10 +238,14 @@ export const SubtitleList = ({
 
   const context = useMemo<RowContext>(
     () => ({
-      events,
+      events: visible,
       selectedIds,
       overlapIds,
       dropIndex,
+      columns,
+      lineNumbers,
+      canReorder,
+      currentId,
       onContextMenu: (id, event) => {
         event.preventDefault();
         if (!selectedIds.has(id)) onSelectionChange([id]);
@@ -207,7 +262,7 @@ export const SubtitleList = ({
           : id;
         if (!event.shiftKey) anchorId.current = id;
         if (event.shiftKey)
-          onSelectionChange(selectSubtitleRange(events, anchor, id, baseIds));
+          onSelectionChange(selectSubtitleRange(visible, anchor, id, baseIds));
         else
           onSelectionChange(
             additive
@@ -228,7 +283,7 @@ export const SubtitleList = ({
         };
       },
       onReorderStart: (id, event) => {
-        if (event.button !== 0) return;
+        if (event.button !== 0 || !canReorder) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         reorder.current = { pointerId: event.pointerId, id, target: null };
       },
@@ -260,7 +315,19 @@ export const SubtitleList = ({
           onMove(from, gesture.target);
       },
     }),
-    [events, selectedIds, overlapIds, dropIndex, onSelectionChange, onMove],
+    [
+      events,
+      visible,
+      selectedIds,
+      overlapIds,
+      dropIndex,
+      columns,
+      lineNumbers,
+      canReorder,
+      currentId,
+      onSelectionChange,
+      onMove,
+    ],
   );
 
   if (events.length === 0) {
@@ -306,6 +373,10 @@ export const SubtitleList = ({
     listRef.current?.scrollIntoView({ index: next, behavior: "auto" });
   };
 
+  const columnStyle = {
+    "--subtitle-row-columns": subtitleRowTemplate(columns),
+  } as CSSProperties;
+
   return (
     <div
       ref={containerRef}
@@ -314,8 +385,10 @@ export const SubtitleList = ({
       aria-label="Subtitles"
       aria-multiselectable
       tabIndex={0}
+      style={columnStyle}
       onKeyDown={onListKeyDown}
     >
+      <SubtitleListHeader columns={columns} />
       <Menu
         opened={menu !== null}
         onChange={(opened) => {
@@ -372,9 +445,15 @@ export const SubtitleList = ({
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
+      {visible.length === 0 && (
+        <div className="subtitle-list-empty">
+          No subtitles match the filter.
+        </div>
+      )}
       <Virtuoso
         ref={listRef}
-        data={events}
+        className="subtitle-list-rows"
+        data={visible}
         context={context}
         scrollerRef={(element) => {
           scrollerRef.current = element instanceof HTMLElement ? element : null;

@@ -1,6 +1,7 @@
 import { SubtitlePanel } from "../../../components/editor/SubtitlePanel";
 import { scriptAtom } from "../../../state/script";
 import { useAtomValue } from "jotai";
+import { useMemo } from "react";
 import type { SubtitleEditing } from "../hooks/useSubtitleEditing";
 
 type TextEditorGroupProps = {
@@ -10,6 +11,13 @@ type TextEditorGroupProps = {
 /** Text Editor group: text, timing and style fields for the active subtitle. */
 export const TextEditorGroup = ({ editing }: TextEditorGroupProps) => {
   const script = useAtomValue(scriptAtom);
+  const actorNames = useMemo(
+    () =>
+      [
+        ...new Set(script.events.map((event) => event.name).filter(Boolean)),
+      ].sort((a, b) => a.localeCompare(b)),
+    [script.events],
+  );
 
   return (
     <div className="editor-layout-panel">
@@ -19,6 +27,8 @@ export const TextEditorGroup = ({ editing }: TextEditorGroupProps) => {
         selectedStyle={editing.selectedStyle}
         onStyleChange={editing.setStyleForSelection}
         onChange={editing.patchActive}
+        onSelectionChange={editing.patchSelection}
+        actorNames={actorNames}
         onStepSelection={editing.stepSelection}
       />
     </div>

@@ -601,9 +601,30 @@ button:disabled,
 .subtitle-list {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-md);
   overflow: hidden;
+}
+
+/* Virtuoso needs a definite height; the flex column gives it whatever the header leaves. */
+.subtitle-list-rows {
+  flex: 1;
+  min-height: 0;
+}
+
+.subtitle-list-header {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+  background: var(--mantine-color-default);
+  white-space: nowrap;
+}
+
+.subtitle-list-header:hover {
+  background: var(--mantine-color-default);
 }
 
 .subtitle-list-empty {
@@ -614,10 +635,10 @@ button:disabled,
 
 .subtitle-row {
   display: grid;
-  grid-template-columns: 28px 32px 28px 96px 96px 88px 48px 48px 48px 80px minmax(
-      0,
-      1fr
-    );
+  grid-template-columns: var(
+    --subtitle-row-columns,
+    28px 32px 28px 96px 96px 88px 48px 48px 48px 80px minmax(0, 1fr)
+  );
   gap: 8px;
   align-items: center;
   padding: 6px 10px;
@@ -651,6 +672,11 @@ button:disabled,
 .subtitle-row-drag-handle:active {
   cursor: grabbing;
 }
+
+.subtitle-row-drag-handle:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
 .subtitle-row.selected {
   background: var(--mantine-color-blue-light);
 }
@@ -658,6 +684,11 @@ button:disabled,
 /* Unselected subtitles that overlap the selection in time. */
 .subtitle-row.overlap {
   background: var(--mantine-color-yellow-light);
+}
+
+/* The line under the playhead gets an accent bar, which stays visible over the selection colour. */
+.subtitle-row.current {
+  box-shadow: inset 3px 0 0 var(--mantine-color-green-6);
 }
 
 .subtitle-row.drop-target {
@@ -676,6 +707,11 @@ button:disabled,
 
 .subtitle-row-comment {
   font-style: italic;
+}
+
+.subtitle-row-style {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .subtitle-row-time,
@@ -758,4 +794,39 @@ button:disabled,
 .subtitle-fields > * {
   flex: 1 1 0;
   min-width: 0;
+}
+
+/* Layer and margins are short numbers; actor and effect share the remaining width. */
+/* The labels add their own leading above the inputs, so the row is pulled up to match the gap between the rows above. */
+.subtitle-line-fields {
+  min-width: 0;
+  margin-top: -6px;
+}
+
+.subtitle-line-number {
+  flex: 0 0 64px;
+}
+
+.subtitle-line-text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.subtitle-list-filter {
+  margin-bottom: var(--mantine-spacing-xs);
+}
+
+.subtitle-list-filter-query {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.subtitle-list-filter-styles {
+  flex: 0 1 220px;
+  min-width: 140px;
+}
+
+/* Zoomed video scrolls inside its frame; the overlays scroll with it. */
+.editor-media-frame.zoomed {
+  overflow: auto;
 }

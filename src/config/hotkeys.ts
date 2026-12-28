@@ -206,6 +206,36 @@ export const HOTKEYS = [
     category: "Playback",
     keys: ["r"],
   },
+  {
+    id: "playback.playBefore",
+    label: "Play 500 ms before start",
+    category: "Playback",
+    keys: ["q"],
+  },
+  {
+    id: "playback.playAfter",
+    label: "Play 500 ms after end",
+    category: "Playback",
+    keys: ["w"],
+  },
+  {
+    id: "playback.playFirst",
+    label: "Play first 500 ms",
+    category: "Playback",
+    keys: ["e"],
+  },
+  {
+    id: "playback.playLast",
+    label: "Play last 500 ms",
+    category: "Playback",
+    keys: ["d"],
+  },
+  {
+    id: "timing.commitNext",
+    label: "Commit and go to next line",
+    category: "Subtitles",
+    keys: ["g"],
+  },
 
   {
     id: "nav.framePrev",
@@ -254,6 +284,12 @@ export const HOTKEYS = [
     label: "Go to subtitle end",
     category: "Navigation",
     keys: ["mod+2"],
+  },
+  {
+    id: "nav.goTo",
+    label: "Go to line or time",
+    category: "Navigation",
+    keys: ["mod+g"],
   },
 
   {

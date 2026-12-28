@@ -20,6 +20,7 @@ import { usePlayheadMs } from "../../state/playhead";
 import { typesettingModeAtom } from "../../state/typesetting";
 
 import { formatAssTimeMs } from "../../utils/ass/ass";
+import { VideoOptionsMenu } from "./VideoOptionsMenu";
 import { Hint } from "./Hint";
 
 const PLAYBACK_RATES = ["0.5", "0.75", "1", "1.25", "1.5", "2"];
@@ -264,6 +265,7 @@ export const MediaControls = ({
             <Move size={18} />
           </ActionIcon>
         </Hint>
+        <VideoOptionsMenu />
       </Group>
     </>
   );

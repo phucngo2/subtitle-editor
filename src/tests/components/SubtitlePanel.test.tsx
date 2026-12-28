@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SubtitlePanel } from "../../components/editor/SubtitlePanel";
 import { theme } from "../../config/theme";
 import { spellCheckAtom } from "../../state/spellCheck";
+import { showLineFieldsAtom } from "../../state/subtitleStats";
 import { createSubtitleItem, formatAssTimeMs } from "../../utils/ass/ass";
 import type { SubtitleItem } from "../../utils/ass/types";
 
@@ -27,6 +28,8 @@ const renderPanel = (
     selectedStyle: "Default",
     onStyleChange: vi.fn(),
     onChange: vi.fn(),
+    onSelectionChange: vi.fn(),
+    actorNames: ["Alice"],
     onStepSelection: vi.fn(),
     ...overrides,
   };
@@ -155,5 +158,38 @@ describe("SubtitlePanel", () => {
     fireEvent.click(await screen.findByRole("option", { name: "Sans" }));
 
     expect(onStyleChange).toHaveBeenCalledWith("Sans");
+  });
+
+  it("hides the layer, actor, effect and margin fields when turned off", () => {
+    getDefaultStore().set(showLineFieldsAtom, false);
+    renderPanel();
+
+    expect(screen.queryByLabelText("Layer")).toBeNull();
+    expect(screen.queryByLabelText("Vert")).toBeNull();
+    getDefaultStore().set(showLineFieldsAtom, true);
+  });
+
+  it("applies actor, effect and margin edits to the selection", () => {
+    const { onSelectionChange } = renderPanel();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Actor" }), {
+      target: { value: "Bob" },
+    });
+    fireEvent.change(screen.getByLabelText("Effect"), {
+      target: { value: "Banner;10" },
+    });
+    fireEvent.change(screen.getByLabelText("Vert"), {
+      target: { value: "40" },
+    });
+
+    expect(onSelectionChange).toHaveBeenCalledWith({ name: "Bob" }, "name:a");
+    expect(onSelectionChange).toHaveBeenCalledWith(
+      { effect: "Banner;10" },
+      "effect:a",
+    );
+    expect(onSelectionChange).toHaveBeenCalledWith(
+      { marginV: 40 },
+      "marginV:a",
+    );
   });
 });

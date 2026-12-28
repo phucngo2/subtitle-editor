@@ -29,6 +29,51 @@ export const getVideoViewport = (
   };
 };
 
+/**
+ * The size the picture is shown at. The editor sets `data-display-width` and `data-display-height`
+ * on the video for an aspect ratio override, audio-only media or a dummy video; otherwise it is the
+ * intrinsic size.
+ */
+export const videoDisplaySize = (video: HTMLVideoElement) => {
+  const width = Number(video.dataset.displayWidth);
+  const height = Number(video.dataset.displayHeight);
+  return width > 0 && height > 0
+    ? { width, height }
+    : { width: video.videoWidth, height: video.videoHeight };
+};
+
+/** Sample rate of generated silent tracks. Low, since only the duration matters. */
+const SILENT_SAMPLE_RATE = 8000;
+
+/** A silent 8-bit mono WAV file. It gives a dummy video a playable time base. */
+export const createSilentWav = (durationMs: number): Blob => {
+  const samples = Math.max(
+    1,
+    Math.round((durationMs / 1000) * SILENT_SAMPLE_RATE),
+  );
+  const header = new DataView(new ArrayBuffer(44));
+  const writeText = (offset: number, text: string) => {
+    for (let i = 0; i < text.length; i++)
+      header.setUint8(offset + i, text.charCodeAt(i));
+  };
+  writeText(0, "RIFF");
+  header.setUint32(4, 36 + samples, true);
+  writeText(8, "WAVE");
+  writeText(12, "fmt ");
+  header.setUint32(16, 16, true);
+  header.setUint16(20, 1, true); // PCM
+  header.setUint16(22, 1, true); // mono
+  header.setUint32(24, SILENT_SAMPLE_RATE, true);
+  header.setUint32(28, SILENT_SAMPLE_RATE, true); // bytes per second
+  header.setUint16(32, 1, true); // block align
+  header.setUint16(34, 8, true); // bits per sample
+  writeText(36, "data");
+  header.setUint32(40, samples, true);
+  // 8-bit PCM is unsigned, so silence is the midpoint 128.
+  const data = new Uint8Array(samples).fill(128);
+  return new Blob([header.buffer, data], { type: "audio/wav" });
+};
+
 /** Averages all channels into one array. */
 const mixToMono = (channels: Float32Array[]): Float32Array => {
   const length = channels[0]?.length ?? 0;

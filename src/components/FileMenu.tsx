@@ -5,6 +5,7 @@ import {
   FilePlus,
   FileText,
   FileUp,
+  Clapperboard,
   Files,
   FolderOpen,
   Save,
@@ -12,16 +13,27 @@ import {
 import { useSaveDocument } from "../hooks/useSaveDocument";
 import { useHotkeyLabels } from "../hooks/useHotkeyLabels";
 import { pendingMediaFileAtom } from "../state/media";
-import { importScriptAtom, isDirtyAtom, newScriptAtom } from "../state/script";
+import {
+  importScriptAtom,
+  isDirtyAtom,
+  newScriptAtom,
+  scriptAtom,
+} from "../state/script";
 import { dialogAtom } from "../state/ui";
-import { parseAss } from "../utils/ass/ass";
+import { createEmptyScript, parseAss } from "../utils/ass/ass";
+import {
+  parseCueScript,
+  SUBTITLE_IMPORT_ACCEPT,
+  subtitleFormatOf,
+} from "../utils/ass/cues";
 import { notify } from "../utils/notify";
 import { MEDIA_ACCEPT } from "../utils/pickFile";
 import { MenuShortcut } from "./MenuShortcut";
 
-/** The File menu: New, Open media, Import .ass, Save As, Save and Export Text. It reports through toasts. */
+/** The File menu: New, Open media, Import subtitles (.ass, .srt, .vtt), Save As, Save and Export Text. It reports through toasts. */
 export const FileMenu = () => {
   const isDirty = useAtomValue(isDirtyAtom);
+  const script = useAtomValue(scriptAtom);
   const setPendingMedia = useSetAtom(pendingMediaFileAtom);
   const setDialog = useSetAtom(dialogAtom);
 
@@ -39,7 +51,16 @@ export const FileMenu = () => {
   const handleImport = async (file: File | null) => {
     if (!file) return;
     try {
-      const parsed = parseAss(await file.text());
+      const content = await file.text();
+      const format = subtitleFormatOf(file.name) ?? "ass";
+      // SRT and WebVTT carry no styles, so their lines use the current style library.
+      const parsed =
+        format === "ass"
+          ? parseAss(content)
+          : parseCueScript(content, format, {
+              ...createEmptyScript(),
+              styles: script.styles,
+            });
       importScript(parsed);
       notify(`Imported ${file.name} (${parsed.events.length} subtitles)`);
     } catch (error) {
@@ -80,6 +101,12 @@ export const FileMenu = () => {
             </Menu.Item>
           )}
         </FileButton>
+        <Menu.Item
+          leftSection={<Clapperboard size={16} aria-hidden="true" />}
+          onClick={() => setDialog("dummyVideo")}
+        >
+          Open dummy video
+        </Menu.Item>
         <Menu.Divider />
         <Menu.Label>Save</Menu.Label>
         <Menu.Item
@@ -99,13 +126,13 @@ export const FileMenu = () => {
         </Menu.Item>
         <Menu.Divider />
         <Menu.Label>Import / Export</Menu.Label>
-        <FileButton onChange={handleImport} accept=".ass">
+        <FileButton onChange={handleImport} accept={SUBTITLE_IMPORT_ACCEPT}>
           {(props) => (
             <Menu.Item
               {...props}
               leftSection={<FileUp size={16} aria-hidden="true" />}
             >
-              Import .ass
+              Import subtitles
             </Menu.Item>
           )}
         </FileButton>

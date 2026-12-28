@@ -15,10 +15,11 @@ export const setPlayheadMs = (ms: number): void => {
   listeners.forEach((listener) => listener());
 };
 
-const subscribe = (listener: () => void): (() => void) => {
+/** Calls `listener` whenever the playhead moves. Returns the unsubscribe function. */
+export const subscribePlayhead = (listener: () => void): (() => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
 
 export const usePlayheadMs = (): number =>
-  useSyncExternalStore(subscribe, getPlayheadMs, getPlayheadMs);
+  useSyncExternalStore(subscribePlayhead, getPlayheadMs, getPlayheadMs);

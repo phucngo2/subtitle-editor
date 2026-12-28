@@ -20,3 +20,12 @@ export const rulerDivisionsAtom = atomWithStorage<number>(
   "editor.rulerDivisions",
   DEFAULT_RULER_DIVISIONS,
 );
+
+/** Keeps the playhead in view: the timeline pages along and the list follows the line being played. */
+export const autoScrollAtom = atomWithStorage("editor.autoScroll", true);
+
+/** Plays a line when Commit moves to it, like Aegisub's audio timing mode. */
+export const autoPlayOnCommitAtom = atomWithStorage(
+  "editor.autoPlayOnCommit",
+  true,
+);

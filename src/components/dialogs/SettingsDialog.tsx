@@ -23,12 +23,16 @@ import { controlSizeAtom, textSizeAtom } from "../../state/controlSize";
 import { cpsThresholdsAtom } from "../../state/cps";
 import { hotkeyOverridesAtom } from "../../state/hotkeys";
 import { spellCheckAtom } from "../../state/spellCheck";
+import { listColumnsAtom } from "../../state/subtitleList";
 import {
   showCharacterCountAtom,
   showCpsAtom,
+  showLineFieldsAtom,
   showLongestLineAtom,
 } from "../../state/subtitleStats";
 import {
+  autoPlayOnCommitAtom,
+  autoScrollAtom,
   rulerDivisionsAtom,
   showSpectrumAtom,
   showWaveformAtom,
@@ -65,14 +69,14 @@ const SECTIONS: SettingsSection[] = [
   {
     id: "subtitles",
     label: "Subtitles",
-    description: "Reading speed and spell check",
+    description: "Reading speed, spell check and list columns",
     icon: Captions,
     Content: SubtitleSettings,
   },
   {
     id: "timeline",
     label: "Timeline",
-    description: "Waveform, spectrum and ruler",
+    description: "Waveform, ruler and timing",
     icon: AudioWaveform,
     Content: TimelineSettings,
   },
@@ -113,12 +117,16 @@ export const SettingsDialog = () => {
       store.set(showCharacterCountAtom, RESET);
       store.set(showLongestLineAtom, RESET);
       store.set(showCpsAtom, RESET);
+      store.set(showLineFieldsAtom, RESET);
       store.set(spellCheckAtom, RESET);
+      store.set(listColumnsAtom, RESET);
     },
     timeline: () => {
       store.set(showWaveformAtom, RESET);
       store.set(showSpectrumAtom, RESET);
       store.set(rulerDivisionsAtom, RESET);
+      store.set(autoScrollAtom, RESET);
+      store.set(autoPlayOnCommitAtom, RESET);
     },
     hotkeys: () => {
       store.set(hotkeyOverridesAtom, RESET);

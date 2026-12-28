@@ -19,6 +19,14 @@ export const setSubtitleStyle = (
 ): SubtitleItem[] =>
   events.map((event) => (ids.has(event.id) ? { ...event, style } : event));
 
+/** Applies the same field changes to every subtitle in `ids`. */
+export const patchEvents = (
+  events: SubtitleItem[],
+  ids: Set<string>,
+  patch: Partial<Omit<SubtitleItem, "id">>,
+): SubtitleItem[] =>
+  events.map((event) => (ids.has(event.id) ? { ...event, ...patch } : event));
+
 /**
  * Ids of unselected subtitles whose time range overlaps any selected subtitle.
  * Selected time ranges are merged first, so each lookup is a binary search.
@@ -559,4 +567,46 @@ export const colorTags = (hex: string): [string, string] | null => {
   const bgr =
     `${rgb.slice(4, 6)}${rgb.slice(2, 4)}${rgb.slice(0, 2)}`.toUpperCase();
   return [`{\\c&H${bgr}&}`, "{\\c}"];
+};
+
+export type SubtitleFilter = {
+  query: string;
+  /** Empty means every style. */
+  styles: string[];
+  hideComments: boolean;
+};
+
+export const isFilterActive = (filter: SubtitleFilter): boolean =>
+  filter.query.trim() !== "" || filter.styles.length > 0 || filter.hideComments;
+
+/** Subtitles matching the filter. The query matches the visible text, actor or effect, ignoring case. */
+export const filterSubtitles = (
+  events: SubtitleItem[],
+  filter: SubtitleFilter,
+): SubtitleItem[] => {
+  if (!isFilterActive(filter)) return events;
+  const query = filter.query.trim().toLocaleLowerCase();
+  const styles = new Set(filter.styles);
+  return events.filter(
+    (event) =>
+      !(filter.hideComments && event.comment) &&
+      (styles.size === 0 || styles.has(event.style)) &&
+      (!query ||
+        [plainSubtitleText(event.text), event.name, event.effect].some(
+          (field) => field.toLocaleLowerCase().includes(query),
+        )),
+  );
+};
+
+/** Shows ASS line breaks (\N) as real newlines for editing. */
+export const assTextToDisplay = (text: string): string =>
+  text.replace(/\\[Nn]/g, "\n");
+
+/**
+ * Replaces a line's visible text with a translation, keeping the override blocks at its start
+ * (such as `{\an8}` or `{\pos(...)}`) so the typesetting survives. Newlines become \N.
+ */
+export const replaceVisibleText = (original: string, translation: string) => {
+  const leadingTags = /^(?:\{[^}]*\})*/.exec(original)?.[0] ?? "";
+  return leadingTags + translation.trim().replace(/\r?\n/g, "\\N");
 };

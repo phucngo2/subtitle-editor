@@ -1,11 +1,13 @@
 import {
   ActionIcon,
+  Autocomplete,
   Button,
   Checkbox,
   CloseButton,
   ColorInput,
   createTheme,
   Group,
+  InputWrapper,
   MultiSelect,
   NumberInput,
   PasswordInput,
@@ -47,10 +49,13 @@ export const createAppTheme = (
       SegmentedControl: SegmentedControl.extend({ defaultProps: COMPACT_SIZE }),
       Switch: Switch.extend({ defaultProps: COMPACT_SIZE }),
       TextInput: TextInput.extend({ defaultProps: COMPACT_SIZE }),
+      // Bare wrappers (such as the Comment switch's label) match the labels of the inputs beside them.
+      InputWrapper: InputWrapper.extend({ defaultProps: COMPACT_SIZE }),
       NumberInput: NumberInput.extend({ defaultProps: COMPACT_SIZE }),
       PasswordInput: PasswordInput.extend({ defaultProps: COMPACT_SIZE }),
       Textarea: Textarea.extend({ defaultProps: COMPACT_SIZE }),
       MultiSelect: MultiSelect.extend({ defaultProps: COMPACT_SIZE }),
+      Autocomplete: Autocomplete.extend({ defaultProps: COMPACT_SIZE }),
       Select: Select.extend({
         defaultProps: {
           ...COMPACT_SIZE,

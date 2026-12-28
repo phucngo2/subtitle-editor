@@ -13,7 +13,8 @@ import {
   showKeyframesAtom,
   snapToKeyframesAtom,
 } from "../../state/keyframes";
-import { getPlayheadMs } from "../../state/playhead";
+import { getPlayheadMs, subscribePlayhead } from "../../state/playhead";
+import { autoScrollAtom } from "../../state/timelineDisplay";
 import {
   DEFAULT_RULER_DIVISIONS,
   type RulerDivisions,
@@ -53,6 +54,10 @@ const SUBTITLE_LANE_TOP =
   RULER_HEIGHT + (TRACK_HEIGHT - RULER_HEIGHT - BLOCK_HEIGHT) / 2;
 const SUBTITLE_LANE_BOTTOM = SUBTITLE_LANE_TOP + BLOCK_HEIGHT;
 const BLOCK_OVERSCAN_PX = 200;
+/** Auto-scroll pages the view once the playhead gets this close to the right edge. */
+const AUTO_SCROLL_EDGE_PX = 24;
+/** After paging, the playhead sits this far into the view, so the coming audio is visible. */
+const AUTO_SCROLL_LEAD = 0.1;
 /** Peak opacity of the spectrum colour; the wave is drawn on top of it. */
 const SPECTRUM_MAX_ALPHA = 0.85;
 /** A drag shorter than this on empty space counts as a click and seeks instead of drawing. */
@@ -181,6 +186,22 @@ export const Waveform = ({
     onTimingChange,
     onZoomBy,
   };
+
+  // Pages the view when the playhead leaves it, so playback and seeks elsewhere stay visible.
+  const autoScroll = useAtomValue(autoScrollAtom);
+  useEffect(() => {
+    if (!autoScroll) return;
+    return subscribePlayhead(() => {
+      const el = scrollRef.current;
+      if (!el || drag.current) return;
+      const x = msToPx(getPlayheadMs(), latest.current.pxPerSecond);
+      const visible =
+        x >= el.scrollLeft &&
+        x <= el.scrollLeft + el.clientWidth - AUTO_SCROLL_EDGE_PX;
+      if (!visible)
+        el.scrollLeft = Math.max(0, x - el.clientWidth * AUTO_SCROLL_LEAD);
+    });
+  }, [autoScroll]);
 
   // The ruler always spans the viewport, even when the media is shorter than the visible area.
   const trackWidth = Math.max(msToPx(durationMs, pxPerSecond), viewportWidth);

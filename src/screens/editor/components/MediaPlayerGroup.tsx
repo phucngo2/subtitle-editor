@@ -2,10 +2,22 @@ import { Badge } from "@mantine/core";
 import { SubtitlePreview } from "../../../components/editor/SubtitlePreview";
 import { MediaControls } from "../../../components/editor/MediaControls";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useEffect, type MouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
 import { pickedColorAtom, pickingColorAtom } from "../../../state/colorPicker";
 import { dialogAtom } from "../../../state/ui";
-import { videoResolutionAtom } from "../../../state/media";
+import {
+  dummyVideoAtom,
+  videoAspectAtom,
+  videoResolutionAtom,
+  videoZoomAtom,
+} from "../../../state/media";
+import { getVideoViewport } from "../../../utils/editor/media";
 import { scriptAtom } from "../../../state/script";
 import { typesettingModeAtom } from "../../../state/typesetting";
 import { sampleVideoColor } from "../../../utils/color/eyedropper";
@@ -24,11 +36,66 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
   const [picking, setPicking] = useAtom(pickingColorAtom);
   const setPicked = useSetAtom(pickedColorAtom);
   const setDialog = useSetAtom(dialogAtom);
-  const setVideoResolution = useSetAtom(videoResolutionAtom);
+  const [videoResolution, setVideoResolution] = useAtom(videoResolutionAtom);
+  const zoom = useAtomValue(videoZoomAtom);
+  const aspect = useAtomValue(videoAspectAtom);
+  const dummy = useAtomValue(dummyVideoAtom);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
   const setScript = useSetAtom(scriptAtom);
   const typesetting = useAtomValue(typesettingModeAtom);
   const { mediaRef, mediaUrl, mediaDurationMs } = media;
   const activeItem = editing.activeItem;
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const measure = () =>
+      setFrameSize({ width: frame.clientWidth, height: frame.clientHeight });
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+
+  // The picture's display size: a dummy video's size, the video's own size, or the script
+  // resolution for audio-only media, so subtitles can still be previewed and typeset.
+  const isDummy = dummy !== null && dummy.file === media.mediaFile;
+  const source = isDummy
+    ? { width: dummy.width, height: dummy.height }
+    : videoResolution
+      ? { width: videoResolution.x, height: videoResolution.y }
+      : {
+          width: Number(script.info.PlayResX) || 1920,
+          height: Number(script.info.PlayResY) || 1080,
+        };
+  const display = aspect
+    ? { width: source.height * aspect, height: source.height }
+    : source;
+  const fit = getVideoViewport(
+    frameSize.width,
+    frameSize.height,
+    display.width,
+    display.height,
+  );
+  // The video element is sized to the zoomed picture, so overlays that follow it line up.
+  // Above 100% the frame scrolls.
+  const videoStyle: CSSProperties | undefined = fit
+    ? {
+        inset: "auto",
+        width: fit.width * zoom,
+        height: fit.height * zoom,
+        left: Math.max(0, (frameSize.width - fit.width * zoom) / 2),
+        top: Math.max(0, (frameSize.height - fit.height * zoom) / 2),
+        objectFit: "fill",
+        // Tailwind's preflight caps media at the container width, which would squash a zoomed picture.
+        maxWidth: "none",
+        background: isDummy ? dummy.color : undefined,
+        cursor: picking ? "crosshair" : undefined,
+      }
+    : picking
+      ? { cursor: "crosshair" }
+      : undefined;
 
   const commitActiveText = (text: string) => {
     if (!activeItem) return;
@@ -72,14 +139,19 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
   return (
     <div className="editor-layout-video">
       {/* The subtitle canvas is positioned against the video's offset, so both share this frame. */}
-      <div className="editor-media-frame">
+      <div
+        ref={frameRef}
+        className={["editor-media-frame", zoom > 1 ? "zoomed" : ""].join(" ")}
+      >
         {mediaUrl ? (
           <video
             ref={mediaRef}
             className="editor-media"
             src={mediaUrl}
             playsInline
-            style={picking ? { cursor: "crosshair" } : undefined}
+            data-display-width={display.width}
+            data-display-height={display.height}
+            style={videoStyle}
             onClick={handleVideoClick}
             onLoadedMetadata={(e) => {
               const video = e.currentTarget;
