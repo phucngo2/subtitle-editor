@@ -32,6 +32,7 @@ import {
 import { MIN_SUBTITLE_MS } from "../../utils/editor/timeline";
 import { IconButton } from "../IconButton";
 import { ColorPopover } from "./ColorPopover";
+import { FuriganaPopover } from "./FuriganaPopover";
 import { HighlightedTextarea } from "./HighlightedTextarea";
 import { TIME_FIELD_WIDTH, TimeField } from "./TimeField";
 
@@ -265,6 +266,13 @@ export const SubtitlePanel = ({
             <ColorPopover
               disabled={!item}
               onApply={(open, close) => applyWrap(open, close)}
+            />
+            <FuriganaPopover
+              disabled={!item}
+              textareaRef={textRef}
+              text={item?.text ?? ""}
+              durationMs={item ? item.end - item.start : 0}
+              onCommit={(text) => onChange({ text })}
             />
           </Group>
         </Group>

@@ -11,6 +11,7 @@ import { TextEditorGroup } from "../../screens/editor/components/TextEditorGroup
 import { TimelineGroup } from "../../screens/editor/components/TimelineGroup";
 import type { MediaPlayback } from "../../screens/editor/hooks/useMediaPlayback";
 import type { SubtitleEditing } from "../../screens/editor/hooks/useSubtitleEditing";
+import type { KaraokeTap } from "../../screens/editor/hooks/useKaraokeTap";
 import type { Timeline } from "../../screens/editor/hooks/useTimeline";
 import { createEmptyScript } from "../../utils/ass/ass";
 
@@ -99,6 +100,17 @@ const makeTimeline = (overrides: Partial<Timeline> = {}) =>
     ...overrides,
   }) as unknown as Timeline;
 
+const makeTap = () =>
+  ({
+    session: null,
+    start: vi.fn(),
+    mark: vi.fn(),
+    undo: vi.fn(),
+    apply: vi.fn(),
+    cancel: vi.fn(),
+    replay: vi.fn(),
+  }) as unknown as KaraokeTap;
+
 const withProviders = (ui: ReactElement, store = createStore()) => (
   <Provider store={store}>
     <MantineProvider theme={theme}>{ui}</MantineProvider>
@@ -171,6 +183,7 @@ describe("editor layout groups", () => {
             media={media}
             editing={editing}
             timeline={makeTimeline()}
+            tap={makeTap()}
           />,
         ),
       );
@@ -192,6 +205,7 @@ describe("editor layout groups", () => {
             media={makeMedia()}
             editing={makeEditing({ selectedIds: ["a", "b"] })}
             timeline={makeTimeline()}
+            tap={makeTap()}
           />,
         ),
       );
@@ -210,6 +224,7 @@ describe("editor layout groups", () => {
             media={makeMedia()}
             editing={editing}
             timeline={makeTimeline()}
+            tap={makeTap()}
           />,
         ),
       );

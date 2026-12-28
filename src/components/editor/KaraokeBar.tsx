@@ -7,7 +7,18 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import { Check, Eraser, MicVocal, Scaling, X } from "lucide-react";
+import {
+  Check,
+  Eraser,
+  Flag,
+  Hand,
+  MicVocal,
+  Play,
+  Scaling,
+  Undo2,
+  X,
+} from "lucide-react";
+import { useHotkeyLabels } from "../../hooks/useHotkeyLabels";
 import { useEffect, useState, type MouseEvent } from "react";
 import type { SubtitleItem } from "../../utils/ass/types";
 import {
@@ -39,6 +50,20 @@ type KaraokeBarProps = {
   /** Writes the line text; `coalesceKey` merges consecutive edits of one field into one undo step. */
   onCommit: (text: string, coalesceKey?: string) => void;
   onPlay: (range: { start: number; end: number }) => void;
+  /** Tap timing: play the line and mark where each syllable ends. */
+  tap?: KaraokeTapControls;
+  /** Tap timing needs media to play. */
+  canTap?: boolean;
+};
+
+export type KaraokeTapControls = {
+  session: { lineId: string; endsMs: number[] } | null;
+  start: (item: SubtitleItem) => void;
+  mark: () => void;
+  undo: () => void;
+  apply: () => void;
+  cancel: () => void;
+  replay: () => void;
 };
 
 const TAGS: { value: KaraokeTag; label: string }[] = [
@@ -66,6 +91,10 @@ const seconds = (cs: number) => `${(cs / 100).toFixed(2)} s`;
 /** The `\-name` set on this syllable itself, not inherited from an earlier one. */
 const ownFx = (tags: string) => /\\-([^\\}]*)/.exec(tags)?.[1] ?? "";
 
+/** A syllable's furigana reading, or an empty string. */
+const furiOf = (text: string) =>
+  visibleText(text).split(/[|｜]/)[1]?.trim() ?? "";
+
 /** Main text of a syllable, without furigana. */
 const mainText = (text: string) => visibleText(text).split(/[|｜]/, 1)[0];
 
@@ -81,24 +110,41 @@ export const KaraokeBar = ({
   item,
   onCommit,
   onPlay,
+  tap,
+  canTap = false,
 }: KaraokeBarProps) => {
   const [selection, setSelection] = useState({ from: 0, to: 0 });
   const [draft, setDraft] = useState<KaraokeLine | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const hotkey = useHotkeyLabels();
+  const markShortcut = hotkey("karaoke.tapMark");
+  const undoShortcut = hotkey("karaoke.tapUndo");
   const itemId = item?.id;
   useEffect(() => {
     setSelection({ from: 0, to: 0 });
     setDraft(null);
   }, [itemId, enabled]);
+  // A tap session belongs to one line in karaoke mode; leaving either ends it without changes.
+  const tapLineId = tap?.session?.lineId;
+  useEffect(() => {
+    if (tapLineId && (tapLineId !== itemId || !enabled)) tap?.cancel();
+  }, [tapLineId, itemId, enabled]);
 
   const line = item && hasKaraoke(item.text) ? parseKaraoke(item.text) : null;
   const lineCs = item ? Math.round((item.end - item.start) / 10) : 0;
   const splitting = draft !== null && item !== null;
+  const tapping = !!item && tap?.session?.lineId === item.id;
+  const marks = tapping ? (tap?.session?.endsMs ?? []) : [];
   const low = Math.min(selection.from, selection.to);
   const high = Math.max(selection.from, selection.to);
   const count = line?.syllables.length ?? 0;
   const canJoin =
-    enabled && line !== null && !splitting && high > low && high < count;
+    enabled &&
+    line !== null &&
+    !splitting &&
+    !tapping &&
+    high > low &&
+    high < count;
   const canSplit =
     enabled && item !== null && visibleText(item.text).trim() !== "";
 
@@ -137,11 +183,13 @@ export const KaraokeBar = ({
   };
 
   const openMenu = (e: MouseEvent) => {
-    if (!line || splitting) return;
+    if (!line || splitting || tapping) return;
     e.preventDefault();
     setMenu({ x: e.clientX, y: e.clientY });
   };
 
+  // Readings sit above every syllable once any has one, so the row heights line up.
+  const hasFuri = !!line?.syllables.some((syl) => furiOf(syl.text));
   const renderArea = () => {
     if (!enabled || !item) return undefined;
     if (splitting && draft) {
@@ -179,6 +227,22 @@ export const KaraokeBar = ({
           {visibleText(item.text) || "(empty)"} · no syllables yet, press Split
         </Text>
       );
+    if (tapping)
+      return line.syllables.map((syl, index) => (
+        <div
+          key={index}
+          className={`karaoke-segment${index < marks.length ? " marked" : ""}${index === marks.length ? " current" : ""}`}
+        >
+          <span className="karaoke-segment-text">
+            {mainText(syl.text).replace(/ /g, "\u00a0") || "\u00a0"}
+          </span>
+          <span className="karaoke-segment-meta">
+            {index < marks.length
+              ? `${(marks[index] / 1000).toFixed(2)} s`
+              : "–"}
+          </span>
+        </div>
+      ));
     return line.syllables.map((syl, index) => (
       <button
         key={index}
@@ -187,6 +251,11 @@ export const KaraokeBar = ({
         title={`${syl.duration} cs${ownFx(syl.tags) ? ` · fx ${ownFx(syl.tags)}` : ""}`}
         onClick={(e) => selectSyllable(index, e.shiftKey)}
       >
+        {hasFuri && (
+          <span className="karaoke-segment-furi">
+            {furiOf(syl.text) || "\u00a0"}
+          </span>
+        )}
         <span className="karaoke-segment-text">
           {mainText(syl.text).replace(/ /g, "\u00a0") || "\u00a0"}
         </span>
@@ -211,7 +280,51 @@ export const KaraokeBar = ({
         >
           Karaoke
         </Button>
-        {splitting ? (
+        {tapping && tap ? (
+          <>
+            <Button
+              variant="default"
+              leftSection={<Play size={16} aria-hidden="true" />}
+              title="Play the line again from its start"
+              onClick={tap.replay}
+            >
+              Replay
+            </Button>
+            <Button
+              leftSection={<Flag size={16} aria-hidden="true" />}
+              title={`Mark the end of the current syllable${markShortcut ? ` (${markShortcut})` : ""}`}
+              disabled={marks.length >= count}
+              onClick={tap.mark}
+            >
+              Mark
+            </Button>
+            <Button
+              variant="default"
+              leftSection={<Undo2 size={16} aria-hidden="true" />}
+              title={`Undo the last mark${undoShortcut ? ` (${undoShortcut})` : ""}`}
+              disabled={marks.length === 0}
+              onClick={tap.undo}
+            >
+              Undo
+            </Button>
+            <Button
+              variant="default"
+              leftSection={<X size={16} aria-hidden="true" />}
+              title="Stop tap timing without changing the line"
+              onClick={tap.cancel}
+            >
+              Cancel
+            </Button>
+            <Button
+              leftSection={<Check size={16} aria-hidden="true" />}
+              title="Write the marked timing to the line. Unmarked syllables share the time left."
+              disabled={marks.length === 0}
+              onClick={tap.apply}
+            >
+              Apply
+            </Button>
+          </>
+        ) : splitting ? (
           <>
             <Button
               variant="default"
@@ -254,6 +367,21 @@ export const KaraokeBar = ({
             >
               Split
             </Button>
+            {tap && (
+              <Button
+                variant="default"
+                leftSection={<Hand size={16} aria-hidden="true" />}
+                disabled={!canSplit || !canTap}
+                title={
+                  canTap
+                    ? "Time by ear: the line plays and you mark where each syllable ends"
+                    : "Open media to time syllables by ear"
+                }
+                onClick={() => item && tap.start(item)}
+              >
+                Tap
+              </Button>
+            )}
           </>
         )}
         <div
@@ -327,7 +455,14 @@ export const KaraokeBar = ({
         </Group>
       )}
 
-      {enabled && !splitting && line && syllable && item && (
+      {enabled && tapping && (
+        <Text size="xs" c="dimmed">
+          Press Mark{markShortcut ? ` (${markShortcut})` : ""} as each syllable
+          ends. {marks.length} of {count} marked.
+        </Text>
+      )}
+
+      {enabled && !splitting && !tapping && line && syllable && item && (
         <Group
           className="karaoke-bar-details"
           gap="xs"

@@ -162,6 +162,26 @@ export const splitRomaji = (word: string): string[] => {
 
 export type SplitMode = "words" | "romaji" | "characters";
 
+const wordSegmenter =
+  typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? new Intl.Segmenter(undefined, { granularity: "word" })
+    : null;
+
+/**
+ * Splits a run of text without spaces into words with the browser's word segmenter, so Japanese
+ * and Chinese lines split into words too. Punctuation stays with the word before it. Without
+ * segmenter support the run stays whole.
+ */
+export const splitWords = (run: string): string[] => {
+  if (!wordSegmenter) return [run];
+  const words: string[] = [];
+  for (const { segment, isWordLike } of wordSegmenter.segment(run)) {
+    if (isWordLike || words.length === 0) words.push(segment);
+    else words[words.length - 1] += segment;
+  }
+  return words.length > 0 ? words : [run];
+};
+
 /**
  * Turns plain line text into karaoke with equal syllable durations that add up to the line length.
  * Leading override blocks are kept as the prefix; spaces stay at the end of the syllable before them.
@@ -182,7 +202,7 @@ export const createKaraoke = (
     const space = word.slice(trimmed.length);
     const parts =
       mode === "words"
-        ? [trimmed]
+        ? splitWords(trimmed)
         : mode === "romaji"
           ? splitRomaji(trimmed)
           : Array.from(trimmed);
@@ -479,4 +499,262 @@ export const karaskelSyllables = (
     }
   });
   return { syllables, furigana };
+};
+
+/**
+ * Times syllables from tap marks, like Aegisub's karaoke timing by ear. `endsMs[i]` is where
+ * syllable i ends, from the line start. Marks are clamped so they never go backwards or past the
+ * line, and syllables without a mark share whatever time is left. The total stays the line length.
+ */
+export const applyTapMarks = (
+  line: KaraokeLine,
+  endsMs: number[],
+  lineDurationMs: number,
+): KaraokeLine => {
+  const totalCs = Math.max(0, Math.round(lineDurationMs / 10));
+  const count = line.syllables.length;
+  const marked: number[] = [];
+  let previous = 0;
+  for (const ms of endsMs.slice(0, count)) {
+    const cs = Math.min(totalCs, Math.max(previous, Math.round(ms / 10)));
+    marked.push(cs - previous);
+    previous = cs;
+  }
+  const rest = distribute(
+    totalCs - previous,
+    Math.max(1, count - marked.length),
+  );
+  const durations =
+    marked.length >= count
+      ? // The last syllable runs to the line end, as Aegisub extends it.
+        marked.map((value, i) =>
+          i === count - 1 ? value + totalCs - previous : value,
+        )
+      : [...marked, ...rest.slice(0, count - marked.length)];
+  return {
+    ...line,
+    syllables: line.syllables.map((syl, i) => ({
+      ...syl,
+      duration: durations[i],
+    })),
+  };
+};
+
+// ---- Furigana editing ---------------------------------------------------------------------------
+
+const FURI_SEPARATOR_CHAR = /[|｜]/;
+
+/** Raw offset in `text` where each syllable's text starts, in the same order as parseKaraoke. */
+const syllableTextStarts = (text: string): number[] => {
+  const starts: number[] = [];
+  for (const match of text.matchAll(/\{([^}]*)\}|[^{]+|\{/g)) {
+    const block = match[1];
+    if (block === undefined || !/\\(?:kf|ko|K|k)\d/.test(block)) continue;
+    const end = (match.index ?? 0) + match[0].length;
+    for (const _tag of block.matchAll(KARAOKE_TAG)) starts.push(end);
+  }
+  return starts;
+};
+
+/** Offset of the `|` that starts a syllable's furigana, ignoring override blocks; -1 when it has none. */
+const furiganaSeparator = (sylText: string): number => {
+  let inBlock = false;
+  for (let i = 0; i < sylText.length; i++) {
+    const char = sylText[i];
+    if (char === "{") inBlock = true;
+    else if (char === "}") inBlock = false;
+    else if (!inBlock && FURI_SEPARATOR_CHAR.test(char)) return i;
+  }
+  return -1;
+};
+
+/** Length of a syllable's main text, before any furigana. */
+const mainLength = (sylText: string) => {
+  const separator = furiganaSeparator(sylText);
+  return separator === -1 ? sylText.length : separator;
+};
+
+/** Drops a syllable's furigana but keeps its trailing spaces, so word spacing survives. */
+const withoutFurigana = (sylText: string) => {
+  const separator = furiganaSeparator(sylText);
+  if (separator === -1) return sylText;
+  return sylText.slice(0, separator) + (/\s*$/.exec(sylText)?.[0] ?? "");
+};
+
+/**
+ * Moves a raw offset out of an override block or the middle of an escape such as `\N`, so a
+ * selection edge never cuts through a tag. `forward` moves to the end, otherwise to the start.
+ */
+const snapOffset = (text: string, offset: number, forward: boolean): number => {
+  const open = text.lastIndexOf("{", offset - 1);
+  const close = text.lastIndexOf("}", offset - 1);
+  if (open > close) {
+    const end = text.indexOf("}", offset);
+    if (end !== -1) return forward ? end + 1 : open;
+  }
+  if (text[offset - 1] === "\\" && /[Nnh]/.test(text[offset] ?? ""))
+    return forward ? offset + 1 : offset - 1;
+  return offset;
+};
+
+/** Splits syllable `index` at a raw offset in its text, sharing the time by visible length. */
+const splitAtRaw = (
+  line: KaraokeLine,
+  index: number,
+  at: number,
+): KaraokeLine => {
+  const syl = line.syllables[index];
+  const left = syl.text.slice(0, at);
+  const right = syl.text.slice(at);
+  const leftLength = visibleText(left).length;
+  const total = leftLength + visibleText(right).length;
+  const first =
+    total === 0 ? 0 : Math.round((syl.duration * leftLength) / total);
+  return {
+    ...line,
+    syllables: [
+      ...line.syllables.slice(0, index),
+      { ...syl, duration: first, text: left },
+      { duration: syl.duration - first, tag: syl.tag, tags: "", text: right },
+      ...line.syllables.slice(index + 1),
+    ],
+  };
+};
+
+/** The line as karaoke, with the raw offset where each syllable's text starts in `text`. */
+const karaokeWithOffsets = (text: string, durationMs: number) => {
+  if (hasKaraoke(text))
+    return {
+      line: parseKaraoke(text),
+      starts: syllableTextStarts(text),
+      converted: false,
+    };
+  // A plain line becomes one syllable, so only the selection's edges add splits.
+  const prefix = /^(?:\{[^}]*\})*/.exec(text)?.[0] ?? "";
+  const line: KaraokeLine = {
+    prefix,
+    syllables: [
+      {
+        duration: Math.max(0, Math.round(durationMs / 10)),
+        tag: "k",
+        tags: "",
+        text: text.slice(prefix.length),
+      },
+    ],
+  };
+  return { line, starts: [prefix.length], converted: true };
+};
+
+/**
+ * Gives the text between raw offsets `start` and `end` a furigana reading. The selection becomes
+ * one karaoke syllable written as `main|reading`; a plain line is turned into karaoke first. An
+ * empty reading removes the furigana. Returns null when the selection has no visible text.
+ */
+export const setFurigana = (
+  text: string,
+  start: number,
+  end: number,
+  reading: string,
+  durationMs: number,
+): { text: string; converted: boolean } | null => {
+  const from = snapOffset(text, Math.min(start, end), true);
+  const to = snapOffset(text, Math.max(start, end), false);
+  if (to <= from || visibleText(text.slice(from, to)).trim() === "")
+    return null;
+  const { line, starts, converted } = karaokeWithOffsets(text, durationMs);
+  const count = line.syllables.length;
+  const locate = (offset: number, endEdge: boolean) => {
+    let index = 0;
+    for (let k = 0; k < count; k++)
+      if (endEdge ? starts[k] < offset : starts[k] <= offset) index = k;
+    const main = mainLength(line.syllables[index].text);
+    return { index, at: Math.max(0, Math.min(main, offset - starts[index])) };
+  };
+  const a = locate(from, false);
+  const b = locate(to, true);
+  if (a.index > b.index || (a.index === b.index && a.at >= b.at)) return null;
+
+  let next = line;
+  // Split after the selection first, so the start index stays valid.
+  if (b.at < mainLength(next.syllables[b.index].text))
+    next = splitAtRaw(next, b.index, b.at);
+  let first = a.index;
+  let last = b.index;
+  if (a.at > 0) {
+    next = splitAtRaw(next, a.index, a.at);
+    first += 1;
+    last += 1;
+  }
+  next = {
+    ...next,
+    syllables: next.syllables.map((syl, i) =>
+      i >= first && i <= last
+        ? { ...syl, text: withoutFurigana(syl.text) }
+        : syl,
+    ),
+  };
+  next = joinRange(next, first, last);
+  // Spaces after the selection stay with it, like every other karaoke syllable.
+  const following = next.syllables[first + 1];
+  const leadingSpace = following
+    ? (/^\s+/.exec(following.text)?.[0] ?? "")
+    : "";
+  if (following && leadingSpace) {
+    const moved = [...next.syllables];
+    moved[first] = { ...moved[first], text: moved[first].text + leadingSpace };
+    moved[first + 1] = {
+      ...following,
+      text: following.text.slice(leadingSpace.length),
+    };
+    next = { ...next, syllables: moved };
+  }
+  const syl = next.syllables[first];
+  const trailing = /\s*$/.exec(syl.text)?.[0] ?? "";
+  const clean = reading.trim().replace(/[{}|｜]/g, "");
+  const syllables = [...next.syllables];
+  syllables[first] = {
+    ...syl,
+    text:
+      syl.text.slice(0, syl.text.length - trailing.length) +
+      (clean ? `|${clean}` : "") +
+      trailing,
+  };
+  return { text: serializeKaraoke({ ...next, syllables }), converted };
+};
+
+/**
+ * The furigana syllable under a raw offset, as the raw range of its main text and its reading,
+ * so the cursor alone is enough to edit an existing reading. Null when there is none.
+ */
+export const furiganaAt = (
+  text: string,
+  offset: number,
+): { start: number; end: number; reading: string } | null => {
+  if (!hasKaraoke(text)) return null;
+  const line = parseKaraoke(text);
+  const starts = syllableTextStarts(text);
+  for (let i = 0; i < line.syllables.length; i++) {
+    const sylText = line.syllables[i].text;
+    const separator = furiganaSeparator(sylText);
+    if (separator === -1) continue;
+    if (offset >= starts[i] && offset <= starts[i] + sylText.length) {
+      return {
+        start: starts[i],
+        end: starts[i] + separator,
+        reading: visibleText(sylText.slice(separator + 1)).trim(),
+      };
+    }
+  }
+  return null;
+};
+
+/** Raw offset in ASS text for an offset in the editor, which shows each `\N` as one newline. */
+export const displayToRawOffset = (
+  text: string,
+  displayOffset: number,
+): number => {
+  let raw = 0;
+  for (let shown = 0; shown < displayOffset && raw < text.length; shown++)
+    raw += text[raw] === "\\" && /[Nn]/.test(text[raw + 1] ?? "") ? 2 : 1;
+  return raw;
 };

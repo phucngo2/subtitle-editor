@@ -58,6 +58,15 @@ describe("installGlobalErrorHandlers", () => {
     );
   });
 
+  it("ignores the harmless ResizeObserver loop notice", () => {
+    dispatchError({
+      message: "ResizeObserver loop completed with undelivered notifications.",
+    });
+    dispatchError({ message: "ResizeObserver loop limit exceeded" });
+    expect(show).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it("describes unhandled rejections with strings, objects, and unserializable values", () => {
     dispatchRejection("network down");
     expect(show).toHaveBeenLastCalledWith(

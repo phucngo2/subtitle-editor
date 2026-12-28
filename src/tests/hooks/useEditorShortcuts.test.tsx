@@ -53,6 +53,11 @@ const makeHookArgs = (activeItem: { start: number; end: number } | null) => ({
     patchActive: vi.fn(),
   },
   timeline: { zoomBy: vi.fn() },
+  tap: {
+    session: null as { lineId: string } | null,
+    mark: vi.fn(),
+    undo: vi.fn(),
+  },
 });
 
 type HookArgs = ReturnType<typeof makeHookArgs>;
@@ -242,5 +247,19 @@ describe("useEditorShortcuts", () => {
     hook.unmount();
     press({ key: "ArrowRight" });
     expect(args.media.stepFrameBy).not.toHaveBeenCalled();
+  });
+
+  it("marks and undoes karaoke tap timing only while a session runs", () => {
+    const { args, hook } = setup();
+    expect(press({ key: "m" })).toBe(true);
+    expect(press({ key: "Backspace" })).toBe(true);
+    expect(args.tap.mark).not.toHaveBeenCalled();
+
+    args.tap.session = { lineId: "a" };
+    hook.rerender();
+    press({ key: "m" });
+    press({ key: "Backspace" });
+    expect(args.tap.mark).toHaveBeenCalledTimes(1);
+    expect(args.tap.undo).toHaveBeenCalledTimes(1);
   });
 });

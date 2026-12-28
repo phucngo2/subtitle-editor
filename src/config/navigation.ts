@@ -2,6 +2,8 @@ import {
   Captions,
   Clapperboard,
   Clock,
+  Layers,
+  MoveRight,
   FileText,
   Info,
   LocateFixed,
@@ -42,9 +44,11 @@ export type DialogId =
   | "translation"
   | "fontsCheck"
   | "dummyVideo"
-  | "karaokeEffects";
+  | "karaokeEffects"
+  | "karaokeBulk"
+  | "effects";
 
-type DialogItem = {
+export type DialogItem = {
   id: DialogId;
   label: string;
   icon: LucideIcon;
@@ -57,8 +61,11 @@ export const NAV_ITEMS: DialogItem[] = [
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
-/** Edit menu sections, shown with a label and a divider between them. */
-export const EDIT_GROUPS: { label: string; items: DialogItem[] }[] = [
+/** A labelled menu section; sections are separated by a divider. */
+export type MenuGroup = { label: string; items: DialogItem[] };
+
+/** Edit menu sections. */
+export const EDIT_GROUPS: MenuGroup[] = [
   {
     label: "Text",
     items: [
@@ -98,10 +105,21 @@ export const EDIT_GROUPS: { label: string; items: DialogItem[] }[] = [
   },
   {
     label: "Karaoke",
-    items: [{ id: "karaokeEffects", label: "Karaoke Effects", icon: Sparkles }],
+    items: [
+      { id: "karaokeBulk", label: "Split / Remove Karaoke", icon: Layers },
+      { id: "karaokeEffects", label: "Karaoke Effects", icon: Sparkles },
+    ],
   },
+];
+
+export const EDIT_ITEMS: DialogItem[] = EDIT_GROUPS.flatMap(
+  (group) => group.items,
+);
+
+/** Tools menu sections. */
+export const TOOL_GROUPS: MenuGroup[] = [
   {
-    label: "Tools",
+    label: "Navigate",
     items: [
       {
         id: "goTo",
@@ -109,14 +127,23 @@ export const EDIT_GROUPS: { label: string; items: DialogItem[] }[] = [
         icon: LocateFixed,
         hotkey: "nav.goTo",
       },
-      { id: "fontsCheck", label: "Fonts Checker", icon: Type },
-      { id: "colorPicker", label: "Color Picker", icon: Pipette },
-      { id: "resample", label: "Resolution Resampler", icon: Scaling },
     ],
+  },
+  {
+    label: "Script",
+    items: [
+      { id: "effects", label: "Line Effects", icon: MoveRight },
+      { id: "resample", label: "Resolution Resampler", icon: Scaling },
+      { id: "fontsCheck", label: "Fonts Checker", icon: Type },
+    ],
+  },
+  {
+    label: "Video",
+    items: [{ id: "colorPicker", label: "Color Picker", icon: Pipette }],
   },
 ];
 
-export const EDIT_ITEMS: DialogItem[] = EDIT_GROUPS.flatMap(
+export const TOOL_ITEMS: DialogItem[] = TOOL_GROUPS.flatMap(
   (group) => group.items,
 );
 

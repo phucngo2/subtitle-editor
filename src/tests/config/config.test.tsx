@@ -2,19 +2,23 @@ import { Checkbox, CloseButton, MantineProvider, Select } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { FONT_FAMILIES } from "../../config/fonts";
-import { EDIT_ITEMS, NAV_ITEMS } from "../../config/navigation";
+import { EDIT_ITEMS, NAV_ITEMS, TOOL_ITEMS } from "../../config/navigation";
 import { createAppTheme, theme } from "../../config/theme";
 
 describe("navigation config", () => {
   it("covers every dialog id exactly once across the nav and edit menus", () => {
-    const ids = [...NAV_ITEMS, ...EDIT_ITEMS].map((item) => item.id);
+    const ids = [...NAV_ITEMS, ...EDIT_ITEMS, ...TOOL_ITEMS].map(
+      (item) => item.id,
+    );
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.sort()).toEqual([
       "colorPicker",
+      "effects",
       "find",
       "fontsCheck",
       "gaps",
       "goTo",
+      "karaokeBulk",
       "karaokeEffects",
       "lead",
       "postProcess",

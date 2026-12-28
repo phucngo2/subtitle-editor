@@ -28,6 +28,7 @@ import {
 } from "../utils/ass/cues";
 import { notify } from "../utils/notify";
 import { MEDIA_ACCEPT } from "../utils/pickFile";
+import { MenuScroll } from "./MenuScroll";
 import { MenuShortcut } from "./MenuShortcut";
 
 /** The File menu: New, Open media, Import subtitles (.ass, .srt, .vtt), Save As, Save and Export Text. It reports through toasts. */
@@ -78,70 +79,74 @@ export const FileMenu = () => {
           <span className="top-nav-label">File</span>
         </Button>
       </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Label>Project</Menu.Label>
-        <Menu.Item
-          leftSection={<FilePlus size={16} aria-hidden="true" />}
-          onClick={handleNew}
-          rightSection={<MenuShortcut>{hotkey("file.new")}</MenuShortcut>}
-        >
-          New
-        </Menu.Item>
-        <FileButton
-          onChange={(file) => file && setPendingMedia(file)}
-          accept={MEDIA_ACCEPT}
-        >
-          {(props) => (
-            <Menu.Item
-              {...props}
-              leftSection={<FolderOpen size={16} aria-hidden="true" />}
-              rightSection={<MenuShortcut>{hotkey("file.open")}</MenuShortcut>}
-            >
-              Open media
-            </Menu.Item>
-          )}
-        </FileButton>
-        <Menu.Item
-          leftSection={<Clapperboard size={16} aria-hidden="true" />}
-          onClick={() => setDialog("dummyVideo")}
-        >
-          Open dummy video
-        </Menu.Item>
-        <Menu.Divider />
-        <Menu.Label>Save</Menu.Label>
-        <Menu.Item
-          fw={isDirty ? 700 : undefined}
-          leftSection={<Save size={16} aria-hidden="true" />}
-          rightSection={<MenuShortcut>{hotkey("file.save")}</MenuShortcut>}
-          onClick={() => void save()}
-        >
-          Save
-        </Menu.Item>
-        <Menu.Item
-          leftSection={<FileDown size={16} aria-hidden="true" />}
-          rightSection={<MenuShortcut>{hotkey("file.saveAs")}</MenuShortcut>}
-          onClick={() => void saveAs()}
-        >
-          Save As
-        </Menu.Item>
-        <Menu.Divider />
-        <Menu.Label>Import / Export</Menu.Label>
-        <FileButton onChange={handleImport} accept={SUBTITLE_IMPORT_ACCEPT}>
-          {(props) => (
-            <Menu.Item
-              {...props}
-              leftSection={<FileUp size={16} aria-hidden="true" />}
-            >
-              Import subtitles
-            </Menu.Item>
-          )}
-        </FileButton>
-        <Menu.Item
-          leftSection={<FileText size={16} aria-hidden="true" />}
-          onClick={() => setDialog("exportText")}
-        >
-          Export Text
-        </Menu.Item>
+      <Menu.Dropdown p={0}>
+        <MenuScroll>
+          <Menu.Label>Project</Menu.Label>
+          <Menu.Item
+            leftSection={<FilePlus size={16} aria-hidden="true" />}
+            onClick={handleNew}
+            rightSection={<MenuShortcut>{hotkey("file.new")}</MenuShortcut>}
+          >
+            New
+          </Menu.Item>
+          <FileButton
+            onChange={(file) => file && setPendingMedia(file)}
+            accept={MEDIA_ACCEPT}
+          >
+            {(props) => (
+              <Menu.Item
+                {...props}
+                leftSection={<FolderOpen size={16} aria-hidden="true" />}
+                rightSection={
+                  <MenuShortcut>{hotkey("file.open")}</MenuShortcut>
+                }
+              >
+                Open media
+              </Menu.Item>
+            )}
+          </FileButton>
+          <Menu.Item
+            leftSection={<Clapperboard size={16} aria-hidden="true" />}
+            onClick={() => setDialog("dummyVideo")}
+          >
+            Open dummy video
+          </Menu.Item>
+          <Menu.Divider />
+          <Menu.Label>Save</Menu.Label>
+          <Menu.Item
+            fw={isDirty ? 700 : undefined}
+            leftSection={<Save size={16} aria-hidden="true" />}
+            rightSection={<MenuShortcut>{hotkey("file.save")}</MenuShortcut>}
+            onClick={() => void save()}
+          >
+            Save
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<FileDown size={16} aria-hidden="true" />}
+            rightSection={<MenuShortcut>{hotkey("file.saveAs")}</MenuShortcut>}
+            onClick={() => void saveAs()}
+          >
+            Save As
+          </Menu.Item>
+          <Menu.Divider />
+          <Menu.Label>Import / Export</Menu.Label>
+          <FileButton onChange={handleImport} accept={SUBTITLE_IMPORT_ACCEPT}>
+            {(props) => (
+              <Menu.Item
+                {...props}
+                leftSection={<FileUp size={16} aria-hidden="true" />}
+              >
+                Import subtitles
+              </Menu.Item>
+            )}
+          </FileButton>
+          <Menu.Item
+            leftSection={<FileText size={16} aria-hidden="true" />}
+            onClick={() => setDialog("exportText")}
+          >
+            Export Text
+          </Menu.Item>
+        </MenuScroll>
       </Menu.Dropdown>
     </Menu>
   );

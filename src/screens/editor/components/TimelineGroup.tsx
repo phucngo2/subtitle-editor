@@ -31,12 +31,14 @@ import {
 } from "../../../utils/editor/timeline";
 import type { MediaPlayback } from "../hooks/useMediaPlayback";
 import type { SubtitleEditing } from "../hooks/useSubtitleEditing";
+import type { KaraokeTap } from "../hooks/useKaraokeTap";
 import type { Timeline } from "../hooks/useTimeline";
 
 type TimelineGroupProps = {
   media: MediaPlayback;
   editing: SubtitleEditing;
   timeline: Timeline;
+  tap: KaraokeTap;
 };
 
 /** Timeline Waveform group: waveform with draggable subtitle blocks and zoom. */
@@ -44,6 +46,7 @@ export const TimelineGroup = ({
   media,
   editing,
   timeline,
+  tap,
 }: TimelineGroupProps) => {
   const frameRate = useAtomValue(frameRateAtom);
   const showWaveform = useAtomValue(showWaveformAtom);
@@ -133,6 +136,8 @@ export const TimelineGroup = ({
             editing.patchSubtitle(karaokeItem.id, { text }, coalesceKey ?? null)
           }
           onPlay={media.playSubtitle}
+          tap={tap}
+          canTap={media.mediaUrl !== null}
         />
       )}
     </div>

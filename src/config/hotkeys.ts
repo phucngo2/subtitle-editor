@@ -293,6 +293,18 @@ export const HOTKEYS = [
   },
 
   {
+    id: "karaoke.tapMark",
+    label: "Karaoke tap timing: mark syllable end",
+    category: "Subtitles",
+    keys: ["m"],
+  },
+  {
+    id: "karaoke.tapUndo",
+    label: "Karaoke tap timing: undo last mark",
+    category: "Subtitles",
+    keys: ["backspace"],
+  },
+  {
     id: "view.karaokeMode",
     label: "Toggle karaoke mode",
     category: "View",

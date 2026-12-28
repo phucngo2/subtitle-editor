@@ -5,6 +5,7 @@ import {
   EDIT_ITEMS,
   FILE_ITEMS,
   NAV_ITEMS,
+  TOOL_ITEMS,
   type DialogId,
 } from "../config/navigation";
 import { useDraggableModal } from "../hooks/useDraggableModal";
@@ -27,6 +28,8 @@ import { TranslationAssistantDialog } from "./dialogs/TranslationAssistantDialog
 import { FontsCheckerDialog } from "./dialogs/FontsCheckerDialog";
 import { DummyVideoDialog } from "./dialogs/DummyVideoDialog";
 import { KaraokeEffectsDialog } from "./dialogs/KaraokeEffectsDialog";
+import { KaraokeBulkDialog } from "./dialogs/KaraokeBulkDialog";
+import { EffectsDialog } from "./dialogs/EffectsDialog";
 import { StylesDialog } from "./dialogs/StylesDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
 
@@ -52,9 +55,11 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   fontsCheck: <FontsCheckerDialog />,
   dummyVideo: <DummyVideoDialog />,
   karaokeEffects: <KaraokeEffectsDialog />,
+  karaokeBulk: <KaraokeBulkDialog />,
+  effects: <EffectsDialog />,
 };
 
-const ALL_ITEMS = [...NAV_ITEMS, ...EDIT_ITEMS, ...FILE_ITEMS];
+const ALL_ITEMS = [...NAV_ITEMS, ...EDIT_ITEMS, ...TOOL_ITEMS, ...FILE_ITEMS];
 
 export const DialogModal = () => {
   const [dialog, setDialog] = useAtom(dialogAtom);

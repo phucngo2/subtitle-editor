@@ -98,6 +98,12 @@ export const useMediaPlayback = () => {
     void video.play();
   };
 
+  /** The exact media time; the shared playhead only updates a few times per second. */
+  const currentTimeMs = () => {
+    const video = mediaRef.current;
+    return video && mediaUrl ? video.currentTime * 1000 : getPlayheadMs();
+  };
+
   /** Pauses playback and moves the cursor one frame forward or back, like Aegisub's Left/Right keys. */
   const stepFrameBy = (direction: 1 | -1) => {
     const video = mediaRef.current;
@@ -148,6 +154,7 @@ export const useMediaPlayback = () => {
     togglePlayback,
     playSubtitle,
     playFrom,
+    currentTimeMs,
     stepFrameBy,
     handleLoadedMetadata,
     handleTimeUpdate,

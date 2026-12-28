@@ -1,9 +1,13 @@
-import { Button, Group, Menu, Text } from "@mantine/core";
+import { Button, Group, Text } from "@mantine/core";
 import { useAtomValue, useSetAtom } from "jotai";
-import { Pencil } from "lucide-react";
-import { Fragment } from "react";
-import { APP_ICON, EDIT_GROUPS, NAV_ITEMS } from "../config/navigation";
-import { useHotkeyLabels } from "../hooks/useHotkeyLabels";
+import { Pencil, Wrench } from "lucide-react";
+import {
+  APP_ICON,
+  EDIT_GROUPS,
+  NAV_ITEMS,
+  TOOL_GROUPS,
+} from "../config/navigation";
+import { GroupedMenu } from "./GroupedMenu";
 import { isDirtyAtom } from "../state/script";
 import { updateAvailableAtom } from "../state/update";
 import { FileMenu } from "./FileMenu";
@@ -14,39 +18,6 @@ export const TopNav = () => {
   const isDirty = useAtomValue(isDirtyAtom);
   const hasUpdate = useAtomValue(updateAvailableAtom);
   const setDialog = useSetAtom(dialogAtom);
-  const hotkey = useHotkeyLabels();
-  const editMenu = (
-    <Menu trigger="click-hover" position="bottom" withinPortal>
-      <Menu.Target>
-        <Button variant="subtle" aria-label="Edit">
-          <Pencil size={18} aria-hidden="true" />
-          <span className="top-nav-label">Edit</span>
-        </Button>
-      </Menu.Target>
-      <Menu.Dropdown>
-        {EDIT_GROUPS.map((group, index) => (
-          <Fragment key={group.label}>
-            {index > 0 && <Menu.Divider />}
-            <Menu.Label>{group.label}</Menu.Label>
-            {group.items.map(({ id, label, icon: Icon, hotkey: hotkeyId }) => (
-              <Menu.Item
-                key={id}
-                leftSection={<Icon size={16} aria-hidden="true" />}
-                rightSection={
-                  hotkeyId ? (
-                    <span className="tooltip-shortcut">{hotkey(hotkeyId)}</span>
-                  ) : null
-                }
-                onClick={() => setDialog(id)}
-              >
-                {label}
-              </Menu.Item>
-            ))}
-          </Fragment>
-        ))}
-      </Menu.Dropdown>
-    </Menu>
-  );
   return (
     <header className="top-nav glass-bar">
       <Group
@@ -73,7 +44,8 @@ export const TopNav = () => {
             </Text>
           )}
           <FileMenu />
-          {editMenu}
+          <GroupedMenu label="Edit" icon={Pencil} groups={EDIT_GROUPS} />
+          <GroupedMenu label="Tools" icon={Wrench} groups={TOOL_GROUPS} />
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
             const showUpdate = id === "settings" && hasUpdate;
             return (

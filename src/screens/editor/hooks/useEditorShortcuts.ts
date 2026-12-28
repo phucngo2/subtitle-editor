@@ -16,6 +16,7 @@ import { MIN_SUBTITLE_MS, snapToFrame } from "../../../utils/editor/timeline";
 import { eventToBinding, findActionForBinding } from "../../../utils/hotkeys";
 import { notify } from "../../../utils/notify";
 import { MEDIA_ACCEPT, pickFile } from "../../../utils/pickFile";
+import type { KaraokeTap } from "./useKaraokeTap";
 import type { MediaPlayback } from "./useMediaPlayback";
 import type { SubtitleEditing } from "./useSubtitleEditing";
 import type { Timeline } from "./useTimeline";
@@ -34,7 +35,14 @@ type UseEditorShortcutsArgs = {
   media: MediaPlayback;
   editing: SubtitleEditing;
   timeline: Timeline;
+  tap: KaraokeTap;
 };
+
+/** Tap-timing keys only act while a session runs, so they stay free for normal editing otherwise. */
+const TAP_HOTKEYS: ReadonlySet<HotkeyId> = new Set<HotkeyId>([
+  "karaoke.tapMark",
+  "karaoke.tapUndo",
+]);
 
 /** How far Alt+Left and Alt+Right move the playhead. */
 const JUMP_MS = 5000;
@@ -44,6 +52,7 @@ export const useEditorShortcuts = ({
   media,
   editing,
   timeline,
+  tap,
 }: UseEditorShortcutsArgs) => {
   const undo = useSetAtom(undoAtom);
   const redo = useSetAtom(redoAtom);
@@ -82,6 +91,8 @@ export const useEditorShortcuts = ({
     "edit.join": () => editing.joinSelection(),
     "edit.find": () => setDialog("find"),
     "nav.goTo": () => setDialog("goTo"),
+    "karaoke.tapMark": () => tap.mark(),
+    "karaoke.tapUndo": () => tap.undo(),
     "view.karaokeMode": () => {
       if (showKaraokeControls) setKaraokeMode((value) => !value);
     },
@@ -151,6 +162,7 @@ export const useEditorShortcuts = ({
     if (!id) return;
     // Global shortcuts (save) also work while a subtitle text field is focused.
     if (!GLOBAL_HOTKEYS.has(id) && isEditableTarget(e.target)) return;
+    if (TAP_HOTKEYS.has(id) && !tap.session) return;
     // Enter on a focused button keeps its native click.
     if (
       id === "subtitle.insertFollowing" &&

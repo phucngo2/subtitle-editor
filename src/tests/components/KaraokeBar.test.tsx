@@ -5,9 +5,25 @@ import { KaraokeBar } from "../../components/editor/KaraokeBar";
 import { theme } from "../../config/theme";
 import { createSubtitleItem } from "../../utils/ass/ass";
 
-const renderBar = (text: string, enabled = true) => {
+const makeTap = (session: { lineId: string; endsMs: number[] } | null) => ({
+  session,
+  start: vi.fn(),
+  mark: vi.fn(),
+  undo: vi.fn(),
+  apply: vi.fn(),
+  cancel: vi.fn(),
+  replay: vi.fn(),
+});
+
+const renderBar = (
+  text: string,
+  enabled = true,
+  tap: ReturnType<typeof makeTap> | undefined = undefined,
+) => {
   const props = {
     enabled,
+    tap,
+    canTap: true,
     onToggle: vi.fn(),
     item: createSubtitleItem({ id: "a", start: 1000, end: 3000, text }),
     onCommit: vi.fn(),
@@ -67,5 +83,26 @@ describe("KaraokeBar", () => {
     fireEvent.click(button("Cancel"));
     expect(props.onCommit).not.toHaveBeenCalled();
     expect(button("Split").disabled).toBe(false);
+  });
+
+  it("starts tap timing and shows the marks while it runs", () => {
+    const idle = makeTap(null);
+    const { item } = renderBar("{\\k10}a{\\k20}b", true, idle);
+    fireEvent.click(button("Tap"));
+    expect(idle.start).toHaveBeenCalledWith(item);
+  });
+
+  it("marks, undoes and applies during a tap session", () => {
+    const running = makeTap({ lineId: "a", endsMs: [150] });
+    renderBar("{\\k10}a{\\k20}b", true, running);
+    expect(screen.getByText("0.15 s")).toBeTruthy();
+    // Join and Split give way to the tap controls until the session ends.
+    expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
+    fireEvent.click(button("Mark"));
+    fireEvent.click(button("Undo"));
+    fireEvent.click(button("Apply"));
+    expect(running.mark).toHaveBeenCalled();
+    expect(running.undo).toHaveBeenCalled();
+    expect(running.apply).toHaveBeenCalled();
   });
 });

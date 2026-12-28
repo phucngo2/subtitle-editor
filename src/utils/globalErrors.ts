@@ -2,6 +2,15 @@ import { notifications } from "@mantine/notifications";
 
 const FALLBACK_TITLE = "Something went wrong";
 
+/**
+ * Browsers report this when a resize observer's callback changes layout and the follow-up
+ * notifications wait for the next frame. Nothing is lost, so it is not shown as an error.
+ */
+const isBenignError = (message: string) =>
+  /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/.test(
+    message,
+  );
+
 const toMessage = (value: unknown): string => {
   if (value instanceof Error) return value.message;
   if (typeof value === "string") return value;
@@ -27,6 +36,7 @@ const showErrorToast = (message: string) => {
  */
 export const installGlobalErrorHandlers = () => {
   window.addEventListener("error", (event: ErrorEvent) => {
+    if (isBenignError(event.message ?? "")) return;
     console.error("[global error]", {
       message: event.message,
       source: event.filename,

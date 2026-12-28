@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyTapMarks,
   createKaraoke,
   fitKaraoke,
   hasKaraoke,
@@ -14,6 +15,7 @@ import {
   setSyllableBoundary,
   splitRomaji,
   splitSyllable,
+  splitWords,
   stripKaraoke,
   syllableTimes,
 } from "../../utils/editor/karaoke";
@@ -190,5 +192,37 @@ describe("Aegisub karaoke bar helpers", () => {
         createKaraoke("zutto egaiteta yume", "words", 2000, true),
       ),
     ).toBe("{\\k63}zutto {\\k95}egaiteta {\\k42}yume");
+  });
+});
+
+describe("tap timing", () => {
+  const line = parseKaraoke("{\\k0}a{\\k0}b{\\k0}c{\\k0}d");
+  const durations = (ends: number[], lineMs = 2000) =>
+    applyTapMarks(line, ends, lineMs).syllables.map((syl) => syl.duration);
+
+  it("times each marked syllable and shares the rest equally", () => {
+    expect(durations([300, 800])).toEqual([30, 50, 60, 60]);
+  });
+
+  it("runs the last marked syllable to the line end and clamps bad marks", () => {
+    expect(durations([300, 800, 1200, 1500])).toEqual([30, 50, 40, 80]);
+    expect(durations([500, 400, 9000])).toEqual([50, 0, 150, 0]);
+  });
+});
+
+describe("word splitting", () => {
+  it("splits text without spaces into words and keeps punctuation with them", () => {
+    const words = splitWords("今日は晴れです。");
+    expect(words.join("")).toBe("今日は晴れです。");
+    expect(words.length).toBeGreaterThan(1);
+    expect(words[words.length - 1].endsWith("。")).toBe(true);
+  });
+
+  it("keeps spaced words whole with their punctuation", () => {
+    expect(
+      createKaraoke("Hello, world!", "words", 1000).syllables.map(
+        (s) => s.text,
+      ),
+    ).toEqual(["Hello, ", "world!"]);
   });
 });
