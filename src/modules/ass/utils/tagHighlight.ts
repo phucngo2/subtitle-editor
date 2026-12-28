@@ -137,6 +137,7 @@ export const tagHighlightSegments = (
   matchCase: boolean,
   highlightTags: boolean,
   karaokeTemplate = false,
+  useRegex = false,
 ): Segment[] => {
   const classification = highlightTags ? classify(text, karaokeTemplate) : null;
   const sameStyle = (a: number, b: number) =>
@@ -145,7 +146,7 @@ export const tagHighlightSegments = (
       classification.underline[a] === classification.underline[b]);
   const result: Segment[] = [];
   let offset = 0;
-  for (const part of highlightSegments(text, query, matchCase)) {
+  for (const part of highlightSegments(text, query, matchCase, useRegex)) {
     const end = offset + part.text.length;
     let start = offset;
     for (let i = offset + 1; i <= end; i++) {

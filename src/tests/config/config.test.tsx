@@ -12,6 +12,7 @@ describe("navigation config", () => {
     );
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.sort()).toEqual([
+      "advancedSelect",
       "colorPicker",
       "effects",
       "find",

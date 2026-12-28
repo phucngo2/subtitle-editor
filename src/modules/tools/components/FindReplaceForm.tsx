@@ -1,4 +1,4 @@
-import { Button, Switch, Text, TextInput } from "@mantine/core";
+import { Button, Group, Switch, Text, TextInput } from "@mantine/core";
 import {
   DialogContent,
   DialogFooter,
@@ -13,6 +13,7 @@ import {
   findNextMatchId,
   replaceInSubtitles,
 } from "@/modules/tools/utils/findReplace";
+import { getRegexError } from "@/modules/tools/utils/selectionQuery";
 import type { SubtitleItem } from "@/modules/ass/utils/types";
 import { ScopeField, useScope } from "@/components/ScopeField";
 
@@ -36,27 +37,40 @@ export const FindReplaceForm = ({
   const [query, setQuery] = useState("");
   const [replacement, setReplacement] = useState("");
   const [matchCase, setMatchCase] = useState(false);
+  const [useRegex, setUseRegex] = useState(false);
   const scopeField = useScope(events, selectedIds);
   const [status, setStatus] = useState<string | null>(null);
   const setHighlight = useSetAtom(findHighlightAtom);
 
   useEffect(() => {
-    setHighlight(query ? { query, matchCase } : null);
-  }, [query, matchCase, setHighlight]);
+    setHighlight(query ? { query, matchCase, useRegex } : null);
+  }, [query, matchCase, useRegex, setHighlight]);
   // The form unmounts when the dialog closes, which clears the highlight.
   useEffect(() => () => setHighlight(null), [setHighlight]);
 
+  const regexError = getRegexError(query, useRegex);
   const scope = scopeField.ids;
-  const matchingIds = findMatchingIds(events, query, matchCase, scope);
+  // An invalid regex throws inside the helpers, so they only run when the pattern compiles.
+  const matchingIds = regexError
+    ? []
+    : findMatchingIds(events, query, matchCase, scope, useRegex);
   const occurrences = events
     .filter((event) => matchingIds.includes(event.id))
     .reduce(
-      (sum, event) => sum + countMatches(event.text, query, matchCase),
+      (sum, event) =>
+        sum + countMatches(event.text, query, matchCase, useRegex),
       0,
     );
 
   const findNext = () => {
-    const id = findNextMatchId(events, query, matchCase, scope, activeId);
+    const id = findNextMatchId(
+      events,
+      query,
+      matchCase,
+      scope,
+      activeId,
+      useRegex,
+    );
     // Find next is disabled without matches, and a match always wraps back to the same one, so id is set here.
     if (id) onSelect(id);
     setStatus(null);
@@ -70,6 +84,7 @@ export const FindReplaceForm = ({
       replacement,
       matchCase,
       new Set([activeId]),
+      useRegex,
     );
     if (result.count === 0) return findNext();
     onReplace(result.events);
@@ -79,6 +94,7 @@ export const FindReplaceForm = ({
       matchCase,
       scope,
       activeId,
+      useRegex,
     );
     if (next) onSelect(next);
     setStatus(null);
@@ -91,12 +107,13 @@ export const FindReplaceForm = ({
       replacement,
       matchCase,
       scope,
+      useRegex,
     );
     if (result.count > 0) onReplace(result.events);
     setStatus(`Replaced ${result.count} occurrence(s).`);
   };
 
-  const canAct = query.length > 0 && matchingIds.length > 0;
+  const canAct = query.length > 0 && !regexError && matchingIds.length > 0;
 
   return (
     <DialogLayout>
@@ -104,6 +121,7 @@ export const FindReplaceForm = ({
         <TextInput
           label="Find"
           value={query}
+          error={regexError}
           onChange={(e) => {
             setQuery(e.currentTarget.value);
             setStatus(null);
@@ -115,14 +133,29 @@ export const FindReplaceForm = ({
         />
         <TextInput
           label="Replace with"
+          description={
+            useRegex
+              ? "Use $1, $2 for groups and $& for the whole match."
+              : undefined
+          }
           value={replacement}
           onChange={(e) => setReplacement(e.currentTarget.value)}
         />
-        <Switch
-          label="Match case"
-          checked={matchCase}
-          onChange={(e) => setMatchCase(e.currentTarget.checked)}
-        />
+        <Group gap="lg">
+          <Switch
+            label="Match case"
+            checked={matchCase}
+            onChange={(e) => setMatchCase(e.currentTarget.checked)}
+          />
+          <Switch
+            label="Regular expression"
+            checked={useRegex}
+            onChange={(e) => {
+              setUseRegex(e.currentTarget.checked);
+              setStatus(null);
+            }}
+          />
+        </Group>
         <ScopeField {...scopeField} />
         <Text size="sm" c="dimmed">
           {status ??

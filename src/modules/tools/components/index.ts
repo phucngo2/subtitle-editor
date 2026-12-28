@@ -7,6 +7,7 @@ export * from "./LeadInOutForm";
 export * from "./ResampleDialog";
 export * from "./ResampleForm";
 export * from "./SelectByStyleDialog";
+export * from "./AdvancedSelectDialog";
 export * from "./ShiftTimesDialog";
 export * from "./ShiftTimesForm";
 export * from "./TagEditorDialog";

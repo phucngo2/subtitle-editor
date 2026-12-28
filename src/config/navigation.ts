@@ -37,6 +37,7 @@ export type DialogId =
   | "exportText"
   | "gaps"
   | "selectStyle"
+  | "advancedSelect"
   | "tags"
   | "scriptProperties"
   | "keyframes"
@@ -76,6 +77,7 @@ export const EDIT_GROUPS: MenuGroup[] = [
         hotkey: "edit.find",
       },
       { id: "selectStyle", label: "Select by Style", icon: ListFilter },
+      { id: "advancedSelect", label: "Advanced Select", icon: ListFilter },
       { id: "tags", label: "Tag Editor", icon: Tags },
       {
         id: "translation",

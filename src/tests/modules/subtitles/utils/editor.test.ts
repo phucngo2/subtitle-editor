@@ -872,6 +872,53 @@ describe("scopeIds", () => {
   });
 });
 
+describe("regular expression find and replace", () => {
+  it("counts only non-empty regex matches", () => {
+    expect(countMatches("a1 b22", "\\d+", false, true)).toBe(2);
+    expect(countMatches("abc", "x*", false, true)).toBe(0);
+    expect(countMatches("a.b axb", "a.b", false, false)).toBe(1);
+  });
+
+  it("expands group references in the replacement", () => {
+    const events = [
+      createSubtitleItem({ id: "a", start: 0, end: 1, text: "John Smith" }),
+    ];
+    const result = replaceInSubtitles(
+      events,
+      "(\\w+) (\\w+)",
+      "$2, $1",
+      true,
+      null,
+      true,
+    );
+    expect(result.count).toBe(1);
+    expect(result.events[0].text).toBe("Smith, John");
+  });
+
+  it("keeps the literal replacement for plain-text search", () => {
+    const events = [
+      createSubtitleItem({ id: "a", start: 0, end: 1, text: "cat" }),
+    ];
+    const result = replaceInSubtitles(events, "cat", "$&!", false, null);
+    expect(result.events[0].text).toBe("$&!");
+  });
+
+  it("highlights every regex match, even when the pattern has groups", () => {
+    expect(highlightSegments("ab12cd345", "(\\d)+", false, true)).toEqual([
+      { text: "ab", match: false },
+      { text: "12", match: true },
+      { text: "cd", match: false },
+      { text: "345", match: true },
+    ]);
+  });
+
+  it("highlights nothing for an invalid pattern instead of throwing", () => {
+    expect(highlightSegments("a(b", "(", false, true)).toEqual([
+      { text: "a(b", match: false },
+    ]);
+  });
+});
+
 describe("highlightSegments", () => {
   it("marks matches case-insensitively by default", () => {
     expect(highlightSegments("Hello hello", "HELLO", false)).toEqual([

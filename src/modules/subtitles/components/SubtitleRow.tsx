@@ -146,11 +146,13 @@ export const SubtitleRow = ({
           highlight?.matchCase ?? false,
           true,
           isKaraokeTemplateEffect(item.effect),
+          highlight?.useRegex ?? false,
         )
       : highlightSegments(
           plainText,
           highlight?.query ?? "",
           highlight?.matchCase ?? false,
+          highlight?.useRegex ?? false,
         ).map((segment) => ({ ...segment, category: "text", underline: false }))
     : [];
   const { columns } = ctx;

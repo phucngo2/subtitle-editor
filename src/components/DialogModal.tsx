@@ -20,6 +20,7 @@ import { TimingPostProcessDialog } from "@/modules/tools/components/TimingPostPr
 import { ResampleDialog } from "@/modules/tools/components/ResampleDialog";
 import { GapDialog } from "@/modules/tools/components/GapDialog";
 import { SelectByStyleDialog } from "@/modules/tools/components/SelectByStyleDialog";
+import { AdvancedSelectDialog } from "@/modules/tools/components/AdvancedSelectDialog";
 import { TagEditorDialog } from "@/modules/tools/components/TagEditorDialog";
 import { ScriptPropertiesDialog } from "@/modules/ass/components/ScriptPropertiesDialog";
 import { KeyframesDialog } from "@/modules/media/components/KeyframesDialog";
@@ -47,6 +48,7 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   exportText: <ExportTextDialog />,
   gaps: <GapDialog />,
   selectStyle: <SelectByStyleDialog />,
+  advancedSelect: <AdvancedSelectDialog />,
   tags: <TagEditorDialog />,
   scriptProperties: <ScriptPropertiesDialog />,
   keyframes: <KeyframesDialog />,

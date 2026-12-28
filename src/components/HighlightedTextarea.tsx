@@ -89,6 +89,7 @@ export const HighlightedTextarea = ({
         highlight?.matchCase ?? false,
         highlightAss,
         karaokeTemplate,
+        highlight?.useRegex ?? false,
       )
     : [];
 

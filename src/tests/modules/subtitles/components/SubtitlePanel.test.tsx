@@ -184,7 +184,11 @@ describe("SubtitlePanel", () => {
   it("shows contextual help and keeps find highlights alongside tag highlighting", () => {
     getDefaultStore().set(tagHelpAtom, true);
     getDefaultStore().set(tagHighlightAtom, true);
-    getDefaultStore().set(findHighlightAtom, { query: "fs", matchCase: false });
+    getDefaultStore().set(findHighlightAtom, {
+      query: "fs",
+      matchCase: false,
+      useRegex: false,
+    });
     const text = "{\\fs40}hello";
     const { onChange } = renderPanel({ item: makeItem({ text }) });
     const field = textarea();
