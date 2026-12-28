@@ -3,12 +3,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { describe, expect, it } from "vitest";
-import { TopNav } from "../../components/TopNav";
-import { theme } from "../../config/theme";
-import { scriptAtom } from "../../state/script";
-import { latestVersionAtom } from "../../state/update";
-import { dialogAtom } from "../../state/ui";
-import { navLayoutAtom, showAppTitleAtom } from "../../state/layout";
+import { TopNav } from "@/components/TopNav";
+import { theme } from "@/config/theme";
+import { scriptAtom } from "@/modules/ass/state/script";
+import { latestVersionAtom } from "@/modules/update/state/update";
+import { dialogAtom } from "@/state/ui";
+import { navLayoutAtom, showAppTitleAtom } from "@/state/layout";
 
 const renderNav = (store = createStore()) => {
   render(

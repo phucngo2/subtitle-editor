@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import type { DialogId } from "../config/navigation";
+import type { DialogId } from "@/config/navigation";
 
 /** The dialog shown in the shared modal, or null when none is open. */
 export const dialogAtom = atom<DialogId | null>(null);

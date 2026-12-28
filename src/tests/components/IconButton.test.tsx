@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Captions, Pencil } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
-import { IconButton } from "../../components/IconButton";
-import { theme } from "../../config/theme";
+import { IconButton } from "@/components/IconButton";
+import { theme } from "@/config/theme";
 
 const renderWithTheme = (ui: React.ReactNode) =>
   render(<MantineProvider theme={theme}>{ui}</MantineProvider>);

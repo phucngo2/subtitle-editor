@@ -18,7 +18,7 @@ import {
   TextInput,
 } from "@mantine/core";
 import { Check, ChevronDown, Minus, Pipette, X } from "lucide-react";
-import type { ControlSize } from "../state/controlSize";
+import type { ControlSize } from "@/state/controlSize";
 
 // Every input and button shares one size so fields and buttons line up across dialogs and panels.
 // Icon buttons step up one size so they never shrink below the tap-friendly 36px.

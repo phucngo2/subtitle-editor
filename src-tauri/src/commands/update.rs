@@ -1,4 +1,4 @@
-use crate::config::{GITHUB_API, GITHUB_REPO};
+use crate::config::github::{GITHUB_API, GITHUB_REPO};
 use reqwest::header::{ACCEPT, USER_AGENT};
 
 /// Returns the newest GitHub release version without the "v" prefix.

@@ -23,7 +23,7 @@ import {
   Wand2,
   type LucideIcon,
 } from "lucide-react";
-import type { HotkeyId } from "./hotkeys";
+import type { HotkeyId } from "@/modules/hotkeys/config/hotkeys";
 
 export type DialogId =
   | "styles"

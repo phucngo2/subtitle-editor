@@ -1,9 +1,9 @@
 import { createStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { frameRateAtom } from "../../state/frameRate";
-import { dialogAtom, revealAtom, selectedIdsAtom } from "../../state/ui";
-import { pendingMediaFileAtom } from "../../state/media";
-import { assFileAtom } from "../../state/assFile";
+import { frameRateAtom } from "@/modules/timeline/state/frameRate";
+import { dialogAtom, revealAtom, selectedIdsAtom } from "@/state/ui";
+import { pendingMediaFileAtom } from "@/modules/media/state/media";
+import { assFileAtom } from "@/modules/ass/state/assFile";
 import {
   canRedoAtom,
   canUndoAtom,
@@ -15,11 +15,11 @@ import {
   saveProjectAtom,
   scriptAtom,
   undoAtom,
-} from "../../state/script";
-import { createEmptyScript, serializeAss } from "../../utils/ass/ass";
-import { PROJECT_KEY } from "../../utils/ass/projectStorage";
-import { STYLE_LIBRARY_KEY } from "../../utils/ass/styleLibrary";
-import type { AssScript, SubtitleItem } from "../../utils/ass/types";
+} from "@/modules/ass/state/script";
+import { createEmptyScript, serializeAss } from "@/modules/ass/utils/ass";
+import { PROJECT_KEY } from "@/modules/ass/utils/projectStorage";
+import { STYLE_LIBRARY_KEY } from "@/modules/styles/utils/styleLibrary";
+import type { AssScript, SubtitleItem } from "@/modules/ass/utils/types";
 
 const subtitle = (id: string, text: string): SubtitleItem =>
   ({ id, start: 0, end: 1000, text }) as SubtitleItem;
@@ -139,7 +139,7 @@ describe("script state", () => {
     localStorage.setItem(PROJECT_KEY, serializeAss(saved));
     vi.resetModules();
 
-    const fresh = await import("../../state/script");
+    const fresh = await import("@/modules/ass/state/script");
     const store = newStore();
     expect(store.get(fresh.scriptAtom).info.Title).toBe("From storage");
   });

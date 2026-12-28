@@ -1,6 +1,6 @@
 import { Bold, Italic, Strikethrough, Underline } from "lucide-react";
-import type { ExportFormat } from "../utils/ass/exportText";
-import type { ResampleMode } from "../utils/editor/resample";
+import type { ExportFormat } from "@/modules/ass/utils/exportText";
+import type { ResampleMode } from "@/modules/tools/utils/resample";
 
 /** Option lists and presets shown in the editing and tool dialogs. */
 

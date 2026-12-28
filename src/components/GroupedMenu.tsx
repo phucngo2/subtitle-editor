@@ -2,9 +2,9 @@ import { Button, Menu } from "@mantine/core";
 import { useSetAtom } from "jotai";
 import type { LucideIcon } from "lucide-react";
 import { Fragment } from "react";
-import type { MenuGroup } from "../config/navigation";
-import { useHotkeyLabels } from "../hooks/useHotkeyLabels";
-import { dialogAtom } from "../state/ui";
+import type { MenuGroup } from "@/config/navigation";
+import { useHotkeyLabels } from "@/modules/hotkeys/hooks/useHotkeyLabels";
+import { dialogAtom } from "@/state/ui";
 import { MenuScroll } from "./MenuScroll";
 
 type GroupedMenuProps = {

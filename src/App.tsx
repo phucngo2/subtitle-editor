@@ -2,20 +2,20 @@ import { MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo } from "react";
-import { AutosaveRecovery } from "./components/AutosaveRecovery";
-import { DialogModal } from "./components/DialogModal";
-import { TopNav } from "./components/TopNav";
-import { createAppTheme } from "./config/theme";
-import { useAutosave } from "./hooks/useAutosave";
-import { useUpdateCheck } from "./hooks/useUpdateCheck";
-import { EditorScreen } from "./screens/editor/EditorScreen";
+import { AutosaveRecovery } from "@/modules/ass/components/AutosaveRecovery";
+import { DialogModal } from "@/components/DialogModal";
+import { TopNav } from "@/components/TopNav";
+import { createAppTheme } from "@/config/theme";
+import { useAutosave } from "@/modules/ass/hooks/useAutosave";
+import { useUpdateCheck } from "@/modules/update/hooks/useUpdateCheck";
+import { EditorScreen } from "@/modules/editor/components/EditorScreen";
 import {
   controlSizeAtom,
   TEXT_SIZE_MAX,
   TEXT_SIZE_MIN,
   textSizeAtom,
-} from "./state/controlSize";
-import { isDirtyAtom } from "./state/script";
+} from "@/state/controlSize";
+import { isDirtyAtom } from "@/modules/ass/state/script";
 
 import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";

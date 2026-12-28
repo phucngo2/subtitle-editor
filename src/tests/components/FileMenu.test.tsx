@@ -3,17 +3,17 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { theme } from "../../config/theme";
-import { FileMenu } from "../../components/FileMenu";
-import { pendingMediaFileAtom } from "../../state/media";
-import { scriptAtom } from "../../state/script";
+import { theme } from "@/config/theme";
+import { FileMenu } from "@/components/FileMenu";
+import { pendingMediaFileAtom } from "@/modules/media/state/media";
+import { scriptAtom } from "@/modules/ass/state/script";
 import {
   createEmptyScript,
   createSubtitleItem,
   serializeAss,
-} from "../../utils/ass/ass";
-import { SUBTITLE_IMPORT_ACCEPT } from "../../utils/ass/cues";
-import { notify } from "../../utils/notify";
+} from "@/modules/ass/utils/ass";
+import { SUBTITLE_IMPORT_ACCEPT } from "@/modules/ass/utils/cues";
+import { notify } from "@/helpers/notify";
 
 const saveMocks = vi.hoisted(() => ({
   save: vi.fn(),
@@ -21,11 +21,11 @@ const saveMocks = vi.hoisted(() => ({
   unlinkTarget: vi.fn(),
 }));
 
-vi.mock("../../hooks/useSaveDocument", () => ({
+vi.mock("@/modules/ass/hooks/useSaveDocument", () => ({
   useSaveDocument: () => saveMocks,
 }));
 
-vi.mock("../../utils/notify", () => ({ notify: vi.fn() }));
+vi.mock("@/helpers/notify", () => ({ notify: vi.fn() }));
 
 const seedStore = () => {
   const store = createStore();

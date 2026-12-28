@@ -6,13 +6,13 @@ import {
   EDIT_GROUPS,
   NAV_ITEMS,
   TOOL_GROUPS,
-} from "../config/navigation";
+} from "@/config/navigation";
 import { GroupedMenu } from "./GroupedMenu";
-import { isDirtyAtom } from "../state/script";
-import { updateAvailableAtom } from "../state/update";
+import { isDirtyAtom } from "@/modules/ass/state/script";
+import { updateAvailableAtom } from "@/modules/update/state/update";
 import { FileMenu } from "./FileMenu";
-import { dialogAtom } from "../state/ui";
-import { navLayoutAtom, showAppTitleAtom } from "../state/layout";
+import { dialogAtom } from "@/state/ui";
+import { navLayoutAtom, showAppTitleAtom } from "@/state/layout";
 
 export const TopNav = () => {
   const AppIcon = APP_ICON;

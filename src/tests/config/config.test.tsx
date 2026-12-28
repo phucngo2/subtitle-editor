@@ -1,9 +1,9 @@
 import { Checkbox, CloseButton, MantineProvider, Select } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { FONT_FAMILIES } from "../../config/fonts";
-import { EDIT_ITEMS, NAV_ITEMS, TOOL_ITEMS } from "../../config/navigation";
-import { createAppTheme, theme } from "../../config/theme";
+import { FONT_FAMILIES } from "@/modules/styles/config/fonts";
+import { EDIT_ITEMS, NAV_ITEMS, TOOL_ITEMS } from "@/config/navigation";
+import { createAppTheme, theme } from "@/config/theme";
 
 describe("navigation config", () => {
   it("covers every dialog id exactly once across the nav and edit menus", () => {

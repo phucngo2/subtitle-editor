@@ -1,8 +1,8 @@
 use std::process::Command;
 use tauri::AppHandle;
 
-use super::ffmpeg::ffmpeg_dir;
-use super::tools::resolve_tool;
+use crate::helpers::ffmpeg::ffmpeg_dir;
+use crate::utils::tools::resolve_tool;
 
 /// Returns the keyframe times of the first video stream in seconds, sorted and without duplicates.
 /// Runs ffprobe on a worker thread so the UI stays responsive while it reads the file.

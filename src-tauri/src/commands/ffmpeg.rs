@@ -1,20 +1,9 @@
 use serde::Serialize;
-use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Emitter, Manager};
+use std::path::Path;
+use tauri::{AppHandle, Emitter};
 
-use super::tools::resolve_tool;
-
-/// Event name for download progress, sent to the window while FFmpeg is downloading.
-const PROGRESS_EVENT: &str = "ffmpeg-download-progress";
-
-#[derive(Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct FfmpegStatus {
-    pub ffmpeg_path: Option<String>,
-    pub ffprobe_path: Option<String>,
-    /// True when both tools were found in the app's download folder.
-    pub downloaded: bool,
-}
+use crate::config::events::FFMPEG_PROGRESS_EVENT;
+use crate::helpers::ffmpeg::{FfmpegStatus, ffmpeg_dir, status_for};
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -22,26 +11,6 @@ pub struct FfmpegProgress {
     pub stage: &'static str,
     pub downloaded_bytes: Option<u64>,
     pub total_bytes: Option<u64>,
-}
-
-/// The app's private folder where a downloaded FFmpeg build is unpacked.
-pub fn ffmpeg_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path()
-        .app_local_data_dir()
-        .map(|dir| dir.join("ffmpeg"))
-        .map_err(|error| error.to_string())
-}
-
-fn status_for(dir: &Path) -> FfmpegStatus {
-    let ffmpeg = resolve_tool(Some(dir), "ffmpeg");
-    let ffprobe = resolve_tool(Some(dir), "ffprobe");
-    let downloaded = ffmpeg.as_ref().is_some_and(|path| path.starts_with(dir))
-        && ffprobe.as_ref().is_some_and(|path| path.starts_with(dir));
-    FfmpegStatus {
-        ffmpeg_path: ffmpeg.map(|path| path.to_string_lossy().into_owned()),
-        ffprobe_path: ffprobe.map(|path| path.to_string_lossy().into_owned()),
-        downloaded,
-    }
 }
 
 /// Reports where ffmpeg and ffprobe are found, and whether they come from the app's download.
@@ -104,7 +73,7 @@ fn download_blocking(_app: &AppHandle, _dir: &Path) -> Result<(), String> {
 
 fn emit(app: &AppHandle, stage: &'static str, downloaded: Option<u64>, total: Option<u64>) {
     let _ = app.emit(
-        PROGRESS_EVENT,
+        FFMPEG_PROGRESS_EVENT,
         FfmpegProgress {
             stage,
             downloaded_bytes: downloaded,

@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { useDraggableModal } from "../../hooks/useDraggableModal";
+import { useDraggableModal } from "@/hooks/useDraggableModal";
 
 type Header = ReturnType<typeof useDraggableModal>["headerProps"];
 type PointerArg = Parameters<Header["onPointerDown"]>[0];

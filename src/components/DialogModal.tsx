@@ -7,31 +7,31 @@ import {
   NAV_ITEMS,
   TOOL_ITEMS,
   type DialogId,
-} from "../config/navigation";
-import { useDraggableModal } from "../hooks/useDraggableModal";
-import { hotkeyCapturingAtom } from "../state/hotkeys";
-import { dialogAtom } from "../state/ui";
-import { FindReplaceDialog } from "./dialogs/FindReplaceDialog";
-import { ExportTextDialog } from "./dialogs/ExportTextDialog";
-import { ShiftTimesDialog } from "./dialogs/ShiftTimesDialog";
-import { ColorPickerDialog } from "./dialogs/ColorPickerDialog";
-import { LeadInOutDialog } from "./dialogs/LeadInOutDialog";
-import { TimingPostProcessDialog } from "./dialogs/TimingPostProcessDialog";
-import { ResampleDialog } from "./dialogs/ResampleDialog";
-import { GapDialog } from "./dialogs/GapDialog";
-import { SelectByStyleDialog } from "./dialogs/SelectByStyleDialog";
-import { TagEditorDialog } from "./dialogs/TagEditorDialog";
-import { ScriptPropertiesDialog } from "./dialogs/ScriptPropertiesDialog";
-import { KeyframesDialog } from "./dialogs/KeyframesDialog";
-import { GoToDialog } from "./dialogs/GoToDialog";
-import { TranslationAssistantDialog } from "./dialogs/TranslationAssistantDialog";
-import { FontsCheckerDialog } from "./dialogs/FontsCheckerDialog";
-import { DummyVideoDialog } from "./dialogs/DummyVideoDialog";
-import { KaraokeEffectsDialog } from "./dialogs/KaraokeEffectsDialog";
-import { KaraokeBulkDialog } from "./dialogs/KaraokeBulkDialog";
-import { EffectsDialog } from "./dialogs/EffectsDialog";
-import { StylesDialog } from "./dialogs/StylesDialog";
-import { SettingsDialog } from "./dialogs/SettingsDialog";
+} from "@/config/navigation";
+import { useDraggableModal } from "@/hooks/useDraggableModal";
+import { hotkeyCapturingAtom } from "@/modules/hotkeys/state/hotkeys";
+import { dialogAtom } from "@/state/ui";
+import { FindReplaceDialog } from "@/modules/tools/components/FindReplaceDialog";
+import { ExportTextDialog } from "@/modules/ass/components/ExportTextDialog";
+import { ShiftTimesDialog } from "@/modules/tools/components/ShiftTimesDialog";
+import { ColorPickerDialog } from "@/modules/typesetting/components/ColorPickerDialog";
+import { LeadInOutDialog } from "@/modules/tools/components/LeadInOutDialog";
+import { TimingPostProcessDialog } from "@/modules/tools/components/TimingPostProcessDialog";
+import { ResampleDialog } from "@/modules/tools/components/ResampleDialog";
+import { GapDialog } from "@/modules/tools/components/GapDialog";
+import { SelectByStyleDialog } from "@/modules/tools/components/SelectByStyleDialog";
+import { TagEditorDialog } from "@/modules/tools/components/TagEditorDialog";
+import { ScriptPropertiesDialog } from "@/modules/ass/components/ScriptPropertiesDialog";
+import { KeyframesDialog } from "@/modules/media/components/KeyframesDialog";
+import { GoToDialog } from "@/modules/tools/components/GoToDialog";
+import { TranslationAssistantDialog } from "@/modules/tools/components/TranslationAssistantDialog";
+import { FontsCheckerDialog } from "@/modules/styles/components/FontsCheckerDialog";
+import { DummyVideoDialog } from "@/modules/media/components/DummyVideoDialog";
+import { KaraokeEffectsDialog } from "@/modules/karaoke/components/KaraokeEffectsDialog";
+import { KaraokeBulkDialog } from "@/modules/karaoke/components/KaraokeBulkDialog";
+import { EffectsDialog } from "@/modules/effects/components/EffectsDialog";
+import { StylesDialog } from "@/modules/styles/components/StylesDialog";
+import { SettingsDialog } from "@/modules/settings/components/SettingsDialog";
 
 const WIDE_DIALOGS: DialogId[] = ["styles", "settings"];
 

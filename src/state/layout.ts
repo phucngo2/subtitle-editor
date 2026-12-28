@@ -1,5 +1,5 @@
 import { atomWithStorage } from "jotai/utils";
-import { TOOLBAR_ITEMS, type ToolbarItem } from "../config/layout";
+import { TOOLBAR_ITEMS, type ToolbarItem } from "@/config/layout";
 
 /** Which side of the top bar holds the menus; the app title takes the other side. */
 export type NavLayout = "title-left" | "menus-left";

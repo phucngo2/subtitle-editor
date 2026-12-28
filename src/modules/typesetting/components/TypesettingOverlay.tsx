@@ -1,0 +1,447 @@
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
+import type { AssScript, SubtitleItem } from "@/modules/ass/utils/types";
+import {
+  getVideoViewport,
+  videoDisplaySize,
+} from "@/modules/media/utils/media";
+import {
+  alignmentColumn,
+  alignmentRow,
+  boxOrigin,
+  defaultAnchor,
+  readAlignment,
+  readTypesettingTags,
+  visibleText,
+  writeTypesettingTags,
+  type ClipRect,
+  type Point,
+  type TypesettingTags,
+} from "@/modules/typesetting/utils/typesetting";
+
+const ROTATE_DISTANCE_PX = 56;
+
+type TypesettingOverlayProps = {
+  videoRef: RefObject<HTMLVideoElement | null>;
+  script: AssScript;
+  item: SubtitleItem;
+  onCommit: (text: string) => void;
+};
+
+type Picture = { left: number; top: number; width: number; height: number };
+type DragUpdate = (pointer: Point, start: Point) => Partial<TypesettingTags>;
+
+const numberOr = (value: string | undefined, fallback: number) => {
+  const parsed = parseFloat(value ?? "");
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+const round = (value: number) => Math.round(value * 10) / 10;
+
+let measureContext: CanvasRenderingContext2D | null | undefined;
+/**
+ * Width of the text in PlayRes units at 100% scale. Approximate: the browser
+ * does not expose libass metrics, so this uses the canvas font metrics.
+ */
+const measureTextWidth = (text: string, fontName: string, fontSize: number) => {
+  if (measureContext === undefined) {
+    measureContext = document.createElement("canvas").getContext("2d");
+  }
+  if (!measureContext || !text) return 0;
+  measureContext.font = `${fontSize}px "${fontName}", sans-serif`;
+  return measureContext.measureText(text).width;
+};
+
+const handleStyle = (
+  at: Point,
+  color: string,
+  cursor: string,
+): CSSProperties => ({
+  position: "absolute",
+  left: at.x,
+  top: at.y,
+  width: 12,
+  height: 12,
+  marginLeft: -6,
+  marginTop: -6,
+  borderRadius: "50%",
+  background: color,
+  border: "2px solid #fff",
+  boxShadow: "0 0 2px rgba(0, 0, 0, 0.6)",
+  pointerEvents: "auto",
+  touchAction: "none",
+  cursor,
+});
+
+type HandleProps = {
+  at: Point;
+  label: string;
+  color: string;
+  cursor: string;
+  onPointerDown: (event: ReactPointerEvent) => void;
+};
+
+const Handle = ({ at, label, color, cursor, onPointerDown }: HandleProps) => (
+  <div
+    role="button"
+    aria-label={label}
+    title={label}
+    onPointerDown={onPointerDown}
+    style={handleStyle(at, color, cursor)}
+  />
+);
+
+/**
+ * Handles for position, origin, rotation, clip and scale, drawn over the libass
+ * picture. Handles work in PlayRes units; a drag is committed once on release.
+ */
+export const TypesettingOverlay = ({
+  videoRef,
+  script,
+  item,
+  onCommit,
+}: TypesettingOverlayProps) => {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const [picture, setPicture] = useState<Picture | null>(null);
+  const [draft, setDraft] = useState<Partial<TypesettingTags>>({});
+  const draftRef = useRef<Partial<TypesettingTags>>({});
+
+  useLayoutEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    // Same geometry as SubtitlePreview, so handles line up with the libass canvas.
+    const measure = () => {
+      const display = videoDisplaySize(video);
+      const viewport = getVideoViewport(
+        video.clientWidth,
+        video.clientHeight,
+        display.width,
+        display.height,
+      );
+      setPicture(
+        viewport
+          ? {
+              left: video.offsetLeft + viewport.left,
+              top: video.offsetTop + viewport.top,
+              width: viewport.width,
+              height: viewport.height,
+            }
+          : null,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(video);
+    // The player positions the video with inline styles (zoom, aspect ratio, centring), which can
+    // move it without resizing it, so style changes trigger a new measurement too.
+    const styleObserver = new MutationObserver(measure);
+    styleObserver.observe(video, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+    video.addEventListener("loadedmetadata", measure);
+    return () => {
+      observer.disconnect();
+      styleObserver.disconnect();
+      video.removeEventListener("loadedmetadata", measure);
+    };
+  }, [videoRef]);
+
+  if (!picture) return null;
+
+  const playRes = {
+    x: numberOr(script.info.PlayResX, 1920),
+    y: numberOr(script.info.PlayResY, 1080),
+  };
+  const style = script.styles.find((s) => s.Name === item.style);
+  const tags: TypesettingTags = {
+    ...readTypesettingTags(item.text),
+    ...draft,
+  };
+  const alignment = readAlignment(item.text, numberOr(style?.Alignment, 2));
+  const anchor =
+    tags.pos ??
+    defaultAnchor(
+      alignment,
+      {
+        left: item.marginL || numberOr(style?.MarginL, 0),
+        right: item.marginR || numberOr(style?.MarginR, 0),
+        vertical: item.marginV || numberOr(style?.MarginV, 0),
+      },
+      playRes,
+    );
+  const centre = tags.org ?? anchor;
+  const fontName = (style?.Fontname ?? "Arial").replace(/"/g, "");
+  const fontSize = numberOr(style?.Fontsize, 48);
+  const fscx = tags.fscx ?? 100;
+  const fscy = tags.fscy ?? 100;
+  const textWidth = measureTextWidth(
+    visibleText(item.text),
+    fontName,
+    fontSize,
+  );
+  const boxWidth = (textWidth * fscx) / 100;
+  const boxHeight = (fontSize * fscy) / 100;
+  const boxTopLeft = boxOrigin(alignment, anchor, boxWidth, boxHeight);
+  const frame: ClipRect = tags.clip ?? {
+    x1: 0,
+    y1: 0,
+    x2: playRes.x,
+    y2: playRes.y,
+  };
+
+  const toPx = (p: Point): Point => ({
+    x: (p.x / playRes.x) * picture.width,
+    y: (p.y / playRes.y) * picture.height,
+  });
+
+  const toPlayRes = (clientX: number, clientY: number): Point => {
+    const rect = overlayRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return { x: 0, y: 0 };
+    return {
+      x: ((clientX - rect.left) / rect.width) * playRes.x,
+      y: ((clientY - rect.top) / rect.height) * playRes.y,
+    };
+  };
+
+  // Tracks the pointer until release, then commits the whole drag as one edit.
+  const beginDrag = (event: ReactPointerEvent, update: DragUpdate) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const start = toPlayRes(event.clientX, event.clientY);
+    const move = (e: PointerEvent) => {
+      draftRef.current = {
+        ...draftRef.current,
+        ...update(toPlayRes(e.clientX, e.clientY), start),
+      };
+      setDraft(draftRef.current);
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      const changes = draftRef.current;
+      draftRef.current = {};
+      setDraft({});
+      if (Object.keys(changes).length > 0) {
+        onCommit(writeTypesettingTags(item.text, changes));
+      }
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+
+  const dragPosition = (event: ReactPointerEvent) =>
+    beginDrag(event, (p, s) => ({
+      pos: {
+        x: round(anchor.x + p.x - s.x),
+        y: round(anchor.y + p.y - s.y),
+      },
+    }));
+
+  const dragOrigin = (event: ReactPointerEvent, origin: Point) =>
+    beginDrag(event, (p, s) => ({
+      org: { x: round(origin.x + p.x - s.x), y: round(origin.y + p.y - s.y) },
+    }));
+
+  // Angle from the rotation centre to the pointer. ASS rotates counter-clockwise on screen.
+  const dragRotation = (event: ReactPointerEvent) =>
+    beginDrag(event, (p) => {
+      const dx = p.x - centre.x;
+      const dy = p.y - centre.y;
+      const degrees = (Math.atan2(-dx, -dy) * 180) / Math.PI;
+      return { frz: round(degrees) };
+    });
+
+  const dragClipEdge = (event: ReactPointerEvent, edge: keyof ClipRect) => {
+    const opposite: Record<keyof ClipRect, keyof ClipRect> = {
+      x1: "x2",
+      x2: "x1",
+      y1: "y2",
+      y2: "y1",
+    };
+    const lower = edge === "x1" || edge === "y1";
+    beginDrag(event, (p, s) => {
+      const delta = edge.startsWith("x") ? p.x - s.x : p.y - s.y;
+      const next = frame[edge] + delta;
+      const limit = frame[opposite[edge]];
+      // Keep the edge on its side of the opposite one so the rectangle never inverts.
+      const bounded = lower
+        ? Math.min(next, limit - 1)
+        : Math.max(next, limit + 1);
+      return { clip: { ...frame, [edge]: round(bounded) } };
+    });
+  };
+
+  // Scale handles sit on the box edge that moves when the scale changes, for the given alignment.
+  const column = alignmentColumn(alignment);
+  const row = alignmentRow(alignment);
+  const xEdge = column === 2 ? boxTopLeft.x : boxTopLeft.x + boxWidth;
+  const yEdge = row === 0 ? boxTopLeft.y : boxTopLeft.y + boxHeight;
+  const widthFactor = column === 1 ? 2 : column === 2 ? -1 : 1;
+  const heightFactor = row === 1 ? 2 : row === 0 ? -1 : 1;
+
+  const dragScaleX = (event: ReactPointerEvent) =>
+    beginDrag(event, (p, s) => {
+      if (textWidth <= 0) return {};
+      const grown = boxWidth + widthFactor * (p.x - s.x);
+      return { fscx: Math.max(1, Math.round((grown / textWidth) * 100)) };
+    });
+
+  const dragScaleY = (event: ReactPointerEvent) =>
+    beginDrag(event, (p, s) => {
+      if (fontSize <= 0) return {};
+      const grown = boxHeight + heightFactor * (p.y - s.y);
+      return { fscy: Math.max(1, Math.round((grown / fontSize) * 100)) };
+    });
+
+  const centrePx = toPx(centre);
+  const theta = ((tags.frz ?? 0) * Math.PI) / 180;
+  const rotatePx = {
+    x: centrePx.x - ROTATE_DISTANCE_PX * Math.sin(theta),
+    y: centrePx.y - ROTATE_DISTANCE_PX * Math.cos(theta),
+  };
+  const anchorPx = toPx(anchor);
+  const boxTopLeftPx = toPx(boxTopLeft);
+  const boxBottomRightPx = toPx({
+    x: boxTopLeft.x + boxWidth,
+    y: boxTopLeft.y + boxHeight,
+  });
+  const clipTopLeftPx = toPx({ x: frame.x1, y: frame.y1 });
+  const clipBottomRightPx = toPx({ x: frame.x2, y: frame.y2 });
+  const midX = (frame.x1 + frame.x2) / 2;
+  const midY = (frame.y1 + frame.y2) / 2;
+  const boxMidX = boxTopLeft.x + boxWidth / 2;
+  const boxMidY = boxTopLeft.y + boxHeight / 2;
+
+  return (
+    <div
+      ref={overlayRef}
+      className="typesetting-overlay"
+      style={{
+        position: "absolute",
+        left: picture.left,
+        top: picture.top,
+        width: picture.width,
+        height: picture.height,
+        pointerEvents: "none",
+        zIndex: 3,
+      }}
+    >
+      <svg
+        width="100%"
+        height="100%"
+        style={{ position: "absolute", top: 0, left: 0, overflow: "visible" }}
+      >
+        <rect
+          x={clipTopLeftPx.x}
+          y={clipTopLeftPx.y}
+          width={clipBottomRightPx.x - clipTopLeftPx.x}
+          height={clipBottomRightPx.y - clipTopLeftPx.y}
+          fill="none"
+          stroke="#e03131"
+          strokeDasharray="4 3"
+        />
+        {textWidth > 0 && (
+          <rect
+            x={boxTopLeftPx.x}
+            y={boxTopLeftPx.y}
+            width={boxBottomRightPx.x - boxTopLeftPx.x}
+            height={boxBottomRightPx.y - boxTopLeftPx.y}
+            fill="none"
+            stroke="#7048e8"
+            strokeDasharray="2 2"
+          />
+        )}
+        {tags.frz !== null && (
+          <line
+            x1={centrePx.x}
+            y1={centrePx.y}
+            x2={rotatePx.x}
+            y2={rotatePx.y}
+            stroke="#2f9e44"
+          />
+        )}
+      </svg>
+
+      <Handle
+        at={anchorPx}
+        label="Position (\\pos)"
+        color="#1c7ed6"
+        cursor="move"
+        onPointerDown={dragPosition}
+      />
+      {tags.org && (
+        <Handle
+          at={toPx(tags.org)}
+          label="Origin (\\org)"
+          color="#f76707"
+          cursor="move"
+          onPointerDown={(e) => dragOrigin(e, tags.org as Point)}
+        />
+      )}
+      {tags.frz !== null && (
+        <Handle
+          at={rotatePx}
+          label="Rotation (\\frz)"
+          color="#2f9e44"
+          cursor="grab"
+          onPointerDown={dragRotation}
+        />
+      )}
+      <Handle
+        at={toPx({ x: frame.x1, y: midY })}
+        label="Clip left (\\clip)"
+        color="#e03131"
+        cursor="ew-resize"
+        onPointerDown={(e) => dragClipEdge(e, "x1")}
+      />
+      <Handle
+        at={toPx({ x: frame.x2, y: midY })}
+        label="Clip right (\\clip)"
+        color="#e03131"
+        cursor="ew-resize"
+        onPointerDown={(e) => dragClipEdge(e, "x2")}
+      />
+      <Handle
+        at={toPx({ x: midX, y: frame.y1 })}
+        label="Clip top (\\clip)"
+        color="#e03131"
+        cursor="ns-resize"
+        onPointerDown={(e) => dragClipEdge(e, "y1")}
+      />
+      <Handle
+        at={toPx({ x: midX, y: frame.y2 })}
+        label="Clip bottom (\\clip)"
+        color="#e03131"
+        cursor="ns-resize"
+        onPointerDown={(e) => dragClipEdge(e, "y2")}
+      />
+      {textWidth > 0 && (
+        <>
+          <Handle
+            at={toPx({ x: xEdge, y: boxMidY })}
+            label="Scale X (\\fscx, approximate)"
+            color="#7048e8"
+            cursor="ew-resize"
+            onPointerDown={dragScaleX}
+          />
+          <Handle
+            at={toPx({ x: boxMidX, y: yEdge })}
+            label="Scale Y (\\fscy, approximate)"
+            color="#7048e8"
+            cursor="ns-resize"
+            onPointerDown={dragScaleY}
+          />
+        </>
+      )}
+    </div>
+  );
+};

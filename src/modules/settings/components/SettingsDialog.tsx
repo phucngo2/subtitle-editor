@@ -1,0 +1,271 @@
+import {
+  Button,
+  CloseButton,
+  Group,
+  Modal,
+  NavLink,
+  ScrollArea,
+  Stack,
+  Text,
+  TextInput,
+  useMantineColorScheme,
+} from "@mantine/core";
+import { Search } from "lucide-react";
+import { useStore, useSetAtom } from "jotai";
+import { RESET } from "jotai/utils";
+import { useState, type ComponentType } from "react";
+import { controlSizeAtom, textSizeAtom } from "@/state/controlSize";
+import { cpsThresholdsAtom } from "@/modules/subtitles/state/cps";
+import { hotkeyOverridesAtom } from "@/modules/hotkeys/state/hotkeys";
+import {
+  navLayoutAtom,
+  showAppTitleAtom,
+  showToolbarAtom,
+  toolbarItemsAtom,
+} from "@/state/layout";
+import { showKaraokeControlsAtom } from "@/modules/karaoke/state/karaoke";
+import { spellCheckAtom } from "@/modules/subtitles/state/spellCheck";
+import {
+  listColumnsAtom,
+  showListFilterAtom,
+} from "@/modules/subtitles/state/subtitleList";
+import {
+  showCharacterCountAtom,
+  showCpsAtom,
+  showLineFieldsAtom,
+  showLongestLineAtom,
+} from "@/modules/subtitles/state/subtitleStats";
+import {
+  autoPlayOnCommitAtom,
+  autoScrollAtom,
+  rulerDivisionsAtom,
+  showSpectrumAtom,
+  showWaveformAtom,
+} from "@/modules/timeline/state/timelineDisplay";
+import { updateCheckEnabledAtom } from "@/modules/update/state/update";
+import { dialogAtom } from "@/state/ui";
+import {
+  SETTINGS_SECTIONS,
+  type SettingsSectionId,
+} from "@/modules/settings/config/settings";
+import { DialogFooter, DialogLayout } from "@/components/DialogLayout";
+import { EditorSettings } from "./EditorSettings";
+import { GeneralSettings } from "./GeneralSettings";
+import { HotkeySettings } from "./HotkeySettings";
+import { KaraokeSettings } from "./KaraokeSettings";
+import { LayoutSettings } from "./LayoutSettings";
+import { SubtitleListSettings } from "./SubtitleListSettings";
+import { TimelineSettings } from "./TimelineSettings";
+import { UpdateSettings } from "./UpdateSettings";
+import { normalize } from "@/utils/text";
+
+/** The component rendered for each settings section. */
+const SECTION_CONTENT: Record<SettingsSectionId, ComponentType> = {
+  appearance: GeneralSettings,
+  layout: LayoutSettings,
+  editor: EditorSettings,
+  list: SubtitleListSettings,
+  timeline: TimelineSettings,
+  karaoke: KaraokeSettings,
+  hotkeys: HotkeySettings,
+  about: UpdateSettings,
+};
+
+/** Sections matching a search, each with the names of its settings that match. */
+const searchSections = (query: string) => {
+  const q = normalize(query);
+  if (!q)
+    return SETTINGS_SECTIONS.map((section) => ({
+      section,
+      matches: [] as string[],
+    }));
+  return SETTINGS_SECTIONS.flatMap((section) => {
+    const matches = section.settings.filter((name) =>
+      normalize(name).includes(q),
+    );
+    const sectionMatch =
+      normalize(section.label).includes(q) ||
+      normalize(section.description).includes(q);
+    return matches.length > 0 || sectionMatch ? [{ section, matches }] : [];
+  });
+};
+
+/** Settings with a searchable sidebar of sections. The content pane scrolls. */
+export const SettingsDialog = () => {
+  const [sectionId, setSectionId] = useState<SettingsSectionId>("appearance");
+  const [query, setQuery] = useState("");
+  const results = searchSections(query);
+  // While searching, the open section follows the results so the pane never shows a hidden one.
+  const visibleId = results.some(({ section }) => section.id === sectionId)
+    ? sectionId
+    : (results[0]?.section.id ?? sectionId);
+  const section =
+    SETTINGS_SECTIONS.find((item) => item.id === visibleId) ??
+    SETTINGS_SECTIONS[0];
+  const Content = SECTION_CONTENT[section.id];
+  const store = useStore();
+  const setDialog = useSetAtom(dialogAtom);
+  const { setColorScheme } = useMantineColorScheme();
+
+  // RESET restores each atom's initial value and clears its saved copy.
+  const RESETS: Record<SettingsSectionId, () => void> = {
+    appearance: () => {
+      store.set(controlSizeAtom, RESET);
+      store.set(textSizeAtom, RESET);
+      setColorScheme("auto");
+    },
+    layout: () => {
+      store.set(navLayoutAtom, RESET);
+      store.set(showAppTitleAtom, RESET);
+      store.set(showToolbarAtom, RESET);
+      store.set(toolbarItemsAtom, RESET);
+    },
+    editor: () => {
+      store.set(showLineFieldsAtom, RESET);
+      store.set(showCharacterCountAtom, RESET);
+      store.set(showLongestLineAtom, RESET);
+      store.set(showCpsAtom, RESET);
+      store.set(cpsThresholdsAtom, RESET);
+      store.set(spellCheckAtom, RESET);
+    },
+    list: () => {
+      store.set(showListFilterAtom, RESET);
+      store.set(listColumnsAtom, RESET);
+    },
+    timeline: () => {
+      store.set(showWaveformAtom, RESET);
+      store.set(showSpectrumAtom, RESET);
+      store.set(rulerDivisionsAtom, RESET);
+      store.set(autoScrollAtom, RESET);
+      store.set(autoPlayOnCommitAtom, RESET);
+    },
+    karaoke: () => {
+      store.set(showKaraokeControlsAtom, RESET);
+    },
+    hotkeys: () => {
+      store.set(hotkeyOverridesAtom, RESET);
+    },
+    about: () => {
+      store.set(updateCheckEnabledAtom, RESET);
+    },
+  };
+
+  const resetAll = () => {
+    for (const reset of Object.values(RESETS)) reset();
+  };
+
+  // Which reset the user has asked for and must confirm; null when no confirm is open.
+  const [pendingReset, setPendingReset] = useState<"section" | "all" | null>(
+    null,
+  );
+
+  const confirmReset = () => {
+    if (pendingReset === "section") RESETS[visibleId]();
+    if (pendingReset === "all") resetAll();
+    setPendingReset(null);
+  };
+
+  return (
+    <DialogLayout>
+      <div className="settings-dialog">
+        <nav className="settings-sidebar" aria-label="Settings sections">
+          <TextInput
+            className="settings-search"
+            aria-label="Search settings"
+            placeholder="Search settings"
+            leftSection={<Search size={16} aria-hidden="true" />}
+            rightSection={
+              query ? (
+                <CloseButton
+                  size="sm"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                />
+              ) : null
+            }
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            data-autofocus
+          />
+          <ScrollArea type="auto" scrollbars="y">
+            <Stack gap={4} className="settings-sidebar-inner">
+              {results.map(({ section: item, matches }) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.id}
+                    label={item.label}
+                    // While searching, show which settings matched instead of the summary.
+                    description={
+                      matches.length > 0
+                        ? matches.join(" · ")
+                        : item.description
+                    }
+                    leftSection={<Icon size={18} aria-hidden="true" />}
+                    active={item.id === visibleId}
+                    onClick={() => setSectionId(item.id)}
+                  />
+                );
+              })}
+              {results.length === 0 && (
+                <Text size="sm" c="dimmed" p="xs">
+                  No settings match “{query.trim()}”.
+                </Text>
+              )}
+            </Stack>
+          </ScrollArea>
+        </nav>
+        <ScrollArea className="settings-content" type="auto" scrollbars="y">
+          <Stack gap="md" className="settings-content-inner">
+            <div>
+              <Text fw={600} size="lg">
+                {section.label}
+              </Text>
+              <Text size="sm" c="dimmed">
+                {section.description}
+              </Text>
+            </div>
+            <Content />
+          </Stack>
+        </ScrollArea>
+      </div>
+      <DialogFooter justify="space-between">
+        <Button.Group>
+          <Button variant="default" onClick={() => setPendingReset("section")}>
+            Reset section
+          </Button>
+          <Button variant="default" onClick={() => setPendingReset("all")}>
+            Reset all
+          </Button>
+        </Button.Group>
+        <Button variant="default" onClick={() => setDialog(null)}>
+          Cancel
+        </Button>
+      </DialogFooter>
+      <Modal
+        opened={pendingReset !== null}
+        onClose={() => setPendingReset(null)}
+        title="Reset settings?"
+        size="sm"
+        centered
+        zIndex={1000}
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            {pendingReset === "section"
+              ? `This resets the ${section.label} settings to their defaults.`
+              : "This resets every setting to its default, including hotkeys."}
+          </Text>
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={() => setPendingReset(null)}>
+              Cancel
+            </Button>
+            <Button color="red" onClick={confirmReset}>
+              Reset
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </DialogLayout>
+  );
+};

@@ -10,24 +10,24 @@ import {
   FolderOpen,
   Save,
 } from "lucide-react";
-import { useSaveDocument } from "../hooks/useSaveDocument";
-import { useHotkeyLabels } from "../hooks/useHotkeyLabels";
-import { pendingMediaFileAtom } from "../state/media";
+import { useSaveDocument } from "@/modules/ass/hooks/useSaveDocument";
+import { useHotkeyLabels } from "@/modules/hotkeys/hooks/useHotkeyLabels";
+import { pendingMediaFileAtom } from "@/modules/media/state/media";
 import {
   importScriptAtom,
   isDirtyAtom,
   newScriptAtom,
   scriptAtom,
-} from "../state/script";
-import { dialogAtom } from "../state/ui";
-import { createEmptyScript, parseAss } from "../utils/ass/ass";
+} from "@/modules/ass/state/script";
+import { dialogAtom } from "@/state/ui";
+import { createEmptyScript, parseAss } from "@/modules/ass/utils/ass";
 import {
   parseCueScript,
   SUBTITLE_IMPORT_ACCEPT,
   subtitleFormatOf,
-} from "../utils/ass/cues";
-import { notify } from "../utils/notify";
-import { MEDIA_ACCEPT } from "../utils/pickFile";
+} from "@/modules/ass/utils/cues";
+import { notify } from "@/helpers/notify";
+import { MEDIA_ACCEPT } from "@/modules/ass/utils/pickFile";
 import { MenuScroll } from "./MenuScroll";
 import { MenuShortcut } from "./MenuShortcut";
 
