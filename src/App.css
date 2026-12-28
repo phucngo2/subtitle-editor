@@ -280,6 +280,11 @@ button:disabled,
     calc(var(--mantine-spacing-md) * -1);
 }
 
+/* Without the toolbar, the scroll viewport starts at the navigation border. */
+.editor-screen > .editor-scroll:first-child {
+  margin-top: calc(var(--mantine-spacing-md) * -1);
+}
+
 .editor-layout {
   flex: 1;
   min-height: 0;
@@ -288,7 +293,7 @@ button:disabled,
   display: grid;
   /* The column template is set inline from the splitter position. */
   grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(120px, 1fr);
+  grid-template-rows: auto auto minmax(min-content, 1fr);
   column-gap: 0;
   row-gap: var(--mantine-spacing-md);
 }
@@ -374,7 +379,7 @@ button:disabled,
   grid-row: 3;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-height: min-content;
 }
 
 @media (max-width: 768px) {
@@ -609,7 +614,8 @@ button:disabled,
 
 .subtitle-list {
   flex: 1;
-  min-height: 0;
+  /* Room for the header, three rows, and a horizontal scrollbar. */
+  min-height: 160px;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--mantine-color-default-border);
