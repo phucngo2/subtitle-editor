@@ -18,6 +18,7 @@ import { ColorPickerDialog } from "@/modules/typesetting/components/ColorPickerD
 import { LeadInOutDialog } from "@/modules/tools/components/LeadInOutDialog";
 import { TimingPostProcessDialog } from "@/modules/tools/components/TimingPostProcessDialog";
 import { ResampleDialog } from "@/modules/tools/components/ResampleDialog";
+import { MacrosDialog } from "@/modules/automation/components/MacrosDialog";
 import { GapDialog } from "@/modules/tools/components/GapDialog";
 import { SelectByStyleDialog } from "@/modules/tools/components/SelectByStyleDialog";
 import { AdvancedSelectDialog } from "@/modules/tools/components/AdvancedSelectDialog";
@@ -47,6 +48,7 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   postProcess: <TimingPostProcessDialog />,
   colorPicker: <ColorPickerDialog />,
   resample: <ResampleDialog />,
+  macros: <MacrosDialog />,
   exportText: <ExportTextDialog />,
   gaps: <GapDialog />,
   selectStyle: <SelectByStyleDialog />,

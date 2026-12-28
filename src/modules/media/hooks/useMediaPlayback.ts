@@ -2,8 +2,10 @@ import { notifications } from "@mantine/notifications";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
+import { waveformAtom } from "@/modules/media/state/waveform";
 import {
   dummyVideoAtom,
+  loadedMediaFileAtom,
   pendingMediaFileAtom,
   videoResolutionAtom,
   videoZoomAtom,
@@ -35,6 +37,7 @@ export const useMediaPlayback = () => {
   const [spectrum, setSpectrum] = useState<Uint8Array | null>(null);
   const frameRate = useAtomValue(frameRateAtom);
   const [frameTimes, setFrameTimes] = useAtom(frameTimesAtom);
+  const setWaveform = useSetAtom(waveformAtom);
   const defaultZoom = useAtomValue(defaultVideoZoomAtom);
   const waveformDensity = useAtomValue(waveformDensityAtom);
   const spectrumQuality = useAtomValue(spectrumQualityAtom);
@@ -45,6 +48,7 @@ export const useMediaPlayback = () => {
   const setVideoZoom = useSetAtom(videoZoomAtom);
   const setVideoResolution = useSetAtom(videoResolutionAtom);
   const [pendingMedia, setPendingMedia] = useAtom(pendingMediaFileAtom);
+  const setLoadedMediaFile = useSetAtom(loadedMediaFileAtom);
   const [mediaRequest, setMediaRequest] = useAtom(mediaRequestAtom);
   const mediaRef = useRef<HTMLVideoElement>(null);
   /** Set by "Play Current" / "Play Next"; playback pauses once the video reaches this time. */
@@ -71,9 +75,11 @@ export const useMediaPlayback = () => {
     };
     setAnalysisRates(rates);
     setMediaFile(file);
+    setLoadedMediaFile(file);
     setMediaUrl(URL.createObjectURL(file));
     setMediaDurationMs(0);
     setPeaks(null);
+    setWaveform(null);
     setSpectrum(null);
     setFrameTimes([]);
     setPlayheadMs(0);
@@ -89,6 +95,7 @@ export const useMediaPlayback = () => {
       const decoded = await decodeWaveform(file, rates);
       if (id !== loadId.current) return;
       setPeaks(decoded.peaks);
+      setWaveform({ peaks: decoded.peaks, peaksPerSecond: rates.peaksPerSecond });
       setSpectrum(decoded.spectrum);
       notifications.hide("waveform");
     } catch {

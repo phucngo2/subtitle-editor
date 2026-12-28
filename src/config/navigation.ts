@@ -1,4 +1,5 @@
 import {
+  Braces,
   Camera,
   Captions,
   Clapperboard,
@@ -35,6 +36,7 @@ export type DialogId =
   | "postProcess"
   | "colorPicker"
   | "resample"
+  | "macros"
   | "exportText"
   | "gaps"
   | "selectStyle"
@@ -145,6 +147,10 @@ export const TOOL_GROUPS: MenuGroup[] = [
   {
     label: "Video",
     items: [{ id: "colorPicker", label: "Color Picker", icon: Pipette }],
+  },
+  {
+    label: "Automation",
+    items: [{ id: "macros", label: "Macros", icon: Braces }],
   },
 ];
 

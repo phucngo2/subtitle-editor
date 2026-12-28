@@ -22,6 +22,7 @@ describe("navigation config", () => {
       "karaokeBulk",
       "karaokeEffects",
       "lead",
+      "macros",
       "postProcess",
       "resample",
       "selectStyle",

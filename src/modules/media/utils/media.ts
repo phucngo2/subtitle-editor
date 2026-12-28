@@ -91,6 +91,64 @@ const mixToMono = (channels: Float32Array[]): Float32Array => {
   return mono;
 };
 
+/** Sample rate of aegisub.audio_samples. Must match SAMPLE_RATE in resources/lua/aegisub.lua. */
+const MACRO_SAMPLE_RATE = 8000;
+
+/** Decoded PCM per file, so a macro that runs again does not decode the audio again. */
+const macroSampleCache = new WeakMap<File, Promise<Int16Array>>();
+
+/**
+ * Mono 8 kHz 16-bit PCM for aegisub.audio_samples. Decoding a long file is costly, so
+ * callers should only ask for it when a macro uses the API.
+ */
+export const decodeMonoSamples = (file: File): Promise<Int16Array> => {
+  let samples = macroSampleCache.get(file);
+  if (!samples) {
+    samples = decodeMonoSamplesUncached(file);
+    macroSampleCache.set(file, samples);
+  }
+  return samples;
+};
+
+const decodeMonoSamplesUncached = async (file: File): Promise<Int16Array> => {
+  const context = new AudioContext();
+  try {
+    const buffer = await context.decodeAudioData(await file.arrayBuffer());
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+      buffer.getChannelData(i),
+    );
+    return resampleToInt16(
+      mixToMono(channels),
+      buffer.sampleRate,
+      MACRO_SAMPLE_RATE,
+    );
+  } finally {
+    await context.close();
+  }
+};
+
+/** Linear resampling, scaling -1..1 floats to the 16-bit range. */
+const resampleToInt16 = (
+  input: Float32Array,
+  fromRate: number,
+  toRate: number,
+): Int16Array => {
+  if (input.length === 0) return new Int16Array(0);
+  const length = Math.max(1, Math.round((input.length * toRate) / fromRate));
+  const output = new Int16Array(length);
+  const step = fromRate / toRate;
+  for (let i = 0; i < length; i++) {
+    const position = i * step;
+    const index = Math.floor(position);
+    const fraction = position - index;
+    const current = input[Math.min(index, input.length - 1)];
+    const next = input[Math.min(index + 1, input.length - 1)];
+    const value = (current + (next - current) * fraction) * 32767;
+    output[i] = Math.max(-32768, Math.min(32767, Math.round(value)));
+  }
+  return output;
+};
+
 /** Decodes the audio track of a video or audio file with Web Audio. */
 export const decodeWaveform = async (
   file: File,

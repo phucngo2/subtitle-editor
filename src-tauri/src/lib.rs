@@ -31,7 +31,10 @@ pub fn run() {
             commands::ffmpeg::ffmpeg_status,
             commands::ffmpeg::download_ffmpeg,
             commands::export::export_snapshot,
-            commands::export::extract_audio
+            commands::export::extract_audio,
+            commands::automation::run_lua_macro,
+            commands::automation::set_lua_samples,
+            commands::automation::read_lua_folder
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
