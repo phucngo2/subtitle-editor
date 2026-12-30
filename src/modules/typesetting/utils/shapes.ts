@@ -34,6 +34,37 @@ export const polygonPath = (points: Point[]): string => {
   return `${head} l ${rest.map((p) => `${num(p.x)} ${num(p.y)}`).join(" ")}`;
 };
 
+/**
+ * Maps canvas points into a drawing's coordinates, undoing the line's `\fscx`, `\fscy` and `\frz`
+ * so the drawing renders where it was drawn. The drawing starts at `position`, and the scale and
+ * rotation pivot on `pivot` (`\org`, or the position when there is none). Positive `\frz` turns
+ * counter-clockwise on screen, as in the rotate handle.
+ */
+export const toDrawingSpace = (
+  points: Point[],
+  position: Point,
+  pivot: Point,
+  transform: { scaleX: number; scaleY: number; rotation: number },
+): Point[] => {
+  const theta = (transform.rotation * Math.PI) / 180;
+  const cos = Math.cos(theta);
+  const sin = Math.sin(theta);
+  // A zero scale cannot be inverted, so it is treated as 100%.
+  const sx = transform.scaleX / 100 || 1;
+  const sy = transform.scaleY / 100 || 1;
+  return points.map((q) => {
+    const dx = q.x - pivot.x;
+    const dy = q.y - pivot.y;
+    // Undo the rotation, then the scale, about the pivot.
+    const rx = (dx * cos - dy * sin) / sx;
+    const ry = (dx * sin + dy * cos) / sy;
+    return {
+      x: pivot.x - position.x + rx,
+      y: pivot.y - position.y + ry,
+    };
+  });
+};
+
 /** Wraps a drawing path in `{\p<level>}…{\p0}`. Level 1 is 1× scale; each higher level is a power of two. */
 export const drawingBlock = (path: string, level: 1 | 2 | 3 | 4 = 1): string =>
   `{\\p${level}}${path}{\\p0}`;
@@ -152,10 +183,13 @@ export const normalizePoints = (points: Point[]): Point[] => {
   return points.map((p) => ({ x: p.x - minX, y: p.y - minY }));
 };
 
+/** Tags that set where a drawing is placed and aligned. A placement replaces them. */
+const PLACEMENT_TAG = /^\\(an\d|pos\(|move\()/;
+
 /**
  * Replaces the visible text with a drawing block. Override tags are kept, except `\p` drawing
- * level tags, which the drawing block sets itself. `placement` tags (for example `\an7\pos(x,y)`)
- * replace any existing `\an` or `\pos` tags.
+ * level tags, which the drawing block sets itself. When a placement is given, it replaces the
+ * tags that align and position the drawing; scale, rotation and other tags are kept, as Aegisub does.
  */
 export const drawingText = (
   text: string,
@@ -164,8 +198,7 @@ export const drawingText = (
 ): string => {
   const kept = listOverrideTags(text).filter(
     (tag) =>
-      !/^\\p\d/.test(tag) &&
-      !(placement.length > 0 && /^\\(an\d|pos\()/.test(tag)),
+      !/^\\p\d/.test(tag) && !(placement.length > 0 && PLACEMENT_TAG.test(tag)),
   );
   const tags = [...placement, ...kept];
   const prefix = tags.length > 0 ? `{${tags.join("")}}` : "";

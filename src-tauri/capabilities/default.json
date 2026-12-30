@@ -9,6 +9,8 @@
     "dialog:allow-save",
     "dialog:allow-open",
     "dialog:allow-ask",
+    "core:event:allow-listen",
+    "core:window:allow-destroy",
     "fs:allow-exists",
     "fs:allow-read-text-file",
     "fs:allow-write-text-file",

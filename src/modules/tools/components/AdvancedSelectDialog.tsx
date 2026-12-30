@@ -79,7 +79,6 @@ export const AdvancedSelectDialog = () => {
     range !== null;
 
   const apply = () => {
-    if (!hasFilter || regexError || rangeError) return;
     const matched = selectByQuery(script.events, { ...query, range });
     const ids = combineSelection(script.events, selectedIds, matched, combine);
     setSelectedIds(ids);

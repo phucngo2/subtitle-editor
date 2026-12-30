@@ -1,5 +1,8 @@
 import { MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
+import { isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { ask } from "@tauri-apps/plugin-dialog";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo } from "react";
 import { AutosaveRecovery } from "@/modules/ass/components/AutosaveRecovery";
@@ -44,6 +47,37 @@ const App = () => {
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
+
+  // The desktop window close button skips beforeunload, so the native close request asks first.
+  useEffect(() => {
+    if (!isDirty || !isTauri()) return;
+    const appWindow = getCurrentWindow();
+    let cancelled = false;
+    let prompting = false;
+    let unlisten: (() => void) | undefined;
+    void appWindow
+      .onCloseRequested(async (event) => {
+        event.preventDefault();
+        if (prompting) return;
+        prompting = true;
+        const discard = await ask("Close without saving your changes?", {
+          title: "Unsaved changes",
+          kind: "warning",
+          okLabel: "Close",
+          cancelLabel: "Cancel",
+        });
+        prompting = false;
+        if (discard) await appWindow.destroy();
+      })
+      .then((stop) => {
+        if (cancelled) stop();
+        else unlisten = stop;
+      });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, [isDirty]);
 
   return (

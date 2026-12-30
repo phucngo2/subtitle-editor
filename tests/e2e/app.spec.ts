@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const SCHEMES = ["light", "dark"] as const;
@@ -171,6 +171,88 @@ test.describe("accessibility", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
+  });
+
+  test.describe("dialog dragging", () => {
+    const openSettings = async (page: Page) => {
+      await openApp(page);
+      await page.getByRole("button", { name: "Settings" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toHaveCSS("opacity", "1");
+      return dialog;
+    };
+
+    // Drags from the dialog title. The header is the drag handle.
+    const dragHeaderBy = async (
+      page: Page,
+      dialog: Locator,
+      dx: number,
+      dy: number,
+    ) => {
+      const handle = dialog.getByRole("heading").first();
+      const box = await handle.boundingBox();
+      if (!box) throw new Error("dialog header not visible");
+      const startX = box.x + box.width / 2;
+      const startY = box.y + box.height / 2;
+      await page.mouse.move(startX, startY);
+      await page.mouse.down();
+      await page.mouse.move(startX + dx, startY + dy, { steps: 5 });
+      await page.mouse.up();
+    };
+
+    test("moves the dialog when its header is dragged", async ({ page }) => {
+      const dialog = await openSettings(page);
+      const before = await dialog.boundingBox();
+      if (!before) throw new Error("dialog not visible");
+      await dragHeaderBy(page, dialog, 80, 40);
+      const after = await dialog.boundingBox();
+      const viewport = page.viewportSize();
+      if (!after || !viewport) throw new Error("dialog or viewport missing");
+      // The dialog can't leave the viewport, so the expected move is clamped to the free space.
+      const expectedX = Math.min(
+        80,
+        viewport.width - (before.x + before.width),
+      );
+      const expectedY = Math.min(
+        40,
+        viewport.height - (before.y + before.height),
+      );
+      expect(after.x - before.x).toBeCloseTo(expectedX, 0);
+      expect(after.y - before.y).toBeCloseTo(expectedY, 0);
+    });
+
+    test("keeps the dialog inside the viewport", async ({ page }) => {
+      const dialog = await openSettings(page);
+      await dragHeaderBy(page, dialog, 5000, 5000);
+      const box = await dialog.boundingBox();
+      const viewport = page.viewportSize();
+      if (!box || !viewport) throw new Error("dialog or viewport missing");
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(box.y).toBeGreaterThanOrEqual(-1);
+    });
+
+    test("close button still works after the dialog was dragged", async ({
+      page,
+    }) => {
+      const dialog = await openSettings(page);
+      await dragHeaderBy(page, dialog, 60, 30);
+      await dialog.getByRole("button", { name: "Close dialog" }).click();
+      await expect(dialog).toBeHidden();
+    });
+
+    test("reopening the dialog resets it to the centre", async ({ page }) => {
+      const dialog = await openSettings(page);
+      const centred = await dialog.boundingBox();
+      await dragHeaderBy(page, dialog, 120, 80);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await page.getByRole("button", { name: "Settings" }).click();
+      await expect(dialog).toHaveCSS("opacity", "1");
+      const reopened = await dialog.boundingBox();
+      if (!centred || !reopened) throw new Error("dialog not visible");
+      expect(reopened.x).toBeCloseTo(centred.x, 0);
+      expect(reopened.y).toBeCloseTo(centred.y, 0);
+    });
   });
 
   test("reduced motion preference still renders the editor", async ({

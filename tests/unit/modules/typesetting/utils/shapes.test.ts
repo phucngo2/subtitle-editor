@@ -7,6 +7,7 @@ import {
   moveAtTime,
   moveTag,
   normalizePoints,
+  toDrawingSpace,
   polygonPath,
   readMove,
   rectClipTag,
@@ -152,6 +153,74 @@ describe("drawingText", () => {
         "\\pos(30,40)",
       ]),
     ).toBe("{\\an7\\pos(30,40)\\bord2}{\\p1}m 0 0 l 5 0 5 5{\\p0}");
+  });
+
+  it("drops moves, scale and rotation from the line when a placement is given", () => {
+    expect(
+      drawingText(
+        "{\\move(1,2,3,4)\\fscx50\\fscy200\\frz30\\fr-5\\bord2}old",
+        "m 0 0 l 5 0 5 5",
+        ["\\an7", "\\pos(30,40)"],
+      ),
+    ).toBe(
+      "{\\an7\\pos(30,40)\\fscx50\\fscy200\\frz30\\fr-5\\bord2}{\\p1}m 0 0 l 5 0 5 5{\\p0}",
+    );
+  });
+
+  it("keeps scale and rotation tags when no placement is given", () => {
+    expect(drawingText("{\\fscx50\\frz30}old", "m 0 0")).toBe(
+      "{\\fscx50\\frz30}{\\p1}m 0 0{\\p0}",
+    );
+  });
+});
+
+describe("toDrawingSpace", () => {
+  const none = { scaleX: 100, scaleY: 100, rotation: 0 };
+
+  it("maps points relative to the position when there is no transform", () => {
+    expect(
+      toDrawingSpace(
+        [{ x: 110, y: 70 }],
+        { x: 100, y: 50 },
+        { x: 100, y: 50 },
+        none,
+      ),
+    ).toEqual([{ x: 10, y: 20 }]);
+  });
+
+  it("divides by the scale so the drawn points render at their canvas position", () => {
+    expect(
+      toDrawingSpace(
+        [{ x: 120, y: 50 }],
+        { x: 100, y: 50 },
+        { x: 100, y: 50 },
+        {
+          ...none,
+          scaleX: 50,
+        },
+      ),
+    ).toEqual([{ x: 40, y: 0 }]);
+  });
+
+  it("undoes a counter-clockwise rotation about the pivot", () => {
+    const [p] = toDrawingSpace(
+      [{ x: 100, y: 40 }],
+      { x: 100, y: 50 },
+      { x: 100, y: 50 },
+      { ...none, rotation: 90 },
+    );
+    expect(p.x).toBeCloseTo(10);
+    expect(p.y).toBeCloseTo(0);
+  });
+
+  it("pivots the transform on \\org rather than the position", () => {
+    const [p] = toDrawingSpace(
+      [{ x: 60, y: 0 }],
+      { x: 0, y: 0 },
+      { x: 50, y: 0 },
+      { ...none, scaleX: 200 },
+    );
+    expect(p).toEqual({ x: 55, y: 0 });
   });
 });
 

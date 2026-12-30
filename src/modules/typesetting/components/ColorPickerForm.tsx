@@ -201,7 +201,10 @@ export const ColorPickerForm = ({
               const value = event.currentTarget.value;
               setHexDraft(value);
               const parsed = hexToRgb(value);
-              if (parsed) update(parsed);
+              if (parsed) {
+                setRgb(parsed);
+                setAssDraft(rgbToAssColor(parsed));
+              }
             }}
             rightSection={
               <Button
@@ -228,7 +231,11 @@ export const ColorPickerForm = ({
               const value = event.currentTarget.value;
               setAssDraft(value);
               const parsed = assColorToRgb(value);
-              if (parsed) update(parsed);
+              // Only the other field is rewritten, so the text being typed keeps its caret and form.
+              if (parsed) {
+                setRgb(parsed);
+                setHexDraft(rgbToHex(parsed));
+              }
             }}
             rightSection={
               <Button

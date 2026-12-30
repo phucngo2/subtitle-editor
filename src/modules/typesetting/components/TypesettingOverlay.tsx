@@ -29,11 +29,12 @@ import {
 import {
   drawingText,
   moveAtTime,
-  normalizePoints,
+  moveTag,
   polygonPath,
   readMove,
   removeDrawing,
   replaceTag,
+  toDrawingSpace,
   vectorClipTag,
   writeMove,
 } from "@/modules/typesetting/utils/shapes";
@@ -197,8 +198,10 @@ export const TypesettingOverlay = ({
   const style = script.styles.find((s) => s.Name === item.style);
   const tags = readTypesettingTags(displayText);
   const alignment = readAlignment(displayText, numberOr(style?.Alignment, 2));
+  // Same order as Aegisub: \pos first, then the start of a \move, then the style alignment.
   const anchor =
     tags.pos ??
+    readMove(displayText)?.from ??
     defaultAnchor(
       alignment,
       {
@@ -422,15 +425,26 @@ export const TypesettingOverlay = ({
   const clearClip = () => onCommit(replaceTag(item.text, CLIP_PATTERN, null));
   const clearDrawing = () => onCommit(removeDrawing(item.text));
   const applyDrawing = () => {
-    const origin = {
-      x: Math.round(Math.min(...points.map((p) => p.x))),
-      y: Math.round(Math.min(...points.map((p) => p.y))),
-    };
+    // The drawing is placed at the anchor shown on the canvas. As in Aegisub, a \pos takes over
+    // from a \move; a \move that is the anchor keeps its motion. Scale and rotation are undone
+    // in the points, so the drawing still renders where it was drawn.
+    const origin = { x: Math.round(anchor.x), y: Math.round(anchor.y) };
+    const existingMove = readMove(item.text);
+    const position =
+      !tags.pos && existingMove
+        ? moveTag(
+            existingMove.from,
+            existingMove.to,
+            existingMove.times ?? undefined,
+          )
+        : `\\pos(${origin.x},${origin.y})`;
+    const relative = toDrawingSpace(points, origin, tags.org ?? origin, {
+      scaleX: tags.fscx ?? 100,
+      scaleY: tags.fscy ?? 100,
+      rotation: tags.frz ?? 0,
+    });
     onCommit(
-      drawingText(item.text, polygonPath(normalizePoints(points)), [
-        "\\an7",
-        `\\pos(${origin.x},${origin.y})`,
-      ]),
+      drawingText(item.text, polygonPath(relative), ["\\an7", position]),
     );
     setPoints([]);
   };

@@ -72,7 +72,14 @@ export const DummyVideoDialog = () => {
     !durationError;
 
   const open = () => {
-    if (!valid || durationMs === null) return;
+    // The button is disabled while invalid; this check also narrows width, height and durationMs for TypeScript.
+    if (
+      !valid ||
+      durationMs === null ||
+      typeof width !== "number" ||
+      typeof height !== "number"
+    )
+      return;
     const file = new File([createSilentWav(durationMs)], "Dummy video.wav", {
       type: "audio/wav",
     });

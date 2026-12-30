@@ -87,6 +87,7 @@ const setup = (linked: AssFileTarget | null = null) => {
 };
 
 beforeEach(() => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
   mocks.isTauri.mockReturnValue(false);
   mocks.loadFileTarget.mockResolvedValue(null);
   mocks.storeFileTarget.mockResolvedValue(undefined);
@@ -121,20 +122,6 @@ describe("useSaveDocument in Tauri", () => {
       path: "/Users/me/Movies/episode 1.ass",
     });
     expect(mocks.storeFileTarget).toHaveBeenCalledWith(store.get(assFileAtom));
-  });
-
-  it("does not overwrite an existing file when the user cancels the replace prompt", async () => {
-    mocks.isTauri.mockReturnValue(true);
-    mocks.save.mockResolvedValue("/Users/me/Movies/episode 1.ass");
-    mocks.exists.mockResolvedValue(true);
-    mocks.ask.mockResolvedValue(false);
-    const { hook } = setup();
-
-    await act(() => hook.result.current.saveAs());
-
-    expect(mocks.ask).toHaveBeenCalled();
-    expect(mocks.writeTextFile).not.toHaveBeenCalled();
-    expect(mocks.storeFileTarget).not.toHaveBeenCalled();
   });
 
   it("does nothing when the save dialog is cancelled", async () => {

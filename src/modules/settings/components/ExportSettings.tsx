@@ -99,7 +99,7 @@ export const ExportSettings = () => {
         />
         <SettingsGroup
           title="Confirm before overwriting"
-          description="Ask before replacing an existing file in the desktop app."
+          description="Ask before Save replaces the linked file. Save As always uses the system dialog, which asks on its own."
           action={
             <Switch
               aria-label="Confirm before overwriting"

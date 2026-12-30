@@ -72,6 +72,25 @@ const pickTarget = async (
   return { kind: "handle", handle };
 };
 
+/**
+ * Asks before Save overwrites the linked file. Desktop uses an in-app dialog, because Save skips the
+ * system picker that would otherwise ask. Browsers use `window.confirm`. Save As is not checked here:
+ * the system picker already asks, and the app cannot turn that prompt off.
+ */
+const confirmReplace = async (target: AssFileTarget): Promise<boolean> => {
+  const message = `${targetName(target)} already exists. Replace it?`;
+  if (target.kind === "path") {
+    if (!(await exists(target.path))) return true;
+    return ask(message, {
+      title: "Replace file?",
+      kind: "warning",
+      okLabel: "Replace",
+      cancelLabel: "Cancel",
+    });
+  }
+  return window.confirm(message);
+};
+
 const writeTarget = async (target: AssFileTarget, content: string) => {
   if (target.kind === "path") {
     await writeTextFile(target.path, content);
@@ -115,9 +134,9 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
   const media = useAtomValue(loadedMediaFileAtom);
   const folder = useAtomValue(exportFolderAtom);
   const pattern = useAtomValue(exportFileNamePatternAtom);
-  const confirmOverwrite = useAtomValue(exportConfirmOverwriteAtom);
   const bom = useAtomValue(exportBomAtom);
   const lineEnding = useAtomValue(exportLineEndingAtom);
+  const confirmOverwrite = useAtomValue(exportConfirmOverwriteAtom);
   const fileName = exportFileName(pattern, media?.name ?? null);
   const serialize = () =>
     encodeAssText(serializeAss(script), { bom, lineEnding });
@@ -152,19 +171,6 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
     try {
       const target = await pickTarget(fileName, folder);
       if (!target) return;
-      // The browser picker cannot report an existing file, so this check only runs for native paths.
-      if (
-        target.kind === "path" &&
-        confirmOverwrite &&
-        (await exists(target.path)) &&
-        !(await ask(`${targetName(target)} already exists. Replace it?`, {
-          title: "Replace file?",
-          kind: "warning",
-          okLabel: "Replace",
-          cancelLabel: "Cancel",
-        }))
-      )
-        return;
       await writeTarget(target, content);
       linkTarget(target);
       report(`Saved ${targetName(target)} (${script.events.length} subtitles)`);
@@ -189,6 +195,7 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
     if (!fileTarget) setFileTarget(target);
     try {
       if (!(await hasWritePermission(target))) return saveAs();
+      if (confirmOverwrite && !(await confirmReplace(target))) return;
       await writeTarget(target, serialize());
       report(`Saved ${targetName(target)} (${script.events.length} subtitles)`);
     } catch (error) {

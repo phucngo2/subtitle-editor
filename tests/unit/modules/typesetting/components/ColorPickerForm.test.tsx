@@ -135,6 +135,34 @@ describe("ColorPickerForm", () => {
     expect(htmlHex().value).toBe("#FF0000");
   });
 
+  it("keeps the ASS text exactly as typed without appending a trailing &", async () => {
+    renderForm({ initialColor: "#FF8000" });
+    const user = userEvent.setup();
+
+    await user.clear(assColor());
+    await user.type(assColor(), "&H00FF00");
+
+    expect(assColor().value).toBe("&H00FF00");
+    expect(field("G").value).toBe("255");
+    expect(htmlHex().value).toBe("#00FF00");
+  });
+
+  it("keeps the HEX text as typed and updates the ASS field once it is valid", async () => {
+    renderForm({ initialColor: "#FF8000" });
+    const user = userEvent.setup();
+
+    await user.clear(htmlHex());
+    await user.type(htmlHex(), "#0000");
+
+    expect(htmlHex().value).toBe("#0000");
+    expect(assColor().value).toBe("&H000080FF&");
+
+    await user.type(htmlHex(), "FF");
+
+    expect(htmlHex().value).toBe("#0000FF");
+    expect(assColor().value).toBe("&H00FF0000&");
+  });
+
   it("drops to black when lightness is set to 0", async () => {
     renderForm({ initialColor: "#FF8000" });
 

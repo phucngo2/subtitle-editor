@@ -271,7 +271,7 @@ describe("TypesettingOverlay", () => {
     ).toBeNull();
   });
 
-  it("sets the move start to the anchor at the playhead time", async () => {
+  it("starts a move from the anchor shown when \\pos and \\move are both set, as Aegisub does", async () => {
     const onCommit = vi.fn();
     setPlayheadMs(2000);
     renderWithVideo({
@@ -424,7 +424,7 @@ describe("TypesettingOverlay", () => {
     expect(onCommit).toHaveBeenCalledWith("Hello");
   });
 
-  it("builds a drawing from the points, anchored at its top-left corner", async () => {
+  it("builds a drawing from the points, relative to the anchor", async () => {
     const onCommit = vi.fn();
     renderWithVideo({ item: makeItem("Hello"), onCommit });
 
@@ -441,8 +441,77 @@ describe("TypesettingOverlay", () => {
 
     const committed = onCommit.mock.calls[0][0] as string;
     expect(committed).toContain("\\an7");
+    expect(committed).toContain("\\pos(960,1070)");
+    expect(committed).toContain("m -760 -970 l -360 -970 -560 -570");
+  });
+
+  it("keeps an existing move, scale and rotation when applying a drawing", async () => {
+    const onCommit = vi.fn();
+    renderWithVideo({
+      item: makeItem("{\\move(10,20,110,120)\\fscx50\\frz30}Hello"),
+      onCommit,
+    });
+
+    await userEvent.click(screen.getByRole("radio", { name: "Drawing" }));
+    const surface = document.querySelector<HTMLElement>(
+      '[role="presentation"]',
+    )!;
+    fireEvent.pointerDown(surface, { clientX: 100, clientY: 50 });
+    fireEvent.pointerDown(surface, { clientX: 300, clientY: 50 });
+    fireEvent.pointerDown(surface, { clientX: 200, clientY: 250 });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply drawing" }),
+    );
+
+    const committed = onCommit.mock.calls[0][0] as string;
+    expect(committed).toContain("\\an7");
+    expect(committed).toContain("\\move(10,20,110,120)");
+    expect(committed).not.toContain("\\pos(");
+    expect(committed).toContain("\\fscx50");
+    expect(committed).toContain("\\frz30");
+  });
+
+  it("undoes \\fscx when building a drawing, so it renders where it was drawn", async () => {
+    const onCommit = vi.fn();
+    renderWithVideo({ item: makeItem("{\\fscx50}Hello"), onCommit });
+
+    await userEvent.click(screen.getByRole("radio", { name: "Drawing" }));
+    const surface = document.querySelector<HTMLElement>(
+      '[role="presentation"]',
+    )!;
+    fireEvent.pointerDown(surface, { clientX: 100, clientY: 50 });
+    fireEvent.pointerDown(surface, { clientX: 300, clientY: 50 });
+    fireEvent.pointerDown(surface, { clientX: 200, clientY: 250 });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply drawing" }),
+    );
+
+    const committed = onCommit.mock.calls[0][0] as string;
+    expect(committed).toContain("\\fscx50");
+    expect(committed).toContain("m -1520 -970 l -720 -970 -1120 -570");
+  });
+
+  it("uses \\pos as the anchor and drops the \\move, as Aegisub does", async () => {
+    const onCommit = vi.fn();
+    renderWithVideo({
+      item: makeItem("{\\pos(200,100)\\move(10,20,110,120)}Hello"),
+      onCommit,
+    });
+
+    await userEvent.click(screen.getByRole("radio", { name: "Drawing" }));
+    const surface = document.querySelector<HTMLElement>(
+      '[role="presentation"]',
+    )!;
+    fireEvent.pointerDown(surface, { clientX: 100, clientY: 50 });
+    fireEvent.pointerDown(surface, { clientX: 300, clientY: 50 });
+    fireEvent.pointerDown(surface, { clientX: 200, clientY: 250 });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apply drawing" }),
+    );
+
+    const committed = onCommit.mock.calls[0][0] as string;
     expect(committed).toContain("\\pos(200,100)");
-    expect(committed).toContain("{\\p1}");
+    expect(committed).not.toContain("\\move(");
   });
 
   it("removes an existing drawing from the line", async () => {

@@ -85,8 +85,8 @@ type SetupOptions = {
   bom?: boolean;
   lineEnding?: "lf" | "crlf";
   folder?: string;
-  confirmOverwrite?: boolean;
   mediaName?: string | null;
+  confirmOverwrite?: boolean;
 };
 
 const setup = ({
@@ -94,8 +94,8 @@ const setup = ({
   bom = false,
   lineEnding = "lf",
   folder = "",
-  confirmOverwrite = true,
   mediaName = null,
+  confirmOverwrite = true,
 }: SetupOptions = {}) => {
   const store = createStore();
   store.set(scriptAtom, {
@@ -119,6 +119,7 @@ const setup = ({
 };
 
 beforeEach(() => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
   mocks.isTauri.mockReturnValue(false);
   mocks.loadFileTarget.mockResolvedValue(null);
   mocks.storeFileTarget.mockResolvedValue(undefined);
@@ -136,26 +137,17 @@ afterEach(() => {
     .showSaveFilePicker;
 });
 
-describe("useSaveDocument overwrite confirmation in Tauri", () => {
-  it("replaces an existing file and links it when the user confirms", async () => {
+describe("useSaveDocument Save As in Tauri", () => {
+  it("writes and links the chosen path without a second in-app replace prompt", async () => {
     mocks.isTauri.mockReturnValue(true);
     mocks.save.mockResolvedValue("/Users/me/Movies/episode 1.ass");
     mocks.exists.mockResolvedValue(true);
-    mocks.ask.mockResolvedValue(true);
     const { store, onStatus, hook } = setup();
 
     await act(() => hook.result.current.saveAs());
 
-    expect(mocks.exists).toHaveBeenCalledWith("/Users/me/Movies/episode 1.ass");
-    expect(mocks.ask).toHaveBeenCalledWith(
-      "episode 1.ass already exists. Replace it?",
-      expect.objectContaining({
-        title: "Replace file?",
-        kind: "warning",
-        okLabel: "Replace",
-        cancelLabel: "Cancel",
-      }),
-    );
+    expect(mocks.exists).not.toHaveBeenCalled();
+    expect(mocks.ask).not.toHaveBeenCalled();
     expect(mocks.writeTextFile).toHaveBeenCalledWith(
       "/Users/me/Movies/episode 1.ass",
       expect.stringContaining("hello"),
@@ -165,64 +157,6 @@ describe("useSaveDocument overwrite confirmation in Tauri", () => {
       path: "/Users/me/Movies/episode 1.ass",
     });
     expect(onStatus).toHaveBeenCalledWith("Saved episode 1.ass (1 subtitles)");
-  });
-
-  it("skips the existence check and the prompt for a new file", async () => {
-    mocks.isTauri.mockReturnValue(true);
-    mocks.save.mockResolvedValue("/out/new.ass");
-    mocks.exists.mockResolvedValue(false);
-    const { hook } = setup();
-
-    await act(() => hook.result.current.saveAs());
-
-    expect(mocks.exists).toHaveBeenCalledWith("/out/new.ass");
-    expect(mocks.ask).not.toHaveBeenCalled();
-    expect(mocks.writeTextFile).toHaveBeenCalledWith(
-      "/out/new.ass",
-      expect.any(String),
-    );
-  });
-
-  it("overwrites without asking when the confirm preference is off", async () => {
-    mocks.isTauri.mockReturnValue(true);
-    mocks.save.mockResolvedValue("/out/existing.ass");
-    mocks.exists.mockResolvedValue(true);
-    const { hook } = setup({ confirmOverwrite: false });
-
-    await act(() => hook.result.current.saveAs());
-
-    expect(mocks.exists).not.toHaveBeenCalled();
-    expect(mocks.ask).not.toHaveBeenCalled();
-    expect(mocks.writeTextFile).toHaveBeenCalledWith(
-      "/out/existing.ass",
-      expect.any(String),
-    );
-  });
-
-  it("reports a failed overwrite check and writes nothing", async () => {
-    mocks.isTauri.mockReturnValue(true);
-    mocks.save.mockResolvedValue("/out/locked.ass");
-    mocks.exists.mockRejectedValue(new Error("permission denied"));
-    const { store, onStatus, hook } = setup();
-
-    await act(() => hook.result.current.saveAs());
-
-    expect(mocks.writeTextFile).not.toHaveBeenCalled();
-    expect(store.get(assFileAtom)).toBeNull();
-    expect(onStatus).toHaveBeenCalledWith("Save As failed: permission denied");
-  });
-
-  it("reports a failed replace prompt and writes nothing", async () => {
-    mocks.isTauri.mockReturnValue(true);
-    mocks.save.mockResolvedValue("/out/existing.ass");
-    mocks.exists.mockResolvedValue(true);
-    mocks.ask.mockRejectedValue(new Error("dialog unavailable"));
-    const { onStatus, hook } = setup();
-
-    await act(() => hook.result.current.saveAs());
-
-    expect(mocks.writeTextFile).not.toHaveBeenCalled();
-    expect(onStatus).toHaveBeenCalledWith("Save As failed: dialog unavailable");
   });
 
   it("does not check for an existing file when the save dialog itself is cancelled", async () => {
@@ -397,16 +331,85 @@ describe("useSaveDocument browser write failures", () => {
     expect(onStatus).toHaveBeenCalledWith("Save As failed: locked");
   });
 
-  it("does not write or ask on Save when the linked path is a Tauri path with no overwrite check", async () => {
+  it("asks before Save replaces an existing linked file when the setting is on", async () => {
     mocks.isTauri.mockReturnValue(true);
+    mocks.exists.mockResolvedValue(true);
+    mocks.ask.mockResolvedValue(true);
+    const { onStatus, hook } = setup({
+      linked: { kind: "path", path: "/projects/lyrics.ass" },
+    });
+
+    await act(() => hook.result.current.save());
+
+    expect(mocks.ask).toHaveBeenCalledWith(
+      "lyrics.ass already exists. Replace it?",
+      expect.objectContaining({ okLabel: "Replace" }),
+    );
+    expect(mocks.writeTextFile).toHaveBeenCalledWith(
+      "/projects/lyrics.ass",
+      expect.any(String),
+    );
+    expect(onStatus).toHaveBeenCalledWith(expect.stringMatching(/^Saved /));
+  });
+
+  it("leaves the linked file untouched when the user cancels the replace prompt", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mocks.exists.mockResolvedValue(true);
+    mocks.ask.mockResolvedValue(false);
     const { hook } = setup({
       linked: { kind: "path", path: "/projects/lyrics.ass" },
     });
 
     await act(() => hook.result.current.save());
 
-    expect(mocks.exists).not.toHaveBeenCalled();
+    expect(mocks.writeTextFile).not.toHaveBeenCalled();
+  });
+
+  it("does not ask on Save when the linked file no longer exists", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mocks.exists.mockResolvedValue(false);
+    const { hook } = setup({
+      linked: { kind: "path", path: "/projects/lyrics.ass" },
+    });
+
+    await act(() => hook.result.current.save());
+
     expect(mocks.ask).not.toHaveBeenCalled();
-    expect(mocks.save).not.toHaveBeenCalled();
+    expect(mocks.writeTextFile).toHaveBeenCalled();
+  });
+
+  it("writes on Save without asking when the setting is off", async () => {
+    mocks.isTauri.mockReturnValue(true);
+    mocks.exists.mockResolvedValue(true);
+    const { hook } = setup({
+      linked: { kind: "path", path: "/projects/lyrics.ass" },
+      confirmOverwrite: false,
+    });
+
+    await act(() => hook.result.current.save());
+
+    expect(mocks.ask).not.toHaveBeenCalled();
+    expect(mocks.writeTextFile).toHaveBeenCalled();
+  });
+
+  it("uses window.confirm on Save to a browser handle, and writes only when accepted", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm");
+    const handle = makeHandle();
+    confirmSpy.mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const { hook } = setup({
+      linked: {
+        kind: "handle",
+        handle: handle as unknown as FileSystemFileHandle,
+      },
+    });
+
+    await act(() => hook.result.current.save());
+    expect(handle.createWritable).not.toHaveBeenCalled();
+
+    await act(() => hook.result.current.save());
+    expect(confirmSpy).toHaveBeenCalledWith(
+      "lyrics.ass already exists. Replace it?",
+    );
+    expect(handle.createWritable).toHaveBeenCalledTimes(1);
   });
 });
