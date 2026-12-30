@@ -47,7 +47,16 @@ import {
   tagHighlightAtom,
   showLineBreakTagsAtom,
 } from "@/modules/settings/state/preferences";
-import { tagHelpAt } from "@/modules/ass/utils/tagHelp";
+import {
+  tagHelpAt,
+  tagSuggestionsAt,
+  type TagSuggestion,
+} from "@/modules/ass/utils/tagHelp";
+import {
+  TAG_SUGGESTIONS_WIDTH,
+  TagSuggestionList,
+} from "@/modules/ass/components/TagSuggestionList";
+import { caretCoordinates } from "@/components/caretCoordinates";
 import { isKaraokeTemplateEffect } from "@/modules/ass/utils/tagHighlight";
 
 type SubtitlePanelProps = {
@@ -85,6 +94,22 @@ const toDisplayText = (text: string, showTags: boolean) =>
 const toAssText = (text: string) => text.replace(/\r?\n/g, "\\N");
 
 const STYLE_FIELD_WIDTH = 120;
+const TAG_HELP_WIDTH = 260;
+
+type TagHelpState = {
+  text: string;
+  top: number;
+  left: number;
+};
+
+type TagSuggestState = {
+  /** Index of the backslash that starts the tag being typed. */
+  start: number;
+  items: TagSuggestion[];
+  index: number;
+  top: number;
+  left: number;
+};
 
 export const SubtitlePanel = ({
   item,
@@ -109,7 +134,8 @@ export const SubtitlePanel = ({
   const highlightTags = useAtomValue(tagHighlightAtom);
   const helpEnabled = useAtomValue(tagHelpAtom);
   const showTags = useAtomValue(showLineBreakTagsAtom);
-  const [tagHelp, setTagHelp] = useState<string | null>(null);
+  const [tagHelp, setTagHelp] = useState<TagHelpState | null>(null);
+  const [suggest, setSuggest] = useState<TagSuggestState | null>(null);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
   const sessionRef = useRef(0);
 
@@ -118,12 +144,56 @@ export const SubtitlePanel = ({
   const changeText = (text: string) => {
     onChange({ text: toAssText(text) }, `text:${itemId}:${sessionRef.current}`);
   };
-  const updateTagHelp = (el: HTMLTextAreaElement) => {
-    setTagHelp(
-      helpEnabled && el.selectionStart === el.selectionEnd
-        ? tagHelpAt(el.value, el.selectionStart)
-        : null,
-    );
+  const updateAssist = (el: HTMLTextAreaElement) => {
+    const collapsed = el.selectionStart === el.selectionEnd;
+    const found =
+      helpEnabled && collapsed
+        ? tagSuggestionsAt(el.value, el.selectionStart)
+        : null;
+    if (found) {
+      const coords = caretCoordinates(el, found.start);
+      setSuggest({
+        items: found.items,
+        start: found.start,
+        index: 0,
+        top: coords.top + coords.height + 2,
+        left: Math.max(
+          0,
+          Math.min(coords.left, el.clientWidth - TAG_SUGGESTIONS_WIDTH),
+        ),
+      });
+      setTagHelp(null);
+      return;
+    }
+    setSuggest(null);
+    const text =
+      helpEnabled && collapsed ? tagHelpAt(el.value, el.selectionStart) : null;
+    if (!text) {
+      setTagHelp(null);
+      return;
+    }
+    const coords = caretCoordinates(el, el.selectionStart);
+    setTagHelp({
+      text,
+      top: coords.top - 4,
+      left: Math.max(0, Math.min(coords.left, el.clientWidth - TAG_HELP_WIDTH)),
+    });
+  };
+
+  const acceptSuggestion = (start: number, picked: TagSuggestion) => {
+    const el = textRef.current;
+    if (!el || !item) return;
+    const insert = picked.insert;
+    const caret = el.selectionStart;
+    const text = el.value.slice(0, start) + insert + el.value.slice(caret);
+    setSuggest(null);
+    changeText(text);
+    // Restore the caret after React re-renders the textarea.
+    requestAnimationFrame(() => {
+      el.focus();
+      const end = start + insert.length;
+      el.setSelectionRange(end, end);
+    });
   };
 
   const applyWrap = (open: string, close: string) => {
@@ -149,6 +219,25 @@ export const SubtitlePanel = ({
   /** Ctrl/Cmd+Enter moves to the next subtitle, Alt+Up/Down to the previous or next one, keeping focus in the box. */
   const onTextKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return;
+    const plain = !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey;
+    if (suggest && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const count = suggest.items.length;
+      const step = e.key === "ArrowDown" ? 1 : count - 1;
+      setSuggest({ ...suggest, index: (suggest.index + step) % count });
+      return;
+    }
+    if (suggest && plain && (e.key === "Tab" || e.key === "Enter")) {
+      e.preventDefault();
+      acceptSuggestion(suggest.start, suggest.items[suggest.index]);
+      return;
+    }
+    if (suggest && e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      setSuggest(null);
+      return;
+    }
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       onStepSelection(1);
@@ -351,29 +440,62 @@ export const SubtitlePanel = ({
           </Group>
         )}
         <div className="subtitle-text-field">
-          <HighlightedTextarea
-            textareaRef={textRef}
-            highlightAss={highlightTags}
-            karaokeTemplate={isKaraokeTemplateEffect(item?.effect ?? "")}
-            autosize
-            spellCheck={spellCheck}
-            minRows={3}
-            maxRows={3}
-            disabled={!item}
-            placeholder="Select a subtitle to edit its text and timing."
-            value={toDisplayText(item?.text ?? "", showTags)}
-            onFocus={(event) => {
-              sessionRef.current += 1;
-              updateTagHelp(event.currentTarget);
-            }}
-            onBlur={() => setTagHelp(null)}
-            onSelect={(event) => updateTagHelp(event.currentTarget)}
-            onChange={(e) => {
-              changeText(e.currentTarget.value);
-              updateTagHelp(e.currentTarget);
-            }}
-            onKeyDown={onTextKeyDown}
-          />
+          <div style={{ position: "relative" }}>
+            <HighlightedTextarea
+              textareaRef={textRef}
+              highlightAss={highlightTags}
+              karaokeTemplate={isKaraokeTemplateEffect(item?.effect ?? "")}
+              autosize
+              spellCheck={spellCheck}
+              minRows={3}
+              maxRows={3}
+              disabled={!item}
+              placeholder="Select a subtitle to edit its text and timing."
+              value={toDisplayText(item?.text ?? "", showTags)}
+              onFocus={(event) => {
+                sessionRef.current += 1;
+                updateAssist(event.currentTarget);
+              }}
+              onBlur={() => {
+                setTagHelp(null);
+                setSuggest(null);
+              }}
+              onSelect={(event) => updateAssist(event.currentTarget)}
+              onChange={(e) => {
+                changeText(e.currentTarget.value);
+                updateAssist(e.currentTarget);
+              }}
+              onKeyDown={onTextKeyDown}
+            />
+            {suggest && (
+              <TagSuggestionList
+                items={suggest.items}
+                activeIndex={suggest.index}
+                onHover={(index) =>
+                  setSuggest((current) =>
+                    current ? { ...current, index } : current,
+                  )
+                }
+                onPick={(index) =>
+                  acceptSuggestion(suggest.start, suggest.items[index])
+                }
+                style={{ top: suggest.top, left: suggest.left }}
+              />
+            )}
+            {helpEnabled && tagHelp && !suggest && (
+              <div
+                className="tag-help-tooltip glass-bar"
+                role="status"
+                style={{
+                  top: tagHelp.top,
+                  left: tagHelp.left,
+                  maxWidth: TAG_HELP_WIDTH,
+                }}
+              >
+                {tagHelp.text}
+              </div>
+            )}
+          </div>
           <Group className="subtitle-text-total" gap="sm">
             {showCharacterCount && (
               <Text size="xs" c="dimmed">
@@ -401,11 +523,6 @@ export const SubtitlePanel = ({
             )}
           </Group>
         </div>
-        {helpEnabled && tagHelp && (
-          <Text size="xs" c="dimmed" role="status">
-            {tagHelp}
-          </Text>
-        )}
         {item &&
           lineLengthWarning > 0 &&
           longestLineLength(item.text) > lineLengthWarning && (

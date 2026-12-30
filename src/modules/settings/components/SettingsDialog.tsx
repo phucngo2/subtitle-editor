@@ -105,6 +105,7 @@ import { BackupSettings } from "./BackupSettings";
 import { ExportSettings } from "./ExportSettings";
 import { TimingSettings } from "./TimingSettings";
 import { AdvancedSettings } from "./AdvancedSettings";
+import { AssSyntaxSettings } from "./AssSyntaxSettings";
 import { VideoSettings } from "./VideoSettings";
 import { resetSettings } from "@/modules/settings/utils/settingsFile";
 
@@ -122,6 +123,7 @@ const SECTION_CONTENT: Record<SettingsSectionId, ComponentType> = {
   backup: BackupSettings,
   export: ExportSettings,
   advanced: AdvancedSettings,
+  syntax: AssSyntaxSettings,
   about: UpdateSettings,
 };
 
@@ -253,6 +255,7 @@ export const SettingsDialog = () => {
     about: () => {
       store.set(updateCheckEnabledAtom, RESET);
     },
+    syntax: () => {},
   };
 
   const resetAll = () => {
@@ -339,14 +342,20 @@ export const SettingsDialog = () => {
         </ScrollArea>
       </div>
       <DialogFooter justify="space-between">
-        <Button.Group>
-          <Button variant="default" onClick={() => setPendingReset("section")}>
-            Reset section
-          </Button>
-          <Button variant="default" onClick={() => setPendingReset("all")}>
-            Reset all
-          </Button>
-        </Button.Group>
+        {!section.readOnly && (
+          <Button.Group>
+            <Button
+              variant="default"
+              onClick={() => setPendingReset("section")}
+            >
+              Reset section
+            </Button>
+            <Button variant="default" onClick={() => setPendingReset("all")}>
+              Reset all
+            </Button>
+          </Button.Group>
+        )}
+        {section.readOnly && <span />}
         <Button variant="default" onClick={() => setDialog(null)}>
           Cancel
         </Button>

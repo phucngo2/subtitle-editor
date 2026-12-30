@@ -1,5 +1,6 @@
 export * from "./AdvancedSettings";
 export * from "./AppearanceSettings";
+export * from "./AssSyntaxSettings";
 export * from "./BackupSettings";
 export * from "./CpsSettings";
 export * from "./EditorSettings";

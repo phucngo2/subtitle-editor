@@ -3,6 +3,7 @@ import {
   Archive,
   Brush,
   Captions,
+  Code2,
   FileOutput,
   Info,
   Keyboard,
@@ -50,6 +51,7 @@ export type SettingsSectionId =
   | "backup"
   | "export"
   | "advanced"
+  | "syntax"
   | "about";
 
 export type SettingsSection = {
@@ -59,6 +61,8 @@ export type SettingsSection = {
   icon: LucideIcon;
   /** Names of the settings in the section, so search can find them. */
   settings: string[];
+  /** Read-only sections have no settings to reset. */
+  readOnly?: boolean;
 };
 
 /** Add new settings to a section here. Sections appear in the sidebar in this order. */
@@ -221,6 +225,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       "Preview resolution limit",
       "Waveform sample density",
     ],
+  },
+  {
+    id: "syntax",
+    label: "ASS syntax",
+    description: "Supported escapes, override tags and drawing commands",
+    icon: Code2,
+    readOnly: true,
+    settings: ["Line break escapes", "Override tags", "Drawing commands"],
   },
   {
     id: "about",

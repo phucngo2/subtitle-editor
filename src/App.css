@@ -56,6 +56,63 @@ button:disabled,
   border-color: rgba(255, 255, 255, 0.12);
 }
 
+/* Tag suggestions near the caret: the frosted surface of the nav, with Mantine's shadow and radius. */
+.tag-suggestions {
+  position: absolute;
+  z-index: 10;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--mantine-radius-md);
+  box-shadow: var(--mantine-shadow-md);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.tag-suggestion {
+  padding: 6px 8px;
+  border-radius: var(--mantine-radius-sm);
+  cursor: pointer;
+}
+
+.tag-suggestion:hover,
+.tag-suggestion[aria-selected="true"] {
+  background: var(--mantine-color-default-hover);
+}
+
+.tag-suggestion-name {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--mantine-primary-color-filled);
+}
+
+.tag-suggestion-description {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+/* Floating help for the tag under the caret. Anchored above the caret line, so it takes no layout space.
+   Uses the same frosted surface and text color as the tag suggestion list. */
+.tag-help-tooltip {
+  position: absolute;
+  z-index: 10;
+  transform: translateY(-100%);
+  pointer-events: none;
+  padding: 6px 8px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--mantine-radius-md);
+  box-shadow: var(--mantine-shadow-md);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.4;
+  color: var(--mantine-color-text);
+}
+
 /* Sticky top bar. */
 .top-nav {
   position: sticky;
@@ -195,7 +252,9 @@ button:disabled,
 }
 
 /* The active item's description is blue-on-light-blue, which falls below 4.5:1 in the light scheme; Mantine's 0.9 opacity also lightens it, so it is set to full opacity too. */
-.settings-sidebar .mantine-NavLink-root[data-active="true"] .mantine-NavLink-description {
+.settings-sidebar
+  .mantine-NavLink-root[data-active="true"]
+  .mantine-NavLink-description {
   color: var(--mantine-color-blue-9);
   opacity: 1;
 }

@@ -214,6 +214,71 @@ describe("SubtitlePanel", () => {
     expect(screen.getByRole("status").textContent).toContain("4 characters");
   });
 
+  it("suggests override tags as a list that Tab or Enter accepts", () => {
+    getDefaultStore().set(tagHelpAtom, true);
+    const { onChange, onInsertFollowing } = renderPanel({
+      item: makeItem({ text: "{\\p}" }),
+    });
+    const field = textarea();
+    field.focus();
+    field.setSelectionRange(3, 3);
+    fireEvent.select(field);
+    const options = screen.getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      expect.stringContaining("\\pos"),
+      expect.stringContaining("\\pbo"),
+    ]);
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "Tab" });
+    expect(onChange).toHaveBeenLastCalledWith(
+      { text: "{\\pbo}" },
+      expect.any(String),
+    );
+    expect(onInsertFollowing).not.toHaveBeenCalled();
+  });
+
+  it("highlights a suggestion on hover", () => {
+    getDefaultStore().set(tagHelpAtom, true);
+    renderPanel({ item: makeItem({ text: "{\\p}" }) });
+    const field = textarea();
+    field.focus();
+    field.setSelectionRange(3, 3);
+    fireEvent.select(field);
+    const [, second] = screen.getAllByRole("option");
+    fireEvent.mouseEnter(second);
+    expect(second.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("inserts a line break escape when a backslash is typed in subtitle text", () => {
+    getDefaultStore().set(tagHelpAtom, true);
+    const { onChange } = renderPanel({ item: makeItem({ text: "hello\\" }) });
+    const field = textarea();
+    field.focus();
+    field.setSelectionRange(6, 6);
+    fireEvent.select(field);
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onChange).toHaveBeenLastCalledWith(
+      { text: "hello\\N" },
+      expect.any(String),
+    );
+  });
+
+  it("closes the tag suggestions on Escape so Enter inserts a following subtitle", () => {
+    getDefaultStore().set(tagHelpAtom, true);
+    const { onChange, onInsertFollowing } = renderPanel({
+      item: makeItem({ text: "{\\p}" }),
+    });
+    const field = textarea();
+    field.focus();
+    field.setSelectionRange(3, 3);
+    fireEvent.select(field);
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onInsertFollowing).toHaveBeenCalledOnce();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("shows contextual help and keeps find highlights alongside tag highlighting", () => {
     getDefaultStore().set(tagHelpAtom, true);
     getDefaultStore().set(tagHighlightAtom, true);

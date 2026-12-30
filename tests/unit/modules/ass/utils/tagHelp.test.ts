@@ -1,8 +1,43 @@
 import { describe, expect, it } from "vitest";
-import { tagHelpAt } from "@/modules/ass/utils/tagHelp";
+import { tagHelpAt, tagSuggestionsAt } from "@/modules/ass/utils/tagHelp";
 import { tagHighlightSegments } from "@/modules/ass/utils/tagHighlight";
 
 describe("ASS tag assistance", () => {
+  it("suggests tags that match the name typed after a backslash inside a block", () => {
+    const all = tagSuggestionsAt("{\\", 2);
+    expect(all?.start).toBe(1);
+    expect(all?.items.map((item) => item.label)).toContain("\\b");
+    expect(
+      tagSuggestionsAt("{\\po}", 4)?.items.map((item) => item.insert),
+    ).toEqual(["\\pos"]);
+    expect(tagSuggestionsAt("{\\pos}", 5)).toBeNull();
+    expect(tagSuggestionsAt("{\\pos(", 6)).toBeNull();
+    expect(tagSuggestionsAt("text \\po", 8)).toBeNull();
+  });
+
+  it("suggests line break escapes for a backslash in subtitle text", () => {
+    expect(
+      tagSuggestionsAt("hello\\", 6)?.items.map((item) => item.label),
+    ).toEqual(["\\N", "\\n", "\\h"]);
+    expect(tagSuggestionsAt("hello\\N", 7)).toBeNull();
+    expect(
+      tagSuggestionsAt("{\\b1}hi\\", 8)?.items.map((item) => item.label),
+    ).toEqual(["\\N", "\\n", "\\h"]);
+  });
+
+  it("suggests drawing commands only while drawing mode is on", () => {
+    const drawing = "{\\p1}m 0 0 l";
+    expect(tagSuggestionsAt(drawing, drawing.length)).toEqual({
+      start: drawing.length - 1,
+      items: [expect.objectContaining({ label: "l", insert: "l " })],
+    });
+    expect(tagSuggestionsAt("{\\p1}m 0 0 ", 11)).toBeNull();
+    expect(tagSuggestionsAt("{\\p1}m 0 0 b", 12)?.items).toHaveLength(1);
+    const closed = "{\\p1}m 0 0{\\p0}l";
+    expect(tagSuggestionsAt(closed, closed.length)).toBeNull();
+    expect(tagSuggestionsAt("plain l", 7)).toBeNull();
+  });
+
   it("shows help for the tag at the caret, including nested tags and incomplete blocks", () => {
     const text = "{\\t(0,500,\\fs40)";
     expect(tagHelpAt(text, text.length)).toContain("Font size");

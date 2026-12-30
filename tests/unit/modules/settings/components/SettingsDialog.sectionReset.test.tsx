@@ -49,7 +49,12 @@ beforeEach(() => {
 });
 
 describe("SettingsDialog section reset", () => {
-  it.each(SETTINGS_SECTIONS.map((section) => [section.label, section]))(
+  it.each(
+    SETTINGS_SECTIONS.filter((section) => !section.readOnly).map((section) => [
+      section.label,
+      section,
+    ]),
+  )(
     "resets the %s section's settings to their defaults",
     async (_label, section) => {
       renderDialog();
@@ -64,6 +69,21 @@ describe("SettingsDialog section reset", () => {
       expect(resetSettings).not.toHaveBeenCalled();
     },
   );
+
+  it("hides the reset buttons on read-only sections", async () => {
+    renderDialog();
+    const syntax = SETTINGS_SECTIONS.find((section) => section.readOnly);
+    expect(syntax).toBeDefined();
+    await userEvent.click(
+      within(
+        screen.getByRole("navigation", { name: "Settings sections" }),
+      ).getByText(syntax!.label),
+    );
+
+    expect(screen.queryByRole("button", { name: "Reset section" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset all" })).toBeNull();
+    expect(screen.getByText("\\pos")).toBeTruthy();
+  });
 
   it("restores an editor setting to its default when the Editor section is reset", async () => {
     const store = renderDialog();
