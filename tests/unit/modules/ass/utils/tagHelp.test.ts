@@ -84,6 +84,14 @@ describe("ASS tag assistance", () => {
     ]);
   });
 
+  it("highlights \\N, \\n and \\h outside override blocks as line breaks", () => {
+    const segments = tagHighlightSegments("a\\Nb\\nc\\hd", "", false, true);
+    const breaks = segments
+      .filter((segment) => segment.category === "linebreak")
+      .map((segment) => segment.text);
+    expect(breaks).toEqual(["\\N", "\\n", "\\h"]);
+  });
+
   it("colors drawing commands and alternating X/Y coordinates after \\p1", () => {
     const segments = tagHighlightSegments(
       "{\\p1}m 0 0 l 10 20",

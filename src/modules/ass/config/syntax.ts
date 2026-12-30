@@ -45,7 +45,7 @@ export const SYNTAX_CATEGORIES: {
   { key: "param", label: "Parameters", defaultColor: "green" },
   { key: "error", label: "Error", defaultColor: "red" },
   { key: "errorBackground", label: "Error background", defaultColor: "red" },
-  { key: "linebreak", label: "Line break", defaultColor: "gray" },
+  { key: "linebreak", label: "Line break", defaultColor: "cyan" },
   {
     key: "karaokeTemplate",
     label: "Karaoke templates",
