@@ -1,10 +1,11 @@
-import { Stack, Switch } from "@mantine/core";
+import { SegmentedControl, Stack, Switch } from "@mantine/core";
 import { useAtom } from "jotai";
 import { snapToKeyframesAtom } from "@/modules/media/state/keyframes";
 import {
   followingDurationAtom,
   leadInAtom,
   leadOutAtom,
+  playheadSelectionAtom,
   snapDistanceAtom,
   snapFramesAtom,
   snapLinesAtom,
@@ -20,6 +21,7 @@ export const TimingSettings = () => {
   const [lines, setLines] = useAtom(snapLinesAtom);
   const [playhead, setPlayhead] = useAtom(snapPlayheadAtom);
   const [keyframes, setKeyframes] = useAtom(snapToKeyframesAtom);
+  const [selectionMode, setSelectionMode] = useAtom(playheadSelectionAtom);
   return (
     <Stack gap="md">
       <SettingsCard title="Defaults">
@@ -52,6 +54,23 @@ export const TimingSettings = () => {
           max={3600000}
           suffix=" ms"
         />
+        <SettingsGroup
+          title="Selection during playback"
+          description="Preserve keeps the selected line while the playhead moves. Follow selects the line under the playhead as it moves, including while seeking."
+        >
+          <SegmentedControl
+            aria-label="Selection during playback"
+            value={selectionMode}
+            onChange={(value) => {
+              if (value === "preserve" || value === "follow")
+                setSelectionMode(value);
+            }}
+            data={[
+              { value: "preserve", label: "Preserve" },
+              { value: "follow", label: "Follow playhead" },
+            ]}
+          />
+        </SettingsGroup>
       </SettingsCard>
       <SettingsCard
         title="Snapping"

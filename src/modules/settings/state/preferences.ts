@@ -85,6 +85,15 @@ export const snapFramesAtom = booleanPreference("timing.snapFrames", true);
 export const snapLinesAtom = booleanPreference("timing.snapLines", true);
 export const snapPlayheadAtom = booleanPreference("timing.snapPlayhead", true);
 
+/** "preserve" keeps the selection while the playhead moves; "follow" selects the line under the playhead. */
+export type PlayheadSelectionMode = "preserve" | "follow";
+export const playheadSelectionAtom = preference<PlayheadSelectionMode>(
+  "timing.playheadSelection",
+  "preserve",
+  (value): value is PlayheadSelectionMode =>
+    value === "preserve" || value === "follow",
+);
+
 export type WheelZoomMode = "modifier" | "wheel" | "off";
 export const wheelZoomAtom = preference<WheelZoomMode>(
   "timeline.wheelZoom",

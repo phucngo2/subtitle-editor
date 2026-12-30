@@ -470,6 +470,17 @@ export const findBoundary = (
 };
 
 /** Returns the events ordered by start time, then end time. The sort is stable, so equal times keep their order. */
+/**
+ * Every non-comment subtitle that covers `ms`, in list order. Lines can overlap, so there can be several.
+ */
+export const subtitlesAtTime = (
+  events: SubtitleItem[],
+  ms: number,
+): SubtitleItem[] =>
+  events.filter(
+    (event) => !event.comment && event.start <= ms && ms < event.end,
+  );
+
 export const sortByStart = (events: SubtitleItem[]): SubtitleItem[] =>
   [...events].sort((a, b) => a.start - b.start || a.end - b.end);
 

@@ -1,6 +1,7 @@
 import { ActionIcon, Group, Select, Slider, Text } from "@mantine/core";
 import { useAtom } from "jotai";
 import {
+  Crosshair,
   FastForward,
   ListPlus,
   ListVideo,
@@ -18,7 +19,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { useHotkeyLabels } from "@/modules/hotkeys/hooks/useHotkeyLabels";
 import { usePlayheadMs } from "@/modules/timeline/state/playhead";
 import { typesettingModeAtom } from "@/modules/typesetting/state/typesetting";
-
+import { playheadSelectionAtom } from "@/modules/settings/state/preferences";
 import { formatAssTimeMs } from "@/modules/ass/utils/ass";
 import { VideoOptionsMenu } from "./VideoOptionsMenu";
 import { Hint } from "@/components/Hint";
@@ -97,6 +98,10 @@ export const MediaControls = ({
   const shownMs = scrubMs ?? currentMs;
   const hotkey = useHotkeyLabels();
   const [typesetting, setTypesetting] = useAtom(typesettingModeAtom);
+  const [playheadSelection, setPlayheadSelection] = useAtom(
+    playheadSelectionAtom,
+  );
+  const following = playheadSelection === "follow";
 
   return (
     <>
@@ -252,6 +257,20 @@ export const MediaControls = ({
             onClick={onInsertHere}
           >
             <ListPlus size={18} />
+          </ActionIcon>
+        </Hint>
+        <Hint
+          label={`Follow playhead: Selects the subtitle under the playhead while playing`}
+        >
+          <ActionIcon
+            variant={following ? "filled" : "default"}
+            aria-label="Follow playhead"
+            aria-pressed={following}
+            onClick={() =>
+              setPlayheadSelection(following ? "preserve" : "follow")
+            }
+          >
+            <Crosshair size={18} />
           </ActionIcon>
         </Hint>
         <Hint label="Visual typesetting: drag position, rotation, clip and scale on the video">

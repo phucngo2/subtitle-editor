@@ -80,6 +80,7 @@ import {
   previewHeightLimitAtom,
   resolutionMismatchAtom,
   followingDurationAtom,
+  playheadSelectionAtom,
   leadInAtom,
   leadOutAtom,
   snapDistanceAtom,
@@ -228,6 +229,7 @@ export const SettingsDialog = () => {
       store.set(snapLinesAtom, RESET);
       store.set(snapPlayheadAtom, RESET);
       store.set(snapToKeyframesAtom, RESET);
+      store.set(playheadSelectionAtom, RESET);
     },
     advanced: () => {
       store.set(historyLimitAtom, RESET);

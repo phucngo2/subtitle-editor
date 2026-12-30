@@ -1,16 +1,21 @@
 import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { createStore, Provider } from "jotai";
 import type { RefObject } from "react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MediaControls } from "@/modules/media/components/MediaControls";
 import { theme } from "@/config/theme";
 import { setPlayheadMs } from "@/modules/timeline/state/playhead";
+import { playheadSelectionAtom } from "@/modules/settings/state/preferences";
 import { formatAssTimeMs } from "@/modules/ass/utils/ass";
 
 const renderControls = (
-  overrides: Partial<Parameters<typeof MediaControls>[0]> = {},
+  overrides: Partial<Parameters<typeof MediaControls>[0]> & {
+    store?: ReturnType<typeof createStore>;
+  } = {},
 ) => {
+  const { store = createStore(), ...propOverrides } = overrides;
   const video = document.createElement("video");
   const videoRef: RefObject<HTMLVideoElement | null> = { current: video };
   const props = {
@@ -28,14 +33,16 @@ const renderControls = (
     onPlaySelection: vi.fn(),
     onPlaySelectionToEnd: vi.fn(),
     onInsertHere: vi.fn(),
-    ...overrides,
+    ...propOverrides,
   };
   render(
-    <MantineProvider theme={theme}>
-      <MediaControls {...props} />
-    </MantineProvider>,
+    <Provider store={store}>
+      <MantineProvider theme={theme}>
+        <MediaControls {...props} />
+      </MantineProvider>
+    </Provider>,
   );
-  return { ...props, video };
+  return { ...props, video, store };
 };
 
 // Mantine Slider puts its label on the thumb only via a prop this component does not set,
@@ -91,6 +98,21 @@ describe("MediaControls", () => {
       fireEvent(video, new Event("pause"));
     });
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+  });
+
+  it("toggles follow-playhead selection and shows its state", () => {
+    const store = createStore();
+    renderControls({ store });
+
+    const toggle = screen.getByRole("button", { name: "Follow playhead" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(toggle);
+    expect(store.get(playheadSelectionAtom)).toBe("follow");
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(toggle);
+    expect(store.get(playheadSelectionAtom)).toBe("preserve");
   });
 
   it("mutes the video and toggles the mute button label", () => {

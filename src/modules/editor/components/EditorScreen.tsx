@@ -8,6 +8,7 @@ import { SubtitleListGroup } from "./SubtitleListGroup";
 import { TextEditorGroup } from "./TextEditorGroup";
 import { TimelineGroup } from "@/modules/timeline/components/TimelineGroup";
 import { useEditorShortcuts } from "@/modules/editor/hooks/useEditorShortcuts";
+import { usePlayheadSelection } from "@/modules/editor/hooks/usePlayheadSelection";
 import { useKaraokeTap } from "@/modules/karaoke/hooks/useKaraokeTap";
 import { useMediaPlayback } from "@/modules/media/hooks/useMediaPlayback";
 import { useSubtitleEditing } from "@/modules/editor/hooks/useSubtitleEditing";
@@ -41,6 +42,7 @@ export const EditorScreen = () => {
   // With every item turned off, an empty bar would only take up space.
   const showToolbar = toolbarOn && toolbarItems.length > 0;
   useEditorShortcuts({ media, editing, timeline, tap });
+  usePlayheadSelection();
 
   // Share of the row given to the video; the rest goes to the timeline and subtitle panel.
   const [videoPercent, setVideoPercent] = useState(50);

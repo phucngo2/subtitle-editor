@@ -28,9 +28,11 @@ import { TypesettingOverlay } from "@/modules/typesetting/components/Typesetting
 import type { MediaPlayback } from "@/modules/media/hooks/useMediaPlayback";
 import type { SubtitleEditing } from "@/modules/editor/hooks/useSubtitleEditing";
 import {
+  playheadSelectionAtom,
   resolutionMismatchAtom,
   seekSelectedLineAtom,
 } from "@/modules/settings/state/preferences";
+import { getPlayheadMs } from "@/modules/timeline/state/playhead";
 import {
   readPlayRes,
   resampleScript,
@@ -60,6 +62,7 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
   const { mediaRef, mediaUrl, mediaDurationMs } = media;
   const activeItem = editing.activeItem;
   const seekSelectedLine = useAtomValue(seekSelectedLineAtom);
+  const playheadSelection = useAtomValue(playheadSelectionAtom);
   const mismatchMode = useAtomValue(resolutionMismatchAtom);
   const [pendingResample, setPendingResample] = useState<{
     file: File;
@@ -72,7 +75,17 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
 
   useEffect(() => {
     const { activeItem: selected, seek } = selectionRef.current;
-    if (seekSelectedLine && mediaUrl && selected) seek(selected.start);
+    if (!seekSelectedLine || !mediaUrl || !selected) return;
+    // Follow mode selects the line the playhead is already in; seeking to its start would
+    // rewind playback every time a new line is reached.
+    const ms = getPlayheadMs();
+    if (
+      playheadSelection === "follow" &&
+      ms >= selected.start &&
+      ms < selected.end
+    )
+      return;
+    seek(selected.start);
   }, [seekSelectedLine, mediaUrl, activeItem?.id]);
 
   useEffect(() => {

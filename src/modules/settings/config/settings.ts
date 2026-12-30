@@ -130,6 +130,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       "Following subtitle duration",
       "Default lead in",
       "Default lead out",
+      "Selection during playback",
       "Snap distance",
       "Video frames",
       "Subtitle edges",
