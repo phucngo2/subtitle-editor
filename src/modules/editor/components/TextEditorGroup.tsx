@@ -30,6 +30,7 @@ export const TextEditorGroup = ({ editing }: TextEditorGroupProps) => {
         onSelectionChange={editing.patchSelection}
         actorNames={actorNames}
         onStepSelection={editing.stepSelection}
+        onInsertFollowing={editing.insertFollowingSubtitle}
       />
     </div>
   );

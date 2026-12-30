@@ -90,9 +90,10 @@ import {
   spectrumQualityAtom,
   showInactiveLinesAtom,
   seekSelectedLineAtom,
-  softBreakShortcutAtom,
+  softBreakTagAtom,
   tagHelpAtom,
   tagHighlightAtom,
+  showLineBreakTagsAtom,
   syntaxColorAtoms,
   syntaxUnderlineEndpointsAtom,
   subtitleDurationAtom,
@@ -179,8 +180,9 @@ export const SettingsDialog = () => {
       store.set(cpsThresholdsAtom, RESET);
       store.set(spellCheckAtom, RESET);
       store.set(lineLengthWarningAtom, RESET);
-      store.set(softBreakShortcutAtom, RESET);
+      store.set(softBreakTagAtom, RESET);
       store.set(tagHighlightAtom, RESET);
+      store.set(showLineBreakTagsAtom, RESET);
       store.set(tagHelpAtom, RESET);
       store.set(inheritStyleAtom, RESET);
       store.set(inheritActorAtom, RESET);

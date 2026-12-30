@@ -11,7 +11,8 @@ import type { SubtitleItem } from "@/modules/ass/utils/types";
 import { RESET } from "jotai/utils";
 import {
   lineLengthWarningAtom,
-  softBreakShortcutAtom,
+  showLineBreakTagsAtom,
+  softBreakTagAtom,
   tagHelpAtom,
   tagHighlightAtom,
 } from "@/modules/settings/state/preferences";
@@ -39,6 +40,7 @@ const renderPanel = (
     onSelectionChange: vi.fn(),
     actorNames: ["Alice"],
     onStepSelection: vi.fn(),
+    onInsertFollowing: vi.fn(),
     ...overrides,
   };
   render(
@@ -74,8 +76,9 @@ describe("SubtitlePanel", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    getDefaultStore().set(softBreakShortcutAtom, RESET);
     getDefaultStore().set(lineLengthWarningAtom, RESET);
+    getDefaultStore().set(softBreakTagAtom, RESET);
+    getDefaultStore().set(showLineBreakTagsAtom, RESET);
     getDefaultStore().set(tagHelpAtom, RESET);
     getDefaultStore().set(tagHighlightAtom, RESET);
     getDefaultStore().set(findHighlightAtom, null);
@@ -94,6 +97,7 @@ describe("SubtitlePanel", () => {
   });
 
   it("shows ASS line breaks as newlines and the total character count", () => {
+    getDefaultStore().set(showLineBreakTagsAtom, false);
     renderPanel();
 
     expect(textarea().value).toBe("Hello\nthere");
@@ -142,6 +146,7 @@ describe("SubtitlePanel", () => {
   });
 
   it("preserves soft breaks and raw override tags while editing", () => {
+    getDefaultStore().set(showLineBreakTagsAtom, false);
     const { onChange } = renderPanel({
       item: makeItem({
         text: "{\\fnFont\\Name\\t(0,500,\\fs40)}first\\nsecond\\Nthird",
@@ -162,17 +167,45 @@ describe("SubtitlePanel", () => {
     );
   });
 
-  it("inserts a soft break over the selection with the optional shortcut", () => {
-    getDefaultStore().set(softBreakShortcutAtom, true);
-    const { onChange } = renderPanel({
+  it("inserts a soft break over the selection on Shift+Enter", () => {
+    const { onChange, onInsertFollowing } = renderPanel({
       item: makeItem({ text: "hello world" }),
     });
     textarea().setSelectionRange(5, 6);
     fireEvent.keyDown(textarea(), { key: "Enter", shiftKey: true });
     expect(onChange).toHaveBeenLastCalledWith(
-      { text: "hello\\nworld" },
+      { text: "hello\\Nworld" },
       "text:a:0",
     );
+    expect(onInsertFollowing).not.toHaveBeenCalled();
+  });
+
+  it("inserts the chosen soft break tag on Shift+Enter", () => {
+    getDefaultStore().set(softBreakTagAtom, "\\n");
+    const { onChange } = renderPanel({ item: makeItem({ text: "hello" }) });
+    textarea().setSelectionRange(5, 5);
+    fireEvent.keyDown(textarea(), { key: "Enter", shiftKey: true });
+    expect(onChange).toHaveBeenLastCalledWith({ text: "hello\\n" }, "text:a:0");
+  });
+
+  it("inserts a following subtitle on Enter instead of a line break", () => {
+    const { onChange, onInsertFollowing } = renderPanel({
+      item: makeItem({ text: "hello" }),
+    });
+    fireEvent.keyDown(textarea(), { key: "Enter" });
+    expect(onInsertFollowing).toHaveBeenCalledOnce();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("shows \\N as a new line when the line break tags setting is off", () => {
+    getDefaultStore().set(showLineBreakTagsAtom, false);
+    renderPanel({ item: makeItem({ text: "hello\\Nworld" }) });
+    expect(textarea().value).toBe("hello\nworld");
+  });
+
+  it("shows \\N as text by default", () => {
+    renderPanel({ item: makeItem({ text: "hello\\Nworld" }) });
+    expect(textarea().value).toBe("hello\\Nworld");
   });
 
   it("warns only when the longest visible line exceeds the configured threshold", () => {

@@ -112,11 +112,17 @@ export const waveformAppearanceAtom = preference<WaveformAppearance>(
   (value): value is WaveformAppearance =>
     value === "neutral" || value === "accent",
 );
-export const softBreakShortcutAtom = booleanPreference(
-  "editor.softBreakShortcut",
-  false,
+export type SoftBreakTag = "\\N" | "\\n";
+export const softBreakTagAtom = preference<SoftBreakTag>(
+  "editor.softBreakTag",
+  "\\N",
+  (value): value is SoftBreakTag => value === "\\N" || value === "\\n",
 );
 export const tagHighlightAtom = booleanPreference("editor.tagHighlight", true);
+export const showLineBreakTagsAtom = booleanPreference(
+  "editor.showLineBreakTags",
+  true,
+);
 
 const syntaxColorPreference = (key: string, initial: SyntaxColor) =>
   preference<SyntaxColor>(

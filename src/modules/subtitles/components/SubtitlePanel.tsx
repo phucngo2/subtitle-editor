@@ -42,9 +42,10 @@ import { TIME_FIELD_WIDTH, TimeField } from "@/components/TimeField";
 import { LINE_NUMBER_FIELDS } from "@/modules/editor/config/editor";
 import {
   lineLengthWarningAtom,
-  softBreakShortcutAtom,
+  softBreakTagAtom,
   tagHelpAtom,
   tagHighlightAtom,
+  showLineBreakTagsAtom,
 } from "@/modules/settings/state/preferences";
 import { tagHelpAt } from "@/modules/ass/utils/tagHelp";
 import { isKaraokeTemplateEffect } from "@/modules/ass/utils/tagHighlight";
@@ -65,16 +66,22 @@ type SubtitlePanelProps = {
   actorNames: string[];
   /** Selects the previous (-1) or next (1) subtitle from the text box. */
   onStepSelection: (step: number) => void;
+  /** Enter in the text box inserts a new subtitle after the active one. */
+  onInsertFollowing: () => void;
 };
 
 const MAX_LINE_NUMBER = 9999;
 
-/** Show hard breaks as newlines; keep soft breaks and override blocks verbatim. */
-const toDisplayText = (text: string) =>
-  text
-    .split(/(\{[^}]*\})/g)
-    .map((part, index) => (index % 2 === 0 ? part.replace(/\\N/g, "\n") : part))
-    .join("");
+/** Shows \N and \n as text when `showTags` is set; otherwise shows each \N as a newline. Override blocks stay verbatim. */
+const toDisplayText = (text: string, showTags: boolean) =>
+  showTags
+    ? text
+    : text
+        .split(/(\{[^}]*\})/g)
+        .map((part, index) =>
+          index % 2 === 0 ? part.replace(/\\N/g, "\n") : part,
+        )
+        .join("");
 const toAssText = (text: string) => text.replace(/\r?\n/g, "\\N");
 
 const STYLE_FIELD_WIDTH = 120;
@@ -88,6 +95,7 @@ export const SubtitlePanel = ({
   onSelectionChange,
   actorNames,
   onStepSelection,
+  onInsertFollowing,
 }: SubtitlePanelProps) => {
   const textRef = useRef<HTMLTextAreaElement>(null);
   const cpsThresholds = useAtomValue(cpsThresholdsAtom);
@@ -96,10 +104,11 @@ export const SubtitlePanel = ({
   const showLongestLine = useAtomValue(showLongestLineAtom);
   const showCps = useAtomValue(showCpsAtom);
   const showLineFields = useAtomValue(showLineFieldsAtom);
-  const softBreakShortcut = useAtomValue(softBreakShortcutAtom);
+  const softBreakTag = useAtomValue(softBreakTagAtom);
   const lineLengthWarning = useAtomValue(lineLengthWarningAtom);
   const highlightTags = useAtomValue(tagHighlightAtom);
   const helpEnabled = useAtomValue(tagHelpAtom);
+  const showTags = useAtomValue(showLineBreakTagsAtom);
   const [tagHelp, setTagHelp] = useState<string | null>(null);
   // Each focus starts a new text editing session, so typing is one undo step and a wrap button press is another.
   const sessionRef = useRef(0);
@@ -121,7 +130,7 @@ export const SubtitlePanel = ({
     const el = textRef.current;
     if (!el || !item) return;
     sessionRef.current += 1;
-    const display = toDisplayText(item.text);
+    const display = toDisplayText(item.text, showTags);
     const wrapped = wrapSelection(
       display,
       el.selectionStart,
@@ -139,26 +148,35 @@ export const SubtitlePanel = ({
 
   /** Ctrl/Cmd+Enter moves to the next subtitle, Alt+Up/Down to the previous or next one, keeping focus in the box. */
   const onTextKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       onStepSelection(1);
-    } else if (
-      e.key === "Enter" &&
-      e.shiftKey &&
-      !e.altKey &&
-      softBreakShortcut &&
-      item
-    ) {
+    } else if (e.key === "Enter" && e.shiftKey && !e.altKey && item) {
       e.preventDefault();
       const el = e.currentTarget;
       const start = el.selectionStart;
       const text =
-        el.value.slice(0, start) + "\\n" + el.value.slice(el.selectionEnd);
+        el.value.slice(0, start) +
+        softBreakTag +
+        el.value.slice(el.selectionEnd);
       changeText(text);
       requestAnimationFrame(() => {
         el.focus();
-        el.setSelectionRange(start + 2, start + 2);
+        el.setSelectionRange(
+          start + softBreakTag.length,
+          start + softBreakTag.length,
+        );
       });
+    } else if (
+      e.key === "Enter" &&
+      !e.shiftKey &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey
+    ) {
+      e.preventDefault();
+      if (item) onInsertFollowing();
     } else if (e.altKey && e.key === "ArrowUp") {
       e.preventDefault();
       onStepSelection(-1);
@@ -343,7 +361,7 @@ export const SubtitlePanel = ({
             maxRows={3}
             disabled={!item}
             placeholder="Select a subtitle to edit its text and timing."
-            value={toDisplayText(item?.text ?? "")}
+            value={toDisplayText(item?.text ?? "", showTags)}
             onFocus={(event) => {
               sessionRef.current += 1;
               updateTagHelp(event.currentTarget);

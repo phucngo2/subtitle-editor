@@ -1,4 +1,4 @@
-import { Stack, Switch } from "@mantine/core";
+import { SegmentedControl, Stack, Switch } from "@mantine/core";
 import { useAtom } from "jotai";
 import { CpsSettings } from "./CpsSettings";
 import { LineFieldSettings } from "./LineFieldSettings";
@@ -12,14 +12,16 @@ import {
   inheritEffectAtom,
   inheritStyleAtom,
   lineLengthWarningAtom,
-  softBreakShortcutAtom,
+  softBreakTagAtom,
   tagHelpAtom,
   tagHighlightAtom,
+  showLineBreakTagsAtom,
 } from "@/modules/settings/state/preferences";
 
 /** The subtitle editor panel: its fields, the counts under the text box, and proofing. */
 export const EditorSettings = () => {
-  const [softBreak, setSoftBreak] = useAtom(softBreakShortcutAtom);
+  const [softBreak, setSoftBreak] = useAtom(softBreakTagAtom);
+  const [showTags, setShowTags] = useAtom(showLineBreakTagsAtom);
   const [highlightTags, setHighlightTags] = useAtom(tagHighlightAtom);
   const [tagHelp, setTagHelp] = useAtom(tagHelpAtom);
   const [inheritStyle, setInheritStyle] = useAtom(inheritStyleAtom);
@@ -88,6 +90,33 @@ export const EditorSettings = () => {
       </SettingsCard>
       <SettingsCard title="Text editing">
         <SettingsGroup
+          title="Show line break tags"
+          description="On: \N and \n show as text in the text box. Off: each \N shows as a new line."
+          action={
+            <Switch
+              aria-label="Show line break tags"
+              checked={showTags}
+              onChange={(event) => setShowTags(event.currentTarget.checked)}
+            />
+          }
+        />
+        <SettingsGroup
+          title="Shift+Enter inserts"
+          description="The line break code Shift+Enter inserts in the text box."
+        >
+          <SegmentedControl
+            aria-label="Shift+Enter inserts"
+            value={softBreak}
+            onChange={(value) => {
+              if (value === "\\N" || value === "\\n") setSoftBreak(value);
+            }}
+            data={[
+              { value: "\\N", label: "\\N" },
+              { value: "\\n", label: "\\n" },
+            ]}
+          />
+        </SettingsGroup>
+        <SettingsGroup
           title="ASS tag syntax highlighting"
           action={
             <Switch
@@ -107,19 +136,6 @@ export const EditorSettings = () => {
               aria-label="Contextual ASS tag help"
               checked={tagHelp}
               onChange={(event) => setTagHelp(event.currentTarget.checked)}
-            />
-          }
-        />
-        <SettingsGroup
-          title="Shift+Enter inserts a soft break"
-          description={
-            "Inserts the ASS soft line break \\n instead of a hard line break."
-          }
-          action={
-            <Switch
-              aria-label="Shift+Enter inserts a soft break"
-              checked={softBreak}
-              onChange={(event) => setSoftBreak(event.currentTarget.checked)}
             />
           }
         />
