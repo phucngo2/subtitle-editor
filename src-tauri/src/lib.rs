@@ -9,8 +9,15 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+// Test modules live in the repo-root tests-tauri/ folder but stay children of the
+// crate root, so they can reach the crate's private modules.
 #[cfg(test)]
-mod tests;
+#[path = "../../tests-tauri/unit.rs"]
+mod unit_tests;
+
+#[cfg(test)]
+#[path = "../../tests-tauri/integration.rs"]
+mod integration_tests;
 
 pub fn run() {
     let builder = tauri::Builder::default()

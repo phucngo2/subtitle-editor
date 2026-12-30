@@ -24,9 +24,10 @@ export const exportFileName = (
   videoName: string | null,
 ): string => {
   const video = videoName ? videoName.replace(/\.[^.]*$/, "") : "";
+  // A function replacer keeps `$` sequences in the video name literal.
   const filled = (pattern.trim() || "{video}.ass").replace(
     /\{video\}/g,
-    video || "subtitles",
+    () => video || "subtitles",
   );
   const name =
     filled.replace(ILLEGAL_FILE_NAME_CHARS, "_").trim() || "subtitles";

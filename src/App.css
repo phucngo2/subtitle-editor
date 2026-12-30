@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Mantine's light-mode dimmed gray (gray-6) is 3.3:1 on white; gray-7 meets the 4.5:1 text contrast minimum. */
+:root[data-mantine-color-scheme="light"] {
+  --mantine-color-dimmed: var(--mantine-color-gray-7);
+}
+
+/* Mantine's dark-mode dimmed gray (dark-2) is about 4:1 on the dark background; dark-1 is lighter and meets 4.5:1. */
+:root[data-mantine-color-scheme="dark"] {
+  --mantine-color-dimmed: var(--mantine-color-dark-1);
+}
+
 html,
 body,
 #root {
@@ -182,6 +192,12 @@ button:disabled,
 .settings-sidebar-inner {
   padding: var(--mb-padding, var(--mantine-spacing-md));
   padding-top: var(--mantine-spacing-sm);
+}
+
+/* The active item's description is blue-on-light-blue, which falls below 4.5:1 in the light scheme; Mantine's 0.9 opacity also lightens it, so it is set to full opacity too. */
+.settings-sidebar .mantine-NavLink-root[data-active="true"] .mantine-NavLink-description {
+  color: var(--mantine-color-blue-9);
+  opacity: 1;
 }
 
 /* Keep the search visually separate from the scrolling sections. */

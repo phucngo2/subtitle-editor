@@ -48,9 +48,12 @@ export const isDirtyAtom = atom(
   (get) => get(historyAtom).present !== get(savedScriptAtom),
 );
 
-/** Saves the project to local storage. Returns `false` when the save failed. */
-export const saveProjectAtom = atom(null, (get, set) => {
-  const script = get(historyAtom).present;
+/**
+ * Saves the project to local storage. Pass the script that was written to a file so that edits made
+ * during the write stay unsaved. Returns `false` when the save failed.
+ */
+export const saveProjectAtom = atom(null, (get, set, written?: AssScript) => {
+  const script = written ?? get(historyAtom).present;
   if (!saveProject(script)) return false;
   set(savedScriptAtom, script);
   return true;

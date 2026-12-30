@@ -297,6 +297,8 @@ export const SettingsDialog = () => {
                 return (
                   <NavLink
                     key={item.id}
+                    component="button"
+                    type="button"
                     label={item.label}
                     // While searching, show which settings matched instead of the summary.
                     description={

@@ -42,6 +42,8 @@ export const createAppTheme = (
   return createTheme({
     // Mantine buttons read their cursor from this variable; "pointer" makes them all show the hand cursor.
     cursorType: "pointer",
+    // Shade 6 of the primary blue gives white button text only 3.5:1 contrast, so the light scheme uses shade 8.
+    primaryShade: { light: 8, dark: 8 },
     scale: textSize / 100,
     components: {
       Button: Button.extend({ defaultProps: COMPACT_SIZE }),

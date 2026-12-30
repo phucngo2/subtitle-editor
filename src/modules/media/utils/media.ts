@@ -110,8 +110,13 @@ export const clearDecodedAudioCache = () => macroSampleCache.clear();
 export const decodeMonoSamples = (file: File): Promise<Int16Array> => {
   let samples = macroSampleCache.get(file);
   if (!samples) {
-    samples = decodeMonoSamplesUncached(file);
-    macroSampleCache.set(file, samples);
+    const pending = decodeMonoSamplesUncached(file);
+    macroSampleCache.set(file, pending);
+    // A failed decode must not stick, so the next call can retry.
+    pending.catch(() => {
+      if (macroSampleCache.get(file) === pending) macroSampleCache.delete(file);
+    });
+    samples = pending;
   }
   return samples;
 };

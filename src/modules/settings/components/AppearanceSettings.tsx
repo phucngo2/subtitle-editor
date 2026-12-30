@@ -94,7 +94,7 @@ export const AppearanceSettings = () => {
             <Type size={14} aria-hidden="true" />
             <Slider
               style={{ flex: 1 }}
-              aria-label="Text size"
+              thumbLabel="Text size"
               min={TEXT_SIZE_MIN}
               max={TEXT_SIZE_MAX}
               step={TEXT_SIZE_STEP}

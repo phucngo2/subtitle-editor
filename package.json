@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "coverage": "vitest run --coverage --coverage.reporter=text --coverage.reporter=text-summary",
     "tauri": "tauri",
     "lint": "eslint .",
@@ -37,6 +38,8 @@
     "wavesurfer.js": "^8.1.6"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2",
     "@testing-library/dom": "^10.4.2",
@@ -47,6 +50,7 @@
     "@vitejs/plugin-react": "^6.0.2",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
+    "fast-check": "^4.11.1",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.34",
     "postcss-preset-mantine": "^1.18.0",

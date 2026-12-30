@@ -31,7 +31,9 @@ export const readAutosave = (
   try {
     const raw = storage?.getItem(AUTOSAVE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { savedAt: number; ass: string };
+    const parsed = JSON.parse(raw) as { savedAt?: unknown; ass?: unknown };
+    if (typeof parsed?.ass !== "string" || typeof parsed.savedAt !== "number")
+      return null;
     return { savedAt: parsed.savedAt, script: parseAss(parsed.ass) };
   } catch {
     return null;

@@ -115,7 +115,7 @@ export const DialogModal = () => {
       >
         <Modal.Header {...drag.headerProps}>
           <Modal.Title>{title}</Modal.Title>
-          <Modal.CloseButton />
+          <Modal.CloseButton aria-label="Close dialog" />
         </Modal.Header>
         {/* No padding here: each dialog's content scrolls edge to edge and its footer spans the full width. */}
         <Modal.Body

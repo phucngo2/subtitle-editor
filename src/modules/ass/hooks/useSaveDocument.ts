@@ -123,9 +123,10 @@ export const useSaveDocument = (onStatus: (message: string) => void) => {
     encodeAssText(serializeAss(script), { bom, lineEnding });
 
   // The file outcome is kept even when browser storage fails, so the success message is not hidden.
+  // The project is stored as the script that was written, so edits made during the write stay unsaved.
   const report = (message: string) => {
     onStatus(
-      saveProjectState()
+      saveProjectState(script)
         ? message
         : `${message}, but the project could not be stored in browser storage`,
     );
