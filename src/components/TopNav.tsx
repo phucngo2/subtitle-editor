@@ -7,6 +7,7 @@ import {
   NAV_ITEMS,
   TOOL_GROUPS,
 } from "@/config/navigation";
+import { AppMenu } from "./AppMenu";
 import { GroupedMenu } from "./GroupedMenu";
 import { isDirtyAtom } from "@/modules/ass/state/script";
 import { updateAvailableAtom } from "@/modules/update/state/update";
@@ -54,6 +55,7 @@ export const TopNav = () => {
           </Button>
         );
       })}
+      <AppMenu />
     </Group>
   );
 

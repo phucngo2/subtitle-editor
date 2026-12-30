@@ -8,6 +8,7 @@ import {
   Move,
   Pause,
   Play,
+  Repeat,
   SkipForward,
   SquarePlay,
   StepBack,
@@ -19,7 +20,10 @@ import { useEffect, useState, type RefObject } from "react";
 import { useHotkeyLabels } from "@/modules/hotkeys/hooks/useHotkeyLabels";
 import { usePlayheadMs } from "@/modules/timeline/state/playhead";
 import { typesettingModeAtom } from "@/modules/typesetting/state/typesetting";
-import { playheadSelectionAtom } from "@/modules/settings/state/preferences";
+import {
+  loopSelectionAtom,
+  playheadSelectionAtom,
+} from "@/modules/settings/state/preferences";
 import { formatAssTimeMs } from "@/modules/ass/utils/ass";
 import { VideoOptionsMenu } from "./VideoOptionsMenu";
 import { Hint } from "@/components/Hint";
@@ -102,6 +106,7 @@ export const MediaControls = ({
     playheadSelectionAtom,
   );
   const following = playheadSelection === "follow";
+  const [loopSelection, setLoopSelection] = useAtom(loopSelectionAtom);
 
   return (
     <>
@@ -248,6 +253,16 @@ export const MediaControls = ({
             onClick={onPlaySelectionToEnd}
           >
             <FastForward size={18} />
+          </ActionIcon>
+        </Hint>
+        <Hint label="Loop selection: repeat the played line or selection">
+          <ActionIcon
+            variant={loopSelection ? "light" : "default"}
+            aria-label="Loop selection"
+            aria-pressed={loopSelection}
+            onClick={() => setLoopSelection(!loopSelection)}
+          >
+            <Repeat size={18} />
           </ActionIcon>
         </Hint>
         <Hint label="Insert Here: add a new subtitle at the current time">

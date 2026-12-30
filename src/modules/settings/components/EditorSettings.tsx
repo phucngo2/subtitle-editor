@@ -2,6 +2,7 @@ import { SegmentedControl, Stack, Switch } from "@mantine/core";
 import { useAtom } from "jotai";
 import { CpsSettings } from "./CpsSettings";
 import { LineFieldSettings } from "./LineFieldSettings";
+import { NewSubtitleDefaults } from "./NewSubtitleDefaults";
 import { SettingsCard } from "./SettingsCard";
 import { SpellCheckSettings } from "./SpellCheckSettings";
 import { SubtitleStatsSettings } from "./SubtitleStatsSettings";
@@ -31,7 +32,7 @@ export const EditorSettings = () => {
     <Stack gap="md">
       <SettingsCard
         title="New subtitles"
-        description="Pressing Enter, adding or drawing a subtitle copies these from the selected subtitle. Turn off a field to use the default style and leave the actor and effect empty."
+        description="Pressing Enter, adding or drawing a subtitle copies these from the selected subtitle. Turn off a field to use the default style and leave the actor and effect empty. Style, actor and layer can also be fixed for every new subtitle."
       >
         <SettingsGroup
           title="Copy style"
@@ -65,6 +66,7 @@ export const EditorSettings = () => {
             />
           }
         />
+        <NewSubtitleDefaults />
       </SettingsCard>
       <SettingsCard title="Fields">
         <LineFieldSettings />

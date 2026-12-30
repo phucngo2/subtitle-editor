@@ -10,6 +10,11 @@ import { DialogModal } from "@/components/DialogModal";
 import { TopNav } from "@/components/TopNav";
 import { createAppTheme } from "@/config/theme";
 import { useAutosave } from "@/modules/ass/hooks/useAutosave";
+import {
+  isDesktopApp,
+  listenForQuitRequests,
+  quitApp,
+} from "@/modules/app/utils/quit";
 import { useUpdateCheck } from "@/modules/update/hooks/useUpdateCheck";
 import { EditorScreen } from "@/modules/editor/components/EditorScreen";
 import {
@@ -47,6 +52,23 @@ const App = () => {
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
+
+  // The native Quit menu item routes here, so Quit asks before discarding unsaved changes.
+  useEffect(() => {
+    if (!isDesktopApp()) return;
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    void listenForQuitRequests(() => void quitApp({ dirty: isDirty })).then(
+      (stop) => {
+        if (cancelled) stop();
+        else unlisten = stop;
+      },
+    );
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
   }, [isDirty]);
 
   // The desktop window close button skips beforeunload, so the native close request asks first.

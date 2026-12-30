@@ -6,6 +6,7 @@ import {
   leadInAtom,
   leadOutAtom,
   playheadSelectionAtom,
+  preRollMsAtom,
   snapDistanceAtom,
   snapFramesAtom,
   snapLinesAtom,
@@ -71,6 +72,19 @@ export const TimingSettings = () => {
             ]}
           />
         </SettingsGroup>
+      </SettingsCard>
+      <SettingsCard
+        title="Playback"
+        description="Applies to Play Line, Play Selection and Commit and Play."
+      >
+        <PreferenceNumber
+          atom={preRollMsAtom}
+          label="Pre-roll"
+          description="Start playback this long before the subtitle starts."
+          min={0}
+          max={10000}
+          suffix=" ms"
+        />
       </SettingsCard>
       <SettingsCard
         title="Snapping"

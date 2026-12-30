@@ -2,6 +2,8 @@
 mod commands;
 mod config;
 mod helpers;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod menu;
 mod utils;
 
 #[tauri::command]
@@ -30,6 +32,11 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
     builder
+        .setup(|app| {
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            menu::install(app.handle())?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             greet,
             commands::update::fetch_latest_version,

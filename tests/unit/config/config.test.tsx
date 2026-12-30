@@ -19,6 +19,7 @@ describe("navigation config", () => {
       "fontsCheck",
       "gaps",
       "goTo",
+      "kanjiTimer",
       "karaokeBulk",
       "karaokeEffects",
       "lead",
@@ -29,6 +30,7 @@ describe("navigation config", () => {
       "settings",
       "shift",
       "styles",
+      "stylingAssistant",
       "tags",
       "translation",
     ]);

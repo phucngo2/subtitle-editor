@@ -1,5 +1,12 @@
 export type HotkeyCategory =
-  "File" | "Edit" | "Subtitles" | "Playback" | "Navigation" | "View";
+  | "File"
+  | "Edit"
+  | "Subtitles"
+  | "Playback"
+  | "Navigation"
+  | "View"
+  | "App"
+  | "Kanji Timer";
 
 export type HotkeyDefinition = {
   readonly id: string;
@@ -30,6 +37,7 @@ export const HOTKEYS = [
     category: "File",
     keys: ["mod+shift+s"],
   },
+  { id: "app.quit", label: "Quit", category: "App", keys: ["mod+q"] },
 
   { id: "edit.undo", label: "Undo", category: "Edit", keys: ["mod+z"] },
   {
@@ -322,6 +330,54 @@ export const HOTKEYS = [
     category: "View",
     keys: ["mod+numpadsubtract"],
   },
+  {
+    id: "view.reload",
+    label: "Reload app",
+    category: "App",
+    keys: ["f5", "mod+r"],
+  },
+  {
+    id: "view.hardReload",
+    label: "Hard reload app",
+    category: "App",
+    keys: ["shift+f5", "mod+shift+r"],
+  },
+  {
+    id: "kanji.accept",
+    label: "Kanji Timer: accept group",
+    category: "Kanji Timer",
+    keys: ["enter"],
+  },
+  {
+    id: "kanji.undo",
+    label: "Kanji Timer: undo last group",
+    category: "Kanji Timer",
+    keys: ["backspace"],
+  },
+  {
+    id: "kanji.destShorter",
+    label: "Kanji Timer: shorten destination highlight",
+    category: "Kanji Timer",
+    keys: ["arrowleft"],
+  },
+  {
+    id: "kanji.destLonger",
+    label: "Kanji Timer: lengthen destination highlight",
+    category: "Kanji Timer",
+    keys: ["arrowright"],
+  },
+  {
+    id: "kanji.srcLonger",
+    label: "Kanji Timer: lengthen source highlight",
+    category: "Kanji Timer",
+    keys: ["arrowup"],
+  },
+  {
+    id: "kanji.srcShorter",
+    label: "Kanji Timer: shorten source highlight",
+    category: "Kanji Timer",
+    keys: ["arrowdown"],
+  },
 ] as const satisfies readonly HotkeyDefinition[];
 
 export type HotkeyId = (typeof HOTKEYS)[number]["id"];
@@ -330,6 +386,9 @@ export type HotkeyId = (typeof HOTKEYS)[number]["id"];
 export const GLOBAL_HOTKEYS: ReadonlySet<HotkeyId> = new Set<HotkeyId>([
   "file.save",
   "file.saveAs",
+  "app.quit",
+  "view.reload",
+  "view.hardReload",
 ]);
 
 export const HOTKEY_CATEGORIES: readonly HotkeyCategory[] = [
@@ -339,4 +398,6 @@ export const HOTKEY_CATEGORIES: readonly HotkeyCategory[] = [
   "Playback",
   "Navigation",
   "View",
+  "App",
+  "Kanji Timer",
 ];

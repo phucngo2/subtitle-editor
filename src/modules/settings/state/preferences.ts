@@ -242,6 +242,48 @@ export const inheritEffectAtom = booleanPreference(
   true,
 );
 
+/** Fixed style for new subtitles. Null follows the selected subtitle. */
+export const newSubtitleStyleAtom = preference<string | null>(
+  "editor.newSubtitleStyle",
+  null,
+  (value): value is string | null =>
+    value === null || typeof value === "string",
+);
+/** Fixed actor for new subtitles. Null follows the selected subtitle. */
+export const newSubtitleActorAtom = preference<string | null>(
+  "editor.newSubtitleActor",
+  null,
+  (value): value is string | null =>
+    value === null || typeof value === "string",
+);
+/** Fixed layer for new subtitles. Null follows the selected subtitle. */
+export const newSubtitleLayerAtom = preference<number | null>(
+  "editor.newSubtitleLayer",
+  null,
+  (value): value is number | null =>
+    value === null ||
+    (typeof value === "number" && Number.isInteger(value) && value >= 0),
+);
+
+/** Milliseconds played before a subtitle's start when playing it. */
+export const preRollMsAtom = numberPreference(
+  "playback.preRollMs",
+  0,
+  0,
+  10000,
+);
+/** Whether playing a subtitle or selection repeats until stopped. */
+export const loopSelectionAtom = booleanPreference(
+  "playback.loopSelection",
+  false,
+);
+
+/** Kanji Timer: suggest destination and source lengths from romaji and kana matches. */
+export const kanjiInterpolationAtom = booleanPreference(
+  "kanjiTimer.interpolation",
+  true,
+);
+
 export const hardwareDecodingAtom = booleanPreference(
   "video.hardwareDecoding",
   false,

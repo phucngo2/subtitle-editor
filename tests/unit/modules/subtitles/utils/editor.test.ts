@@ -562,7 +562,20 @@ describe("inheritedFields", () => {
         actor: false,
         effect: true,
       }),
-    ).toEqual({ style: "Sign", name: "", effect: "fx" });
+    ).toEqual({ style: "Sign", name: "", effect: "fx", layer: 0 });
+  });
+
+  it("uses fixed style, actor and layer instead of the source", () => {
+    expect(
+      inheritedFields(source, "Default", {
+        style: true,
+        actor: true,
+        effect: false,
+        fixedStyle: "Main",
+        fixedActor: "Narrator",
+        fixedLayer: 2,
+      }),
+    ).toEqual({ style: "Main", name: "Narrator", effect: "", layer: 2 });
   });
 
   it("falls back to the default style when there is no source", () => {
@@ -572,7 +585,7 @@ describe("inheritedFields", () => {
         actor: true,
         effect: true,
       }),
-    ).toEqual({ style: "Default", name: "", effect: "" });
+    ).toEqual({ style: "Default", name: "", effect: "", layer: 0 });
   });
 });
 
@@ -1083,5 +1096,53 @@ describe("override tags", () => {
     expect(addOverrideTag("{\\i1}text", "\\b1")).toBe("{\\b1\\i1}text");
     expect(addOverrideTag("{\\b0}text", "\\b1")).toBe("{\\b1}text");
     expect(addOverrideTag("text", "\\an5")).toBe("{\\an5}text");
+  });
+});
+
+describe("subtitle list guard paths", () => {
+  const first = createSubtitleItem({ id: "a", start: 0, end: 1000 });
+  const second = createSubtitleItem({ id: "b", start: 2000, end: 3000 });
+
+  it("rejects a range whose target subtitle was removed", () => {
+    expect(() => selectSubtitleRange([first, second], "a", "gone")).toThrow(
+      "no longer exists",
+    );
+  });
+
+  it("leaves the list unchanged for out-of-range or same-position moves", () => {
+    const list = [1, 2, 3];
+    expect(moveItem(list, -1, 0)).toBe(list);
+    expect(moveItem(list, 3, 0)).toBe(list);
+    expect(moveItem(list, 1, 1)).toBe(list);
+  });
+
+  it("returns null when the preceding anchor does not exist", () => {
+    expect(
+      createPrecedingSubtitle([first], "gone", "Default", 1000),
+    ).toBeNull();
+  });
+
+  it("returns the events untouched when duplicating an empty selection", () => {
+    const events = [first, second];
+    expect(duplicateShift(events, new Set(), 1)).toEqual({
+      events,
+      ids: [],
+    });
+  });
+
+  it("clamps a start moved past its end to the end", () => {
+    const [moved] = shiftSubtitles([first], null, 5000, {
+      start: true,
+      end: false,
+    });
+    expect(moved).toMatchObject({ start: 1000, end: 1000 });
+  });
+
+  it("clamps an end moved before its start to the start", () => {
+    const [moved] = shiftSubtitles([second], null, -1500, {
+      start: false,
+      end: true,
+    });
+    expect(moved).toMatchObject({ start: 2000, end: 2000 });
   });
 });

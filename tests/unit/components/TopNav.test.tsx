@@ -68,6 +68,17 @@ describe("TopNav", () => {
     expect(store.get(dialogAtom)).toBe("settings");
   });
 
+  it("lists reload actions in the App menu and hides Quit outside the desktop app", async () => {
+    renderNav();
+
+    await userEvent.hover(screen.getByRole("button", { name: "App" }));
+    expect(
+      await screen.findByRole("menuitem", { name: /^Reload/ }),
+    ).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /^Hard reload/ })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: /^Quit/ })).toBeNull();
+  });
+
   it("opens Find & Replace and Time Shift from the Edit menu", async () => {
     const store = renderNav();
 

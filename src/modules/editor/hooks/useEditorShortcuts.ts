@@ -13,7 +13,14 @@ import {
 } from "@/modules/karaoke/state/karaoke";
 import { hotkeyBindingsAtom } from "@/modules/hotkeys/state/hotkeys";
 import { getPlayheadMs } from "@/modules/timeline/state/playhead";
-import { newScriptAtom, redoAtom, undoAtom } from "@/modules/ass/state/script";
+import {
+  isDirtyAtom,
+  newScriptAtom,
+  redoAtom,
+  undoAtom,
+} from "@/modules/ass/state/script";
+import { reloadApp } from "@/modules/app/utils/reload";
+import { isDesktopApp, quitApp } from "@/modules/app/utils/quit";
 import { dialogAtom } from "@/state/ui";
 import { findBoundary } from "@/modules/subtitles/utils/subtitles";
 import {
@@ -73,6 +80,7 @@ export const useEditorShortcuts = ({
   const frameRate = useAtomValue(frameRateAtom);
   const frameTimes = useAtomValue(frameTimesAtom);
   const bindings = useAtomValue(hotkeyBindingsAtom);
+  const isDirty = useAtomValue(isDirtyAtom);
   const { save, saveAs, unlinkTarget } = useSaveDocument(notify);
 
   const seekToBoundary = (direction: 1 | -1) => {
@@ -163,6 +171,12 @@ export const useEditorShortcuts = ({
     },
     "view.zoomIn": () => timeline.zoomBy(1.25),
     "view.zoomOut": () => timeline.zoomBy(1 / 1.25),
+    "view.reload": () => void reloadApp({ hard: false, dirty: isDirty }),
+    "view.hardReload": () => void reloadApp({ hard: true, dirty: isDirty }),
+    // Quit is a desktop-only action. On web the browser keeps its own shortcut.
+    ...(isDesktopApp() && {
+      "app.quit": () => void quitApp({ dirty: isDirty }),
+    }),
   };
 
   // The handler reads the latest state through a ref, so one window listener serves every render.

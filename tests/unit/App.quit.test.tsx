@@ -11,9 +11,13 @@ const tauri = vi.hoisted(() => ({
   onCloseRequested: vi.fn(),
   destroy: vi.fn(),
   ask: vi.fn(),
+  listen: vi.fn(async (..._args: unknown[]) => vi.fn()),
+  exit: vi.fn(),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: tauri.isTauri }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: tauri.listen }));
+vi.mock("@tauri-apps/plugin-process", () => ({ exit: tauri.exit }));
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     onCloseRequested: tauri.onCloseRequested,
@@ -130,5 +134,42 @@ describe("desktop close request with unsaved changes", () => {
     });
 
     await waitFor(() => expect(stop).toHaveBeenCalled());
+  });
+});
+
+describe("native Quit request with unsaved changes", () => {
+  type QuitHandler = () => void;
+  let quitHandler: QuitHandler | undefined;
+
+  beforeEach(() => {
+    quitHandler = undefined;
+    tauri.isTauri.mockReturnValue(true);
+    tauri.ask.mockReset();
+    tauri.exit.mockReset();
+    tauri.listen.mockReset();
+    tauri.listen.mockImplementation(async (_event: unknown, fn: unknown) => {
+      quitHandler = fn as QuitHandler;
+      return vi.fn();
+    });
+    tauri.onCloseRequested.mockResolvedValue(vi.fn());
+  });
+
+  it("asks before exiting when the document has unsaved changes", async () => {
+    tauri.ask.mockResolvedValue(false);
+    const store = createStore();
+    render(
+      <Provider store={store}>
+        <App />
+      </Provider>,
+    );
+    await act(async () => {
+      store.set(scriptAtom, dirtyScript());
+    });
+    await waitFor(() => expect(quitHandler).toBeDefined());
+
+    await act(async () => quitHandler!());
+
+    expect(tauri.ask).toHaveBeenCalled();
+    expect(tauri.exit).not.toHaveBeenCalled();
   });
 });

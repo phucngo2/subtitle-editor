@@ -8,6 +8,9 @@ import {
   followingDurationAtom,
   inheritActorAtom,
   inheritEffectAtom,
+  newSubtitleActorAtom,
+  newSubtitleLayerAtom,
+  newSubtitleStyleAtom,
   inheritStyleAtom,
   subtitleDurationAtom,
 } from "@/modules/settings/state/preferences";
@@ -75,6 +78,9 @@ export const useSubtitleEditing = ({
   const inheritStyle = useAtomValue(inheritStyleAtom);
   const inheritActor = useAtomValue(inheritActorAtom);
   const inheritEffect = useAtomValue(inheritEffectAtom);
+  const newSubtitleStyle = useAtomValue(newSubtitleStyleAtom);
+  const newSubtitleActor = useAtomValue(newSubtitleActorAtom);
+  const newSubtitleLayer = useAtomValue(newSubtitleLayerAtom);
 
   const events = script.events;
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -89,12 +95,21 @@ export const useSubtitleEditing = ({
   const selectedStyle =
     selectedStyles.size === 1 ? (activeItem?.style ?? null) : null;
   const defaultStyle = script.styles[0]?.Name ?? "Default";
-  /** Style, actor and effect for a new subtitle made from `id`, following the Editor settings. */
+  // A fixed style that no longer exists in the script falls back to the default style.
+  const fixedStyle =
+    newSubtitleStyle !== null &&
+    script.styles.some((style) => style.Name === newSubtitleStyle)
+      ? newSubtitleStyle
+      : null;
+  /** Style, actor, effect and layer for a new subtitle made from `id`, following the Editor settings. */
   const inheritFrom = (source: SubtitleItem | null) =>
     inheritedFields(source, defaultStyle, {
       style: inheritStyle,
       actor: inheritActor,
       effect: inheritEffect,
+      fixedStyle,
+      fixedActor: newSubtitleActor,
+      fixedLayer: newSubtitleLayer,
     });
   const canPlayNext = activeId !== null && activeIndex < events.length - 1;
 

@@ -148,21 +148,37 @@ export const insertByStart = (
   return [...events.slice(0, index), item, ...events.slice(index)];
 };
 
-/** Actor and effect a new subtitle can copy from the subtitle it is inserted next to. */
-export type NewSubtitleFields = Partial<Pick<SubtitleItem, "name" | "effect">>;
+/** Actor, effect and layer a new subtitle can copy from the subtitle it is inserted next to. */
+export type NewSubtitleFields = Partial<
+  Pick<SubtitleItem, "name" | "effect" | "layer">
+>;
+
+export type NewSubtitleOptions = {
+  style: boolean;
+  actor: boolean;
+  effect: boolean;
+  /** Fixed values from settings. Null follows the source subtitle. */
+  fixedStyle?: string | null;
+  fixedActor?: string | null;
+  fixedLayer?: number | null;
+};
 
 /**
- * The style, actor and effect for a new subtitle. `source` is the subtitle the user is working from, or null.
- * Each field is copied only when its setting is on; otherwise the style falls back to `fallbackStyle`.
+ * The style, actor, effect and layer for a new subtitle. `source` is the subtitle the user is working from, or null.
+ * A fixed value wins over the source. Otherwise the style and actor are copied only when their setting is on,
+ * and the layer always follows the source. Without a source the style falls back to `fallbackStyle`.
  */
 export const inheritedFields = (
   source: SubtitleItem | null,
   fallbackStyle: string,
-  options: { style: boolean; actor: boolean; effect: boolean },
+  options: NewSubtitleOptions,
 ): { style: string } & NewSubtitleFields => ({
-  style: options.style && source ? source.style : fallbackStyle,
-  name: options.actor && source ? source.name : "",
+  style:
+    options.fixedStyle ??
+    (options.style && source ? source.style : fallbackStyle),
+  name: options.fixedActor ?? (options.actor && source ? source.name : ""),
   effect: options.effect && source ? source.effect : "",
+  layer: options.fixedLayer ?? source?.layer ?? 0,
 });
 
 /**

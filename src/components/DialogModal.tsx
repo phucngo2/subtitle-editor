@@ -33,6 +33,8 @@ import { FontsCheckerDialog } from "@/modules/styles/components/FontsCheckerDial
 import { DummyVideoDialog } from "@/modules/media/components/DummyVideoDialog";
 import { KaraokeEffectsDialog } from "@/modules/karaoke/components/KaraokeEffectsDialog";
 import { KaraokeBulkDialog } from "@/modules/karaoke/components/KaraokeBulkDialog";
+import { KanjiTimerDialog } from "@/modules/karaoke/components/KanjiTimerDialog";
+import { StylingAssistantDialog } from "@/modules/styles/components/StylingAssistantDialog";
 import { EffectsDialog } from "@/modules/effects/components/EffectsDialog";
 import { StylesDialog } from "@/modules/styles/components/StylesDialog";
 import { SettingsDialog } from "@/modules/settings/components/SettingsDialog";
@@ -64,6 +66,8 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   dummyVideo: <DummyVideoDialog />,
   karaokeEffects: <KaraokeEffectsDialog />,
   karaokeBulk: <KaraokeBulkDialog />,
+  kanjiTimer: <KanjiTimerDialog />,
+  stylingAssistant: <StylingAssistantDialog />,
   effects: <EffectsDialog />,
 };
 

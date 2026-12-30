@@ -12,6 +12,8 @@ import {
 } from "@/modules/media/state/media";
 import {
   defaultVideoZoomAtom,
+  loopSelectionAtom,
+  preRollMsAtom,
   spectrumQualityAtom,
   waveformDensityAtom,
 } from "@/modules/settings/state/preferences";
@@ -36,6 +38,8 @@ export const useMediaPlayback = () => {
   const [peaks, setPeaks] = useState<Float32Array | null>(null);
   const [spectrum, setSpectrum] = useState<Uint8Array | null>(null);
   const frameRate = useAtomValue(frameRateAtom);
+  const preRollMs = useAtomValue(preRollMsAtom);
+  const loopSelection = useAtomValue(loopSelectionAtom);
   const [frameTimes, setFrameTimes] = useAtom(frameTimesAtom);
   const setWaveform = useSetAtom(waveformAtom);
   const defaultZoom = useAtomValue(defaultVideoZoomAtom);
@@ -53,6 +57,8 @@ export const useMediaPlayback = () => {
   const mediaRef = useRef<HTMLVideoElement>(null);
   /** Set by "Play Current" / "Play Next"; playback pauses once the video reaches this time. */
   const playUntilMs = useRef<number | null>(null);
+  /** Where a looping playback jumps back to, or null when not looping. */
+  const loopStartMs = useRef<number | null>(null);
   // The last paused position we asked for. The video reports the time of the decoded frame it shows,
   // which can differ from the requested time, so stepping from it would repeat the same frame.
   const frameCursorMs = useRef<number | null>(null);
@@ -114,6 +120,7 @@ export const useMediaPlayback = () => {
     const video = mediaRef.current;
     if (video && mediaUrl) video.currentTime = ms / 1000;
     playUntilMs.current = null;
+    loopStartMs.current = null;
     frameCursorMs.current = ms;
     setPlayheadMs(ms);
   };
@@ -122,6 +129,7 @@ export const useMediaPlayback = () => {
     const video = mediaRef.current;
     if (!video || !mediaUrl) return;
     playUntilMs.current = null;
+    loopStartMs.current = null;
     if (video.paused) void video.play();
     else video.pause();
   };
@@ -134,12 +142,14 @@ export const useMediaPlayback = () => {
     void video.play();
   };
 
-  /** Seeks to a subtitle, plays it, and pauses when its end time is reached. */
+  /** Seeks to a subtitle, plays it, and pauses when its end time is reached. Pre-roll starts playback earlier, and loop repeats it. */
   const playSubtitle = (item: Pick<SubtitleItem, "start" | "end">) => {
     const video = mediaRef.current;
     if (!video || !mediaUrl) return;
-    seek(item.start);
+    const startMs = Math.max(0, item.start - preRollMs);
+    seek(startMs);
     playUntilMs.current = item.end;
+    loopStartMs.current = startMs;
     void video.play();
   };
 
@@ -185,6 +195,11 @@ export const useMediaPlayback = () => {
     setPlayheadMs(ms);
     if (!video.paused) frameCursorMs.current = null;
     if (playUntilMs.current !== null && ms >= playUntilMs.current) {
+      if (loopSelection && loopStartMs.current !== null) {
+        // Jump back without seek(), which would also cancel the loop.
+        video.currentTime = loopStartMs.current / 1000;
+        return;
+      }
       playUntilMs.current = null;
       video.pause();
     }

@@ -21,6 +21,7 @@ import {
   Sparkles,
   StretchHorizontal,
   Tags,
+  Timer,
   Type,
   Wand2,
   type LucideIcon,
@@ -52,6 +53,8 @@ export type DialogId =
   | "dummyVideo"
   | "karaokeEffects"
   | "karaokeBulk"
+  | "kanjiTimer"
+  | "stylingAssistant"
   | "effects";
 
 export type DialogItem = {
@@ -115,6 +118,7 @@ export const EDIT_GROUPS: MenuGroup[] = [
     items: [
       { id: "karaokeBulk", label: "Split / Remove Karaoke", icon: Layers },
       { id: "karaokeEffects", label: "Karaoke Effects", icon: Sparkles },
+      { id: "kanjiTimer", label: "Kanji Timer", icon: Timer },
     ],
   },
 ];
@@ -140,6 +144,7 @@ export const TOOL_GROUPS: MenuGroup[] = [
     label: "Script",
     items: [
       { id: "effects", label: "Line Effects", icon: MoveRight },
+      { id: "stylingAssistant", label: "Styling Assistant", icon: Palette },
       { id: "resample", label: "Resolution Resampler", icon: Scaling },
       { id: "fontsCheck", label: "Fonts Checker", icon: Type },
     ],
