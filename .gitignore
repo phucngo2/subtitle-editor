@@ -26,6 +26,10 @@ dist-ssr
 # Test coverage output
 coverage/
 
+# Mutation testing output
+reports/
+.stryker-tmp/
+
 # Playwright output
 test-results/
 playwright-report/

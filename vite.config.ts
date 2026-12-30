@@ -19,7 +19,13 @@ export default defineConfig(() => ({
   test: {
     environment: "jsdom",
     setupFiles: ["tests/setup.ts"],
-    exclude: ["**/node_modules/**", "**/dist/**", "tests/e2e/**"],
+    exclude: [
+      "**/node_modules/**",
+      "**/dist/**",
+      "tests/e2e/**",
+      ".stryker-tmp/**",
+      "reports/**",
+    ],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
