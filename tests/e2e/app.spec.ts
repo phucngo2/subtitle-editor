@@ -78,9 +78,9 @@ test.describe("settings", () => {
       sections.getByText("Appearance", { exact: true }),
     ).toBeVisible();
     await sections.getByText("Backup & recovery", { exact: true }).click();
-    await expect(sections.locator('button[data-active="true"]')).toContainText(
-      "Backup & recovery",
-    );
+    await expect(
+      sections.locator('.mantine-NavLink-root[data-active="true"]'),
+    ).toContainText("Backup & recovery");
     await expectNoHorizontalOverflow(page);
   });
 

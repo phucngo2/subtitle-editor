@@ -117,10 +117,10 @@ describe("SettingsDialog", () => {
     const sections = screen.getByRole("navigation", {
       name: "Settings sections",
     });
-    // Only the Editor section matches, and it names the matching setting.
+    // Only the Editor section matches, under its group.
     expect(within(sections).getByText("Editor")).toBeTruthy();
     expect(within(sections).queryByText("Appearance")).toBeNull();
-    expect(within(sections).getByText("Spell check")).toBeTruthy();
+    expect(within(sections).queryByText("Interface")).toBeNull();
     // The pane follows the search to the matching section.
     expect(screen.getByRole("switch", { name: "Spell check" })).toBeTruthy();
 

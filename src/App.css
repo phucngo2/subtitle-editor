@@ -251,12 +251,42 @@ button:disabled,
   padding-top: var(--mantine-spacing-sm);
 }
 
-/* The active item's description is blue-on-light-blue, which falls below 4.5:1 in the light scheme; Mantine's 0.9 opacity also lightens it, so it is set to full opacity too. */
+/* Group headers read as quiet section labels rather than boxed accordion rows. */
+.settings-sidebar .mantine-Accordion-item {
+  border: 0;
+}
+
+.settings-sidebar .mantine-Accordion-item + .mantine-Accordion-item {
+  margin-top: 2px;
+}
+
+.settings-sidebar .mantine-Accordion-control {
+  padding-inline: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-dimmed);
+}
+
+.settings-sidebar .mantine-Accordion-label {
+  padding-block: 6px;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+
+.settings-sidebar .mantine-Accordion-content {
+  padding: 2px;
+}
+
+.settings-sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Inactive tab icons stay muted so the active tab's icon and label stand out. */
 .settings-sidebar
-  .mantine-NavLink-root[data-active="true"]
-  .mantine-NavLink-description {
-  color: var(--mantine-color-blue-9);
-  opacity: 1;
+  .mantine-NavLink-root:not([data-active="true"])
+  .mantine-NavLink-icon {
+  color: var(--mantine-color-dimmed);
 }
 
 /* Keep the search visually separate from the scrolling sections. */
@@ -282,6 +312,7 @@ button:disabled,
 }
 
 .settings-sidebar .mantine-NavLink-root {
+  padding-block: 4px;
   border-radius: var(--mantine-radius-md);
 }
 
@@ -291,18 +322,14 @@ button:disabled,
   }
 
   .settings-sidebar {
-    flex: 0 0 170px;
+    flex: 0 0 220px;
     border-right: 0;
     border-bottom: 1px solid var(--mantine-color-default-border);
   }
 
-  .settings-sidebar-inner {
+  .settings-sidebar-group {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .settings-sidebar .mantine-NavLink-description {
-    display: none;
   }
 
   .settings-content {

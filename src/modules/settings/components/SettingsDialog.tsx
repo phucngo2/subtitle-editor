@@ -1,4 +1,5 @@
 import {
+  Accordion,
   Button,
   CloseButton,
   Group,
@@ -45,6 +46,7 @@ import {
 import { updateCheckEnabledAtom } from "@/modules/update/state/update";
 import { dialogAtom } from "@/state/ui";
 import {
+  SETTINGS_GROUPS,
   SETTINGS_SECTIONS,
   type SettingsSectionId,
 } from "@/modules/settings/config/settings";
@@ -130,22 +132,20 @@ const SECTION_CONTENT: Record<SettingsSectionId, ComponentType> = {
   about: UpdateSettings,
 };
 
-/** Sections matching a search, each with the names of its settings that match. */
-const searchSections = (query: string) => {
+/** Groups with the sections whose name, summary or settings match a search. A matching group title shows all its sections. */
+const searchGroups = (query: string) => {
   const q = normalize(query);
-  if (!q)
-    return SETTINGS_SECTIONS.map((section) => ({
-      section,
-      matches: [] as string[],
-    }));
-  return SETTINGS_SECTIONS.flatMap((section) => {
-    const matches = section.settings.filter((name) =>
-      normalize(name).includes(q),
+  return SETTINGS_GROUPS.flatMap((group) => {
+    const groupMatch = normalize(group.label).includes(q);
+    const sections = SETTINGS_SECTIONS.filter(
+      (section) =>
+        section.group === group.id &&
+        (groupMatch ||
+          [section.label, section.description, ...section.settings].some(
+            (name) => normalize(name).includes(q),
+          )),
     );
-    const sectionMatch =
-      normalize(section.label).includes(q) ||
-      normalize(section.description).includes(q);
-    return matches.length > 0 || sectionMatch ? [{ section, matches }] : [];
+    return sections.length > 0 ? [{ ...group, sections }] : [];
   });
 };
 
@@ -153,11 +153,15 @@ const searchSections = (query: string) => {
 export const SettingsDialog = () => {
   const [sectionId, setSectionId] = useState<SettingsSectionId>("appearance");
   const [query, setQuery] = useState("");
-  const results = searchSections(query);
+  const [openGroups, setOpenGroups] = useState<string[]>(() =>
+    SETTINGS_GROUPS.map((group) => group.id),
+  );
+  const groups = searchGroups(query);
+  const results = groups.flatMap((group) => group.sections);
   // While searching, the open section follows the results so the pane never shows a hidden one.
-  const visibleId = results.some(({ section }) => section.id === sectionId)
+  const visibleId = results.some((item) => item.id === sectionId)
     ? sectionId
-    : (results[0]?.section.id ?? sectionId);
+    : (results[0]?.id ?? sectionId);
   const section =
     SETTINGS_SECTIONS.find((item) => item.id === visibleId) ??
     SETTINGS_SECTIONS[0];
@@ -304,33 +308,50 @@ export const SettingsDialog = () => {
             data-autofocus
           />
           <ScrollArea type="auto" scrollbars="y">
-            <Stack gap={4} className="settings-sidebar-inner">
-              {results.map(({ section: item, matches }) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.id}
-                    component="button"
-                    type="button"
-                    label={item.label}
-                    // While searching, show which settings matched instead of the summary.
-                    description={
-                      matches.length > 0
-                        ? matches.join(" · ")
-                        : item.description
-                    }
-                    leftSection={<Icon size={18} aria-hidden="true" />}
-                    active={item.id === visibleId}
-                    onClick={() => setSectionId(item.id)}
-                  />
-                );
-              })}
-              {results.length === 0 && (
+            <div className="settings-sidebar-inner">
+              <Accordion
+                multiple
+                chevronSize={14}
+                // A search opens every matching group so no result is hidden.
+                value={
+                  query.trim() ? groups.map((group) => group.id) : openGroups
+                }
+                onChange={(value) => {
+                  if (!query.trim()) setOpenGroups(value);
+                }}
+              >
+                {groups.map((group) => (
+                  <Accordion.Item key={group.id} value={group.id}>
+                    <Accordion.Control>{group.label}</Accordion.Control>
+                    <Accordion.Panel>
+                      <div className="settings-sidebar-group">
+                        {group.sections.map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <NavLink
+                              key={item.id}
+                              component="button"
+                              type="button"
+                              label={item.label}
+                              leftSection={
+                                <Icon size={16} aria-hidden="true" />
+                              }
+                              active={item.id === visibleId}
+                              onClick={() => setSectionId(item.id)}
+                            />
+                          );
+                        })}
+                      </div>
+                    </Accordion.Panel>
+                  </Accordion.Item>
+                ))}
+              </Accordion>
+              {groups.length === 0 && (
                 <Text size="sm" c="dimmed" p="xs">
                   No settings match “{query.trim()}”.
                 </Text>
               )}
-            </Stack>
+            </div>
           </ScrollArea>
         </nav>
         <ScrollArea className="settings-content" type="auto" scrollbars="y">

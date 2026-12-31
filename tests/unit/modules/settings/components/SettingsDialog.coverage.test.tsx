@@ -50,6 +50,44 @@ describe("SettingsDialog sections", () => {
   );
 });
 
+describe("SettingsDialog groups", () => {
+  it("collapses a group, and a search opens it again", async () => {
+    renderDialog();
+    const media = within(nav()).getByRole("button", { name: "Media" });
+    expect(media.getAttribute("aria-expanded")).toBe("true");
+
+    await userEvent.click(media);
+    expect(media.getAttribute("aria-expanded")).toBe("false");
+
+    const search = screen.getByRole("textbox", { name: "Search settings" });
+    await userEvent.type(search, "karaoke");
+    expect(
+      within(nav())
+        .getByRole("button", { name: "Media" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+
+    await userEvent.clear(search);
+    expect(
+      within(nav())
+        .getByRole("button", { name: "Media" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+  });
+
+  it("shows every section of a group when the query matches its title", async () => {
+    renderDialog();
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search settings" }),
+      "media",
+    );
+    for (const label of ["Timeline", "Video", "Karaoke"]) {
+      expect(within(nav()).getByText(label)).toBeTruthy();
+    }
+    expect(within(nav()).queryByText("Appearance")).toBeNull();
+  });
+});
+
 describe("SettingsDialog search", () => {
   it("clears the query with the clear button and restores all sections", async () => {
     renderDialog();

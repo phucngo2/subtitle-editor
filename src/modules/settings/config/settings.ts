@@ -54,8 +54,21 @@ export type SettingsSectionId =
   | "syntax"
   | "about";
 
+export type SettingsGroupId =
+  "interface" | "editing" | "media" | "files" | "system";
+
+/** Collapsible sidebar groups, in display order. */
+export const SETTINGS_GROUPS: { id: SettingsGroupId; label: string }[] = [
+  { id: "interface", label: "Interface" },
+  { id: "editing", label: "Editing" },
+  { id: "media", label: "Media" },
+  { id: "files", label: "Files" },
+  { id: "system", label: "System" },
+];
+
 export type SettingsSection = {
   id: SettingsSectionId;
+  group: SettingsGroupId;
   label: string;
   description: string;
   icon: LucideIcon;
@@ -65,10 +78,11 @@ export type SettingsSection = {
   readOnly?: boolean;
 };
 
-/** Add new settings to a section here. Sections appear in the sidebar in this order. */
+/** Add new settings to a section here. Sections appear in their group in this order. */
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     id: "appearance",
+    group: "interface",
     label: "Appearance",
     description: "Theme, sizes, navigation and control bar",
     icon: Palette,
@@ -86,6 +100,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "editor",
+    group: "editing",
     label: "Editor",
     description: "Fields, counts and proofing",
     icon: Captions,
@@ -116,6 +131,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "colors",
+    group: "interface",
     label: "Colors",
     description: "ASS syntax highlight colors",
     icon: Brush,
@@ -127,6 +143,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "list",
+    group: "editing",
     label: "Subtitles",
     description: "Filter and columns",
     icon: List,
@@ -134,6 +151,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "timing",
+    group: "editing",
     label: "Timing",
     description: "Durations, lead and snapping",
     icon: Timer,
@@ -153,6 +171,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "timeline",
+    group: "media",
     label: "Timeline",
     description: "Waveform and timing",
     icon: AudioWaveform,
@@ -170,6 +189,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "video",
+    group: "media",
     label: "Video",
     description: "Playback and display",
     icon: Video,
@@ -184,6 +204,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "karaoke",
+    group: "media",
     label: "Karaoke",
     description: "Karaoke bar",
     icon: MicVocal,
@@ -191,6 +212,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "hotkeys",
+    group: "interface",
     label: "Hotkeys",
     description: "Keyboard shortcuts",
     icon: Keyboard,
@@ -198,6 +220,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "backup",
+    group: "files",
     label: "Backup & recovery",
     description: "Autosave and recovery",
     icon: Archive,
@@ -210,6 +233,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "export",
+    group: "files",
     label: "Export",
     description: "New file defaults, encoding and saving",
     icon: FileOutput,
@@ -225,6 +249,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "advanced",
+    group: "system",
     label: "Advanced",
     description: "History, caches and performance",
     icon: Settings2,
@@ -238,6 +263,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "syntax",
+    group: "system",
     label: "ASS syntax",
     description: "Supported escapes, override tags and drawing commands",
     icon: Code2,
@@ -246,6 +272,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: "about",
+    group: "system",
     label: "About & updates",
     description: "Version, updates and FFmpeg",
     icon: Info,
