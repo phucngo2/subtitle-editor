@@ -8,8 +8,8 @@ use crate::utils::tools::resolve_tool;
 /// Saves the video frame shown at `time_ms` to `output`. The format follows the output extension
 /// (`png`, `jpg` or `jpeg`). With `hardware_decoding`, ffmpeg tries a hardware decoder first.
 #[tauri::command]
-pub async fn export_snapshot(
-    app: AppHandle,
+pub async fn export_snapshot<R: tauri::Runtime>(
+    app: AppHandle<R>,
     path: String,
     time_ms: u64,
     output: String,
@@ -27,7 +27,7 @@ pub async fn export_snapshot(
 /// Lists the hardware decoding methods the available ffmpeg supports (for example `videotoolbox`).
 /// Empty when ffmpeg is missing or none are available.
 #[tauri::command]
-pub async fn ffmpeg_hwaccels(app: AppHandle) -> Result<Vec<String>, String> {
+pub async fn ffmpeg_hwaccels<R: tauri::Runtime>(app: AppHandle<R>) -> Result<Vec<String>, String> {
     let dir = ffmpeg_dir(&app).ok();
     tauri::async_runtime::spawn_blocking(move || {
         let Some(ffmpeg) = resolve_tool(dir.as_deref(), "ffmpeg") else {
@@ -58,7 +58,11 @@ pub(crate) fn parse_hwaccels(output: &str) -> Vec<String> {
 /// Writes the first audio track of `path` to `output`. The codec follows the output extension
 /// (`wav`, `m4a` or `mp3`).
 #[tauri::command]
-pub async fn extract_audio(app: AppHandle, path: String, output: String) -> Result<(), String> {
+pub async fn extract_audio<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    path: String,
+    output: String,
+) -> Result<(), String> {
     let dir = ffmpeg_dir(&app).ok();
     tauri::async_runtime::spawn_blocking(move || {
         let args = audio_args(&path, &output)?;
@@ -68,7 +72,7 @@ pub async fn extract_audio(app: AppHandle, path: String, output: String) -> Resu
     .map_err(|error| error.to_string())?
 }
 
-fn run_ffmpeg(app_dir: Option<&Path>, args: &[String]) -> Result<(), String> {
+pub(crate) fn run_ffmpeg(app_dir: Option<&Path>, args: &[String]) -> Result<(), String> {
     let ffmpeg = resolve_tool(app_dir, "ffmpeg").ok_or_else(|| {
         "ffmpeg was not found. Download FFmpeg in Settings > Updates to use this feature."
             .to_string()

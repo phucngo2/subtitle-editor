@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "coverage": "vitest run --coverage --coverage.reporter=text --coverage.reporter=text-summary",
+    "coverage:tauri": "cargo llvm-cov --manifest-path src-tauri/Cargo.toml --ignore-filename-regex tests-tauri --fail-under-lines 80.01",
     "mutation": "stryker run",
     "tauri": "tauri",
     "lint": "eslint .",

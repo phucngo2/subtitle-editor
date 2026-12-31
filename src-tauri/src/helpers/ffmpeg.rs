@@ -14,7 +14,7 @@ pub struct FfmpegStatus {
 }
 
 /// The app's private folder where a downloaded FFmpeg build is unpacked.
-pub fn ffmpeg_dir(app: &AppHandle) -> Result<PathBuf, String> {
+pub fn ffmpeg_dir<R: tauri::Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
     app.path()
         .app_local_data_dir()
         .map(|dir| dir.join("ffmpeg"))

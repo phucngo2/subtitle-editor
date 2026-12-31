@@ -61,6 +61,22 @@ fn reports_script_errors() {
 }
 
 #[test]
+fn exposes_waveform_and_frame_slices_and_rejects_unknown_media_kinds() {
+    let code = r#"aegisub.register_macro("Media", "", function(subs, sel)
+        subs[sel[1]].text = __host_media("peaks", 1, 2) .. "|" ..
+            __host_media("frames", 0, 2) .. "|" .. __host_media("unknown", 0, 2) ..
+            __host_media("peaks", 99, 1)
+    end)"#;
+    let media = LuaMedia {
+        peaks: vec![0.1, 0.2, 0.3, 0.4],
+        frame_times: vec![0.0, 40.0, 80.0],
+        ..LuaMedia::default()
+    };
+    let json = run_macro(code, Some(0), INPUT, media, MACRO_TIMEOUT).unwrap();
+    assert!(json.contains(r#""text":"0.2,0.3|0,40|""#), "{json}");
+}
+
+#[test]
 fn frame_from_ms_uses_real_frame_times_for_variable_frame_rate() {
     let code = r#"aegisub.register_macro("Frame", "", function(subs, sel)
         subs[sel[1]].text = tostring(aegisub.frame_from_ms(150))

@@ -7,14 +7,20 @@ use crate::utils::tools::resolve_tool;
 /// Returns the keyframe times of the first video stream in seconds, sorted and without duplicates.
 /// Runs ffprobe on a worker thread so the UI stays responsive while it reads the file.
 #[tauri::command]
-pub async fn detect_keyframes(app: AppHandle, path: String) -> Result<Vec<f64>, String> {
+pub async fn detect_keyframes<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    path: String,
+) -> Result<Vec<f64>, String> {
     let dir = ffmpeg_dir(&app).ok();
     tauri::async_runtime::spawn_blocking(move || detect_blocking(&path, dir.as_deref()))
         .await
         .map_err(|error| error.to_string())?
 }
 
-fn detect_blocking(path: &str, app_dir: Option<&std::path::Path>) -> Result<Vec<f64>, String> {
+pub(crate) fn detect_blocking(
+    path: &str,
+    app_dir: Option<&std::path::Path>,
+) -> Result<Vec<f64>, String> {
     let ffprobe = resolve_tool(app_dir, "ffprobe").ok_or_else(|| {
         "ffprobe was not found. Download FFmpeg in Settings > Updates to detect keyframes."
             .to_string()
