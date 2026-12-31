@@ -202,6 +202,93 @@ async fn reports_poisoned_state_instead_of_panicking() {
     );
 }
 
+#[tokio::test]
+async fn writes_fonts_and_zips_but_no_other_files() {
+    use tauri::{
+        ipc::{CallbackFn, InvokeBody},
+        test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets},
+        webview::InvokeRequest,
+    };
+
+    let fixture = FontFile::new(&[1]);
+    let folder = fixture.0.with_extension("collected ü");
+    let app = mock_builder()
+        .invoke_handler(tauri::generate_handler![write_collected_file])
+        .build(mock_context(noop_assets()))
+        .unwrap();
+    let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
+        .build()
+        .unwrap();
+    let write = |path: Option<&std::path::Path>, body: InvokeBody| {
+        let mut headers = tauri::http::HeaderMap::new();
+        if let Some(path) = path {
+            let encoded = percent_encoding::utf8_percent_encode(
+                path.to_str().unwrap(),
+                percent_encoding::NON_ALPHANUMERIC,
+            )
+            .to_string();
+            headers.insert("x-path", encoded.parse().unwrap());
+        }
+        get_ipc_response(
+            &webview,
+            InvokeRequest {
+                cmd: "write_collected_file".into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: "tauri://localhost".parse().unwrap(),
+                body,
+                headers,
+                invoke_key: INVOKE_KEY.into(),
+            },
+        )
+        .map(|response| response.deserialize::<bool>().unwrap())
+    };
+    let raw = |bytes: &[u8]| InvokeBody::Raw(bytes.to_vec());
+
+    let font = folder.join("a.TTF");
+    assert!(write(Some(&font), raw(b"OTTO first")).unwrap());
+    assert!(!write(Some(&font), raw(b"OTTO second")).unwrap());
+    assert_eq!(std::fs::read(&font).unwrap(), b"OTTO first");
+
+    let zip = folder.join("fonts.zip");
+    assert!(write(Some(&zip), raw(b"PK long content")).unwrap());
+    assert!(write(Some(&zip), raw(b"PK new")).unwrap());
+    assert_eq!(std::fs::read(&zip).unwrap(), b"PK new");
+
+    for (path, bytes) in [
+        (folder.join("run.sh"), &b"OTTO"[..]),
+        (folder.join("b.ttf"), b"#!/bin/sh"),
+        (folder.join("b.zip"), b"OTTO"),
+        (PathBuf::from("relative.ttf"), b"OTTO"),
+        (font.join("child.ttf"), b"OTTO"),
+    ] {
+        assert!(write(Some(&path), raw(bytes)).is_err(), "{path:?}");
+    }
+    assert!(write(None, raw(b"OTTO")).is_err());
+    assert!(write(Some(&font), InvokeBody::Json(serde_json::json!({}))).is_err());
+
+    std::fs::remove_file(font).unwrap();
+    std::fs::remove_file(zip).unwrap();
+    std::fs::remove_dir(folder).unwrap();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn symlinks_only_scanned_fonts() {
+    let file = FontFile::new(&[1, 2, 3]);
+    let folder = file.0.with_extension("links");
+    let state = file.state();
+    assert!(link_font(0, &folder, &state).unwrap());
+    assert!(!link_font(0, &folder, &state).unwrap());
+    let link = folder.join(file.0.file_name().unwrap());
+    assert_eq!(std::fs::read_link(&link).unwrap(), file.0);
+    assert!(link_font(1, &folder, &state).is_err());
+    assert!(link_font(0, std::path::Path::new("relative"), &state).is_err());
+    assert!(link_font(0, &file.0, &state).is_err());
+    std::fs::remove_file(link).unwrap();
+    std::fs::remove_dir(folder).unwrap();
+}
+
 #[test]
 #[ignore = "requires installed system fonts"]
 fn scans_readable_fonts_with_families() {

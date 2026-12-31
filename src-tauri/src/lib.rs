@@ -42,6 +42,8 @@ pub fn run() {
             greet,
             commands::fonts::scan_system_fonts,
             commands::fonts::read_system_font,
+            commands::fonts::write_collected_file,
+            commands::fonts::link_system_font,
             commands::update::fetch_latest_version,
             commands::keyframes::detect_keyframes,
             commands::frames::detect_frame_times,

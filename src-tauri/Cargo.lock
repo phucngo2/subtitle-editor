@@ -4012,6 +4012,7 @@ dependencies = [
  "fontdb",
  "mlua",
  "mockito",
+ "percent-encoding",
  "reqwest",
  "serde",
  "serde_json",

@@ -90,6 +90,12 @@ export const listEmbeddedFonts = (script: AssScript): EmbeddedFont[] =>
     },
   );
 
+/** The embedded files, decoded only when read. */
+export const embeddedFontFiles = (script: AssScript) =>
+  parseEntries(fontsSectionOf(script)?.lines ?? []).map(
+    ({ fileName, data }) => ({ fileName, decode: () => decodeUu(data) }),
+  );
+
 /** Replaces the `[Fonts]` section with the given entries. An empty list removes the section. */
 const withEntries = (
   script: AssScript,
