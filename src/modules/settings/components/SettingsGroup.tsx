@@ -1,4 +1,4 @@
-import { Group, Stack, Text } from "@mantine/core";
+import { Group, InputDescription, InputLabel, Stack } from "@mantine/core";
 import type { ReactNode } from "react";
 
 type SettingsGroupProps = {
@@ -9,6 +9,10 @@ type SettingsGroupProps = {
   children?: ReactNode;
 };
 
+/**
+ * Uses Mantine's input label and description so a switch row reads the same as a Select or
+ * NumberField, which get their label and description from the same components.
+ */
 export const SettingsGroup = ({
   title,
   description,
@@ -16,15 +20,13 @@ export const SettingsGroup = ({
   children,
 }: SettingsGroupProps) => (
   <Stack gap="xs">
-    <Group justify="space-between" wrap="nowrap">
-      <Text fw={500}>{title}</Text>
+    <Group justify="space-between" wrap="nowrap" align="flex-start">
+      <div>
+        <InputLabel component="div">{title}</InputLabel>
+        {description && <InputDescription>{description}</InputDescription>}
+      </div>
       {action}
     </Group>
-    {description && (
-      <Text size="sm" c="dimmed">
-        {description}
-      </Text>
-    )}
     {children}
   </Stack>
 );
