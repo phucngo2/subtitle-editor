@@ -34,6 +34,38 @@ describe("ASS time conversion", () => {
   });
 });
 
+describe("createEmptyScript defaults", () => {
+  it("writes the configured script info and omits title and author when blank", () => {
+    const info = createEmptyScript({
+      title: "",
+      originalScript: "",
+      wrapStyle: "2",
+      yCbCrMatrix: "TV.709",
+      scaledBorderAndShadow: false,
+    }).info;
+
+    expect("Title" in info).toBe(false);
+    expect("Original Script" in info).toBe(false);
+    expect(info.WrapStyle).toBe("2");
+    expect(info["YCbCr Matrix"]).toBe("TV.709");
+    expect(info.ScaledBorderAndShadow).toBe("no");
+  });
+
+  it("writes title and original script when set", () => {
+    const info = createEmptyScript({
+      title: "Episode 1",
+      originalScript: "Alice",
+      wrapStyle: "0",
+      yCbCrMatrix: "None",
+      scaledBorderAndShadow: true,
+    }).info;
+
+    expect(info.Title).toBe("Episode 1");
+    expect(info["Original Script"]).toBe("Alice");
+    expect(info.ScaledBorderAndShadow).toBe("yes");
+  });
+});
+
 describe("parseAss", () => {
   it("keeps commas in the Text field and handles CRLF and BOM", () => {
     const content = [

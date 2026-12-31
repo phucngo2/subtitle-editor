@@ -3,6 +3,7 @@ import { useAtom } from "jotai";
 import { PreferenceNumber } from "./PreferenceNumber";
 import { SettingsCard } from "./SettingsCard";
 import { SettingsGroup } from "./SettingsGroup";
+import { WRAP_STYLES, YCBCR_MATRICES } from "@/config/dialogs";
 import {
   exportBomAtom,
   exportConfirmOverwriteAtom,
@@ -10,12 +11,24 @@ import {
   exportFolderAtom,
   exportLineEndingAtom,
   newFileAssVersionAtom,
+  newFileOriginalScriptAtom,
   newFilePlayResXAtom,
   newFilePlayResYAtom,
+  newFileScaledBorderAndShadowAtom,
+  newFileTitleAtom,
+  newFileWrapStyleAtom,
+  newFileYCbCrMatrixAtom,
 } from "@/modules/settings/state/preferences";
 
 export const ExportSettings = () => {
   const [assVersion, setAssVersion] = useAtom(newFileAssVersionAtom);
+  const [title, setTitle] = useAtom(newFileTitleAtom);
+  const [originalScript, setOriginalScript] = useAtom(
+    newFileOriginalScriptAtom,
+  );
+  const [wrapStyle, setWrapStyle] = useAtom(newFileWrapStyleAtom);
+  const [yCbCrMatrix, setYCbCrMatrix] = useAtom(newFileYCbCrMatrixAtom);
+  const [scaled, setScaled] = useAtom(newFileScaledBorderAndShadowAtom);
   const [bom, setBom] = useAtom(exportBomAtom);
   const [lineEnding, setLineEnding] = useAtom(exportLineEndingAtom);
   const [folder, setFolder] = useAtom(exportFolderAtom);
@@ -56,6 +69,49 @@ export const ExportSettings = () => {
           min={16}
           max={16384}
           suffix=" px"
+        />
+        <TextInput
+          label="Title"
+          description="Written to the script's Title field."
+          value={title}
+          onChange={(event) => setTitle(event.currentTarget.value)}
+        />
+        <TextInput
+          label="Original script"
+          description="Written to the Original Script field, usually your name."
+          value={originalScript}
+          onChange={(event) => setOriginalScript(event.currentTarget.value)}
+        />
+        <Select
+          label="YCbCr matrix"
+          value={yCbCrMatrix}
+          onChange={(value) => {
+            const match = YCBCR_MATRICES.find((item) => item.value === value);
+            if (match) setYCbCrMatrix(match.value);
+          }}
+          data={YCBCR_MATRICES}
+          allowDeselect={false}
+        />
+        <Select
+          label="Wrap style"
+          value={wrapStyle}
+          onChange={(value) => {
+            const match = WRAP_STYLES.find((item) => item.value === value);
+            if (match) setWrapStyle(match.value);
+          }}
+          data={WRAP_STYLES}
+          allowDeselect={false}
+        />
+        <SettingsGroup
+          title="Scale border and shadow"
+          description="Scales borders and shadows with the script resolution."
+          action={
+            <Switch
+              aria-label="Scale border and shadow"
+              checked={scaled}
+              onChange={(event) => setScaled(event.currentTarget.checked)}
+            />
+          }
         />
       </SettingsCard>
       <SettingsCard title="File format">

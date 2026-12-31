@@ -44,23 +44,55 @@ const EVENT_FORMAT = [
   "Text",
 ];
 
+/** Values of the Wrap style property. See the Script Properties docs. */
+export const WRAP_STYLE_VALUES = ["0", "1", "2", "3"] as const;
+export type WrapStyle = (typeof WRAP_STYLE_VALUES)[number];
+
+/** Values of the YCbCr Matrix property. See the Resolution and Matrix docs. */
+export const YCBCR_MATRIX_VALUES = [
+  "None",
+  "TV.601",
+  "TV.709",
+  "TV.FCC",
+  "TV.240M",
+  "PC.601",
+  "PC.709",
+  "PC.FCC",
+  "PC.240M",
+] as const;
+export type YcbcrMatrix = (typeof YCBCR_MATRIX_VALUES)[number];
+
 export type NewScriptDefaults = {
   scriptType: string;
   playResX: number;
   playResY: number;
+  title: string;
+  originalScript: string;
+  wrapStyle: WrapStyle;
+  yCbCrMatrix: YcbcrMatrix;
+  scaledBorderAndShadow: boolean;
 };
 
 export const createEmptyScript = ({
   scriptType = "v4.00+",
   playResX = 1920,
   playResY = 1080,
+  title = "",
+  originalScript = "",
+  wrapStyle = "0",
+  yCbCrMatrix = "None",
+  scaledBorderAndShadow = true,
 }: Partial<NewScriptDefaults> = {}): AssScript => {
   return {
     info: {
       ScriptType: scriptType,
+      ...(title ? { Title: title } : {}),
+      ...(originalScript ? { "Original Script": originalScript } : {}),
       PlayResX: String(playResX),
       PlayResY: String(playResY),
-      ScaledBorderAndShadow: "yes",
+      WrapStyle: wrapStyle,
+      "YCbCr Matrix": yCbCrMatrix,
+      ScaledBorderAndShadow: scaledBorderAndShadow ? "yes" : "no",
     },
     styleFormat: DEFAULT_STYLE_FORMAT,
     styles: [

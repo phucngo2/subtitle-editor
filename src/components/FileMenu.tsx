@@ -8,6 +8,7 @@ import {
   Clapperboard,
   Files,
   FolderOpen,
+  Info,
   Save,
 } from "lucide-react";
 import { useSaveDocument } from "@/modules/ass/hooks/useSaveDocument";
@@ -110,6 +111,12 @@ export const FileMenu = () => {
             onClick={() => setDialog("dummyVideo")}
           >
             Open dummy video
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<Info size={16} aria-hidden="true" />}
+            onClick={() => setDialog("scriptProperties")}
+          >
+            Script Properties
           </Menu.Item>
           <Menu.Divider />
           <Menu.Label>Save</Menu.Label>

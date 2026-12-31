@@ -80,8 +80,13 @@ import {
   inheritStyleAtom,
   lineLengthWarningAtom,
   newFileAssVersionAtom,
+  newFileOriginalScriptAtom,
   newFilePlayResXAtom,
   newFilePlayResYAtom,
+  newFileScaledBorderAndShadowAtom,
+  newFileTitleAtom,
+  newFileWrapStyleAtom,
+  newFileYCbCrMatrixAtom,
   previewHeightLimitAtom,
   resolutionMismatchAtom,
   followingDurationAtom,
@@ -202,6 +207,11 @@ export const SettingsDialog = () => {
       store.set(newFileAssVersionAtom, RESET);
       store.set(newFilePlayResXAtom, RESET);
       store.set(newFilePlayResYAtom, RESET);
+      store.set(newFileTitleAtom, RESET);
+      store.set(newFileOriginalScriptAtom, RESET);
+      store.set(newFileWrapStyleAtom, RESET);
+      store.set(newFileYCbCrMatrixAtom, RESET);
+      store.set(newFileScaledBorderAndShadowAtom, RESET);
       store.set(exportBomAtom, RESET);
       store.set(exportLineEndingAtom, RESET);
       store.set(exportFolderAtom, RESET);

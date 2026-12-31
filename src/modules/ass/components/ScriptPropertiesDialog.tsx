@@ -9,7 +9,11 @@ import {
   DialogFooter,
   DialogLayout,
 } from "@/components/DialogLayout";
-import { WRAP_STYLES, SCRIPT_INFO_FIELDS } from "@/config/dialogs";
+import {
+  WRAP_STYLES,
+  SCRIPT_INFO_FIELDS,
+  YCBCR_MATRICES,
+} from "@/config/dialogs";
 
 /** Edits the [Script Info] section. Keys not listed here are kept as they are. */
 export const ScriptPropertiesDialog = () => {
@@ -46,38 +50,45 @@ export const ScriptPropertiesDialog = () => {
               data-autofocus={key === "Title" || undefined}
             />
           ))}
+          <NumberField
+            label="Resolution X"
+            value={draft.PlayResX ?? ""}
+            onChange={(value) => update("PlayResX", String(value))}
+            allowDecimal={false}
+            min={1}
+          />
+          <NumberField
+            label="Resolution Y"
+            value={draft.PlayResY ?? ""}
+            onChange={(value) => update("PlayResY", String(value))}
+            allowDecimal={false}
+            min={1}
+          />
+          <Select
+            label="YCbCr matrix"
+            data={YCBCR_MATRICES}
+            value={draft["YCbCr Matrix"] ?? "TV.601"}
+            onChange={(value) => update("YCbCr Matrix", value ?? "TV.601")}
+            allowDeselect={false}
+          />
+          <Switch
+            label="Scale border and shadow"
+            checked={scaled}
+            onChange={(event) =>
+              update(
+                "ScaledBorderAndShadow",
+                event.currentTarget.checked ? "yes" : "no",
+              )
+            }
+          />
+          <Select
+            label="Wrap style"
+            data={WRAP_STYLES}
+            value={draft.WrapStyle ?? "0"}
+            onChange={(value) => update("WrapStyle", value ?? "0")}
+            allowDeselect={false}
+          />
         </Stack>
-        <NumberField
-          label="Play resolution X"
-          value={draft.PlayResX ?? ""}
-          onChange={(value) => update("PlayResX", String(value))}
-          allowDecimal={false}
-          min={1}
-        />
-        <NumberField
-          label="Play resolution Y"
-          value={draft.PlayResY ?? ""}
-          onChange={(value) => update("PlayResY", String(value))}
-          allowDecimal={false}
-          min={1}
-        />
-        <Select
-          label="Wrap style"
-          data={WRAP_STYLES}
-          value={draft.WrapStyle ?? "0"}
-          onChange={(value) => update("WrapStyle", value ?? "0")}
-          allowDeselect={false}
-        />
-        <Switch
-          label="Scale border and shadow with play resolution"
-          checked={scaled}
-          onChange={(event) =>
-            update(
-              "ScaledBorderAndShadow",
-              event.currentTarget.checked ? "yes" : "no",
-            )
-          }
-        />
       </DialogContent>
       <DialogFooter>
         <Button variant="default" onClick={() => setDialog(null)}>

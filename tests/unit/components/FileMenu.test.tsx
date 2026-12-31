@@ -14,6 +14,7 @@ import {
 } from "@/modules/ass/utils/ass";
 import { SUBTITLE_IMPORT_ACCEPT } from "@/modules/ass/utils/cues";
 import { notify } from "@/helpers/notify";
+import { dialogAtom } from "@/state/ui";
 
 const saveMocks = vi.hoisted(() => ({
   save: vi.fn(),
@@ -60,6 +61,17 @@ const fileInput = (accept: string) =>
 describe("FileMenu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("opens Script Properties from the menu", async () => {
+    const store = renderMenu();
+    await openMenu();
+
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Script Properties" }),
+    );
+
+    expect(store.get(dialogAtom)).toBe("scriptProperties");
   });
 
   it("starts a new script and unlinks the saved file target", async () => {

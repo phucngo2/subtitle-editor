@@ -30,14 +30,14 @@ describe("ScriptPropertiesDialog with a script that omits optional fields", () =
       </Provider>,
     );
 
-    const resX = screen.getByLabelText("Play resolution X", {
+    const resX = screen.getByLabelText("Resolution X", {
       selector: "input",
     }) as HTMLInputElement;
     expect(resX.value).toBe("");
     expect(
       (
         screen.getByRole("switch", {
-          name: "Scale border and shadow with play resolution",
+          name: "Scale border and shadow",
         }) as HTMLInputElement
       ).checked,
     ).toBe(true);

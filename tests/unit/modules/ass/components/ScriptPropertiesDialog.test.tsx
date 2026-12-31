@@ -48,9 +48,10 @@ describe("ScriptPropertiesDialog", () => {
     renderDialog();
 
     expect(field("Title").value).toBe("Demo");
-    expect(field("Play resolution X").value).toBe("1280");
-    expect(field("Play resolution Y").value).toBe("720");
+    expect(field("Resolution X").value).toBe("1280");
+    expect(field("Resolution Y").value).toBe("720");
     expect(field("Original script").value).toBe("");
+    expect(field("YCbCr matrix").value).toBe("None - use the video's matrix");
   });
 
   it("writes edited fields back to the script and keeps unlisted keys", async () => {
@@ -59,8 +60,8 @@ describe("ScriptPropertiesDialog", () => {
 
     await userEvent.clear(field("Title"));
     await userEvent.type(field("Title"), "Episode 2");
-    await userEvent.clear(field("Play resolution Y"));
-    await userEvent.type(field("Play resolution Y"), "1080");
+    await userEvent.clear(field("Resolution Y"));
+    await userEvent.type(field("Resolution Y"), "1080");
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
 
     const { info } = store.get(scriptAtom);
@@ -81,6 +82,19 @@ describe("ScriptPropertiesDialog", () => {
     expect("Title" in store.get(scriptAtom).info).toBe(false);
   });
 
+  it("saves the YCbCr matrix chosen in the select", async () => {
+    const store = seedStore();
+    renderDialog(store);
+
+    await userEvent.click(field("YCbCr matrix"));
+    await userEvent.click(
+      screen.getByRole("option", { name: "TV.709 - BT.709, limited range" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+    expect(store.get(scriptAtom).info["YCbCr Matrix"]).toBe("TV.709");
+  });
+
   it("sets the wrap style and the border scaling switch", async () => {
     const store = seedStore();
     renderDialog(store);
@@ -91,9 +105,7 @@ describe("ScriptPropertiesDialog", () => {
     await userEvent.click(
       screen.getByRole("option", { name: "2 - No word wrapping" }),
     );
-    await userEvent.click(
-      screen.getByLabelText("Scale border and shadow with play resolution"),
-    );
+    await userEvent.click(screen.getByLabelText("Scale border and shadow"));
     await userEvent.click(screen.getByRole("button", { name: "Apply" }));
 
     const { info } = store.get(scriptAtom);

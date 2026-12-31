@@ -9,8 +9,13 @@ import type { AssScript } from "@/modules/ass/utils/types";
 import {
   historyLimitAtom,
   newFileAssVersionAtom,
+  newFileOriginalScriptAtom,
   newFilePlayResXAtom,
   newFilePlayResYAtom,
+  newFileScaledBorderAndShadowAtom,
+  newFileTitleAtom,
+  newFileWrapStyleAtom,
+  newFileYCbCrMatrixAtom,
 } from "@/modules/settings/state/preferences";
 import {
   commit,
@@ -22,11 +27,16 @@ import {
 
 type ScriptUpdate = AssScript | ((script: AssScript) => AssScript);
 
-/** The version and PlayRes that new scripts start with, from the Export settings. */
+/** The Script Info values that new scripts start with, from the Export settings. */
 const newScriptDefaultsAtom = atom((get) => ({
   scriptType: get(newFileAssVersionAtom),
   playResX: get(newFilePlayResXAtom),
   playResY: get(newFilePlayResYAtom),
+  title: get(newFileTitleAtom),
+  originalScript: get(newFileOriginalScriptAtom),
+  wrapStyle: get(newFileWrapStyleAtom),
+  yCbCrMatrix: get(newFileYCbCrMatrixAtom),
+  scaledBorderAndShadow: get(newFileScaledBorderAndShadowAtom),
 }));
 
 // The style library is the source of truth for styles, so it overrides the styles stored with the project.

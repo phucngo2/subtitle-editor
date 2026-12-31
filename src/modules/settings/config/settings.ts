@@ -240,6 +240,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     settings: [
       "ASS version",
       "PlayResX and PlayResY",
+      "Title and original script",
+      "YCbCr matrix, wrap style and scale border and shadow",
       "Byte order mark (BOM)",
       "Line endings",
       "Default export folder",

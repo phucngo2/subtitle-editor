@@ -6,6 +6,12 @@ import {
   type SyntaxColor,
 } from "@/modules/ass/config/syntax";
 import {
+  WRAP_STYLE_VALUES,
+  YCBCR_MATRIX_VALUES,
+  type WrapStyle,
+  type YcbcrMatrix,
+} from "@/modules/ass/utils/ass";
+import {
   atomWithStorage,
   createJSONStorage,
   unstable_withStorageValidator,
@@ -224,6 +230,29 @@ export const newFilePlayResYAtom = numberPreference(
   1080,
   16,
   16384,
+);
+const oneOf =
+  <T extends string>(values: readonly T[]) =>
+  (value: unknown): value is T =>
+    (values as readonly unknown[]).includes(value);
+export const newFileTitleAtom = stringPreference("newFile.title", "");
+export const newFileOriginalScriptAtom = stringPreference(
+  "newFile.originalScript",
+  "",
+);
+export const newFileWrapStyleAtom = preference<WrapStyle>(
+  "newFile.wrapStyle",
+  "0",
+  oneOf(WRAP_STYLE_VALUES),
+);
+export const newFileYCbCrMatrixAtom = preference<YcbcrMatrix>(
+  "newFile.yCbCrMatrix",
+  "None",
+  oneOf(YCBCR_MATRIX_VALUES),
+);
+export const newFileScaledBorderAndShadowAtom = booleanPreference(
+  "newFile.scaledBorderAndShadow",
+  true,
 );
 export const exportBomAtom = booleanPreference("export.bom", false);
 export type LineEnding = "lf" | "crlf";
