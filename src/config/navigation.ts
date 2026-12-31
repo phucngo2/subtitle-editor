@@ -7,6 +7,7 @@ import {
   Layers,
   MoveRight,
   FileText,
+  Film,
   Info,
   LocateFixed,
   KeyRound,
@@ -45,6 +46,7 @@ export type DialogId =
   | "advancedSelect"
   | "tags"
   | "scriptProperties"
+  | "mediaProperties"
   | "keyframes"
   | "frameTimes"
   | "snapshotAudio"
@@ -173,6 +175,11 @@ export const FILE_ITEMS: DialogItem[] = [
     id: "scriptProperties",
     label: "Script Properties",
     icon: Info,
+  },
+  {
+    id: "mediaProperties",
+    label: "Media Properties",
+    icon: Film,
   },
   { id: "keyframes", label: "Keyframes", icon: KeyRound },
   { id: "frameTimes", label: "Frame Times", icon: Clock },

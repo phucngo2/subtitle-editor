@@ -5,7 +5,13 @@ import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { theme } from "@/config/theme";
 import { FileMenu } from "@/components/FileMenu";
-import { pendingMediaFileAtom } from "@/modules/media/state/media";
+import {
+  audioTrackFileAtom,
+  loadedMediaFileAtom,
+  mediaCloseRequestAtom,
+  pendingAudioFileAtom,
+  pendingMediaFileAtom,
+} from "@/modules/media/state/media";
 import { scriptAtom } from "@/modules/ass/state/script";
 import {
   createEmptyScript,
@@ -27,6 +33,13 @@ vi.mock("@/modules/ass/hooks/useSaveDocument", () => ({
 }));
 
 vi.mock("@/helpers/notify", () => ({ notify: vi.fn() }));
+
+const pickMocks = vi.hoisted(() => ({ pickFile: vi.fn() }));
+
+vi.mock("@/modules/ass/utils/pickFile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/ass/utils/pickFile")>()),
+  pickFile: pickMocks.pickFile,
+}));
 
 const seedStore = () => {
   const store = createStore();
@@ -103,11 +116,66 @@ describe("FileMenu", () => {
   it("hands the chosen media file to the editor", async () => {
     const store = renderMenu();
     const media = new File(["data"], "clip.mp4", { type: "video/mp4" });
+    pickMocks.pickFile.mockResolvedValueOnce(media);
 
     await openMenu();
-    await userEvent.upload(fileInput("video/*,audio/*"), media);
+    await userEvent.click(screen.getByRole("menuitem", { name: /Open media/ }));
 
+    expect(pickMocks.pickFile).toHaveBeenCalledWith("video/*,audio/*");
     expect(store.get(pendingMediaFileAtom)).toBe(media);
+  });
+
+  it("attaches an audio file as a separate track through Open audio track", async () => {
+    const store = seedStore();
+    store.set(
+      loadedMediaFileAtom,
+      new File(["data"], "clip.mp4", { type: "video/mp4" }),
+    );
+    renderMenu(store);
+    const track = new File(["data"], "voice.wav", { type: "audio/wav" });
+    pickMocks.pickFile.mockResolvedValueOnce(track);
+
+    await openMenu();
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Open audio track" }),
+    );
+
+    expect(store.get(pendingAudioFileAtom)).toBe(track);
+    expect(store.get(pendingMediaFileAtom)).toBeNull();
+  });
+
+  it("disables the close and open-audio items when nothing is loaded", async () => {
+    renderMenu();
+
+    await openMenu();
+
+    for (const name of [
+      "Open audio track",
+      "Close video",
+      "Close audio track",
+    ]) {
+      const item = screen.getByRole("menuitem", { name });
+      expect((item as HTMLButtonElement).disabled).toBe(true);
+    }
+  });
+
+  it("asks the player to close the audio track or the video", async () => {
+    const store = seedStore();
+    store.set(loadedMediaFileAtom, new File(["v"], "clip.mp4"));
+    store.set(audioTrackFileAtom, new File(["a"], "voice.wav"));
+    renderMenu(store);
+
+    await openMenu();
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Close audio track" }),
+    );
+    expect(store.get(mediaCloseRequestAtom)).toBe("audio");
+
+    await openMenu();
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Close video" }),
+    );
+    expect(store.get(mediaCloseRequestAtom)).toBe("video");
   });
 
   it("imports an .ass file and reports how many subtitles it contains", async () => {

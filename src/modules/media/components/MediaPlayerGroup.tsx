@@ -16,6 +16,7 @@ import {
 import { dialogAtom } from "@/state/ui";
 import {
   dummyVideoAtom,
+  pendingAudioFileAtom,
   videoAspectAtom,
   videoResolutionAtom,
   videoZoomAtom,
@@ -28,10 +29,12 @@ import { TypesettingOverlay } from "@/modules/typesetting/components/Typesetting
 import type { MediaPlayback } from "@/modules/media/hooks/useMediaPlayback";
 import type { SubtitleEditing } from "@/modules/editor/hooks/useSubtitleEditing";
 import {
+  audioSourceAtom,
   playheadSelectionAtom,
   resolutionMismatchAtom,
   seekSelectedLineAtom,
 } from "@/modules/settings/state/preferences";
+import { MEDIA_ACCEPT, pickFile } from "@/modules/ass/utils/pickFile";
 import { getPlayheadMs } from "@/modules/timeline/state/playhead";
 import {
   readPlayRes,
@@ -64,11 +67,29 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
   const seekSelectedLine = useAtomValue(seekSelectedLineAtom);
   const playheadSelection = useAtomValue(playheadSelectionAtom);
   const mismatchMode = useAtomValue(resolutionMismatchAtom);
+  const audioSource = useAtomValue(audioSourceAtom);
+  const setPendingAudio = useSetAtom(pendingAudioFileAtom);
+  // Video awaiting a manual audio choice; the prompt is shown only while it is still the media.
+  const [audioPromptFile, setAudioPromptFile] = useState<File | null>(null);
   const [pendingResample, setPendingResample] = useState<{
     file: File;
     source: Resolution;
     target: Resolution;
   } | null>(null);
+  useEffect(() => {
+    const file = media.mediaFile;
+    if (
+      audioSource !== "manual" ||
+      !file ||
+      file === dummy?.file ||
+      file.type.startsWith("audio/") ||
+      media.audioTrackFile
+    ) {
+      return;
+    }
+    setAudioPromptFile(file);
+    // Only a newly loaded video should prompt, so media.audioTrackFile is intentionally left out.
+  }, [media.mediaFile, audioSource]);
   const handledMismatch = useRef<{ file: File; key: string } | null>(null);
   const selectionRef = useRef({ activeItem, seek: media.seek });
   selectionRef.current = { activeItem, seek: media.seek };
@@ -278,6 +299,10 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
             Open a video or audio file to preview it here.
           </div>
         )}
+        {/* A separately attached audio track; the video is muted while it plays. */}
+        {media.audioUrl && (
+          <audio ref={media.audioRef} src={media.audioUrl} preload="auto" />
+        )}
         {mediaUrl && picking && (
           <Badge
             style={{ position: "absolute", top: 8, left: 8, zIndex: 5 }}
@@ -287,6 +312,36 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
             Click the video to pick a color · Esc to cancel
           </Badge>
         )}
+        <Modal
+          opened={
+            audioPromptFile !== null &&
+            audioPromptFile === media.mediaFile &&
+            !media.audioTrackFile
+          }
+          onClose={() => setAudioPromptFile(null)}
+          title="Load audio file"
+          centered
+        >
+          <Text size="sm">
+            Audio source is set to manual. Choose the audio file to use for this
+            video, or use the video&apos;s own sound.
+          </Text>
+          <Group justify="flex-end" mt="md">
+            <Button variant="default" onClick={() => setAudioPromptFile(null)}>
+              Use video audio
+            </Button>
+            <Button
+              onClick={() => {
+                void pickFile(MEDIA_ACCEPT).then((file) => {
+                  if (file) setPendingAudio(file);
+                });
+                setAudioPromptFile(null);
+              }}
+            >
+              Choose audio file
+            </Button>
+          </Group>
+        </Modal>
         <Modal
           opened={pendingResample !== null}
           onClose={() => setPendingResample(null)}
@@ -327,6 +382,8 @@ export const MediaPlayerGroup = ({ media, editing }: MediaPlayerGroupProps) => {
       {mediaUrl && (
         <MediaControls
           videoRef={mediaRef}
+          audioRef={media.audioRef}
+          audioSource={media.audioUrl}
           source={mediaUrl}
           durationMs={mediaDurationMs}
           canPlayCurrent={editing.activeItem !== null}

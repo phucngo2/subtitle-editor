@@ -8,12 +8,21 @@ import {
   Clapperboard,
   Files,
   FolderOpen,
+  Film,
   Info,
+  Music,
   Save,
+  X,
 } from "lucide-react";
 import { useSaveDocument } from "@/modules/ass/hooks/useSaveDocument";
 import { useHotkeyLabels } from "@/modules/hotkeys/hooks/useHotkeyLabels";
-import { pendingMediaFileAtom } from "@/modules/media/state/media";
+import {
+  audioTrackFileAtom,
+  loadedMediaFileAtom,
+  mediaCloseRequestAtom,
+  pendingAudioFileAtom,
+  pendingMediaFileAtom,
+} from "@/modules/media/state/media";
 import {
   importScriptAtom,
   isDirtyAtom,
@@ -28,7 +37,7 @@ import {
   subtitleFormatOf,
 } from "@/modules/ass/utils/cues";
 import { notify } from "@/helpers/notify";
-import { MEDIA_ACCEPT } from "@/modules/ass/utils/pickFile";
+import { MEDIA_ACCEPT, pickFile } from "@/modules/ass/utils/pickFile";
 import { MenuScroll } from "./MenuScroll";
 import { MenuShortcut } from "./MenuShortcut";
 
@@ -37,6 +46,10 @@ export const FileMenu = () => {
   const isDirty = useAtomValue(isDirtyAtom);
   const script = useAtomValue(scriptAtom);
   const setPendingMedia = useSetAtom(pendingMediaFileAtom);
+  const setPendingAudio = useSetAtom(pendingAudioFileAtom);
+  const setCloseRequest = useSetAtom(mediaCloseRequestAtom);
+  const loadedMedia = useAtomValue(loadedMediaFileAtom);
+  const audioTrack = useAtomValue(audioTrackFileAtom);
   const setDialog = useSetAtom(dialogAtom);
 
   const importScript = useSetAtom(importScriptAtom);
@@ -90,22 +103,42 @@ export const FileMenu = () => {
           >
             New
           </Menu.Item>
-          <FileButton
-            onChange={(file) => file && setPendingMedia(file)}
-            accept={MEDIA_ACCEPT}
+          <Menu.Item
+            leftSection={<FolderOpen size={16} aria-hidden="true" />}
+            rightSection={<MenuShortcut>{hotkey("file.open")}</MenuShortcut>}
+            onClick={() =>
+              void pickFile(MEDIA_ACCEPT).then((file) => {
+                if (file) setPendingMedia(file);
+              })
+            }
           >
-            {(props) => (
-              <Menu.Item
-                {...props}
-                leftSection={<FolderOpen size={16} aria-hidden="true" />}
-                rightSection={
-                  <MenuShortcut>{hotkey("file.open")}</MenuShortcut>
-                }
-              >
-                Open media
-              </Menu.Item>
-            )}
-          </FileButton>
+            Open media
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<Music size={16} aria-hidden="true" />}
+            disabled={!loadedMedia}
+            onClick={() =>
+              void pickFile(MEDIA_ACCEPT).then((file) => {
+                if (file) setPendingAudio(file);
+              })
+            }
+          >
+            Open audio track
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<X size={16} aria-hidden="true" />}
+            disabled={!loadedMedia}
+            onClick={() => setCloseRequest("video")}
+          >
+            Close video
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<X size={16} aria-hidden="true" />}
+            disabled={!audioTrack}
+            onClick={() => setCloseRequest("audio")}
+          >
+            Close audio track
+          </Menu.Item>
           <Menu.Item
             leftSection={<Clapperboard size={16} aria-hidden="true" />}
             onClick={() => setDialog("dummyVideo")}
@@ -117,6 +150,12 @@ export const FileMenu = () => {
             onClick={() => setDialog("scriptProperties")}
           >
             Script Properties
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<Film size={16} aria-hidden="true" />}
+            onClick={() => setDialog("mediaProperties")}
+          >
+            Media Properties
           </Menu.Item>
           <Menu.Divider />
           <Menu.Label>Save</Menu.Label>

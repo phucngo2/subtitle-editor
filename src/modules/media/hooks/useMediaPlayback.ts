@@ -4,14 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
 import { waveformAtom } from "@/modules/media/state/waveform";
 import {
+  audioTrackFileAtom,
   dummyVideoAtom,
   loadedMediaFileAtom,
+  mediaCloseRequestAtom,
+  pendingAudioFileAtom,
   pendingMediaFileAtom,
   videoResolutionAtom,
   videoZoomAtom,
 } from "@/modules/media/state/media";
+import { useAudioTrackSync } from "@/modules/media/hooks/useAudioTrackSync";
 import {
   defaultVideoZoomAtom,
+  keepAudioTrackAtom,
   loopSelectionAtom,
   preRollMsAtom,
   spectrumQualityAtom,
@@ -33,7 +38,13 @@ import { frameTimesAtom } from "@/modules/media/state/frameTimes";
 export const useMediaPlayback = () => {
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
-  const dummyVideo = useAtomValue(dummyVideoAtom);
+  const [dummyVideo, setDummyVideo] = useAtom(dummyVideoAtom);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioTrackFile, setAudioTrackFile] = useAtom(audioTrackFileAtom);
+  const keepAudioTrack = useAtomValue(keepAudioTrackAtom);
+  const [pendingAudio, setPendingAudio] = useAtom(pendingAudioFileAtom);
+  const [closeRequest, setCloseRequest] = useAtom(mediaCloseRequestAtom);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const [mediaDurationMs, setMediaDurationMs] = useState(0);
   const [peaks, setPeaks] = useState<Float32Array | null>(null);
   const [spectrum, setSpectrum] = useState<Uint8Array | null>(null);
@@ -70,27 +81,34 @@ export const useMediaPlayback = () => {
     return () => URL.revokeObjectURL(mediaUrl);
   }, [mediaUrl]);
 
-  const openMedia = async (file: File | null) => {
-    if (!file) return;
+  // The attached audio track plays through its own element, so it gets its own object URL.
+  useEffect(() => {
+    if (!audioTrackFile) {
+      setAudioUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(audioTrackFile);
+    setAudioUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [audioTrackFile]);
+
+  useAudioTrackSync(mediaRef, audioRef, audioUrl !== null);
+
+  /** Clears the waveform and decodes `file` into it. A null file only clears. Older decodes are dropped. */
+  const showWaveformOf = async (file: File | null) => {
     const id = ++loadId.current;
-    setVideoZoom(defaultZoom);
-    setVideoResolution(null);
     const rates = {
       peaksPerSecond: waveformDensity,
       spectrumColumnsPerSecond: spectrumQuality,
     };
     setAnalysisRates(rates);
-    setMediaFile(file);
-    setLoadedMediaFile(file);
-    setMediaUrl(URL.createObjectURL(file));
-    setMediaDurationMs(0);
     setPeaks(null);
     setWaveform(null);
     setSpectrum(null);
-    setFrameTimes([]);
-    setPlayheadMs(0);
-    // A dummy video's track is silence, so there is no waveform worth decoding.
-    if (dummyVideo?.file === file) return;
+    if (!file) {
+      notifications.hide("waveform");
+      return;
+    }
     notifications.show({
       id: "waveform",
       message: "Decoding waveform…",
@@ -101,7 +119,10 @@ export const useMediaPlayback = () => {
       const decoded = await decodeWaveform(file, rates);
       if (id !== loadId.current) return;
       setPeaks(decoded.peaks);
-      setWaveform({ peaks: decoded.peaks, peaksPerSecond: rates.peaksPerSecond });
+      setWaveform({
+        peaks: decoded.peaks,
+        peaksPerSecond: rates.peaksPerSecond,
+      });
       setSpectrum(decoded.spectrum);
       notifications.hide("waveform");
     } catch {
@@ -114,6 +135,69 @@ export const useMediaPlayback = () => {
         autoClose: true,
       });
     }
+  };
+
+  const openMedia = async (file: File | null) => {
+    if (!file) return;
+    setVideoZoom(defaultZoom);
+    setVideoResolution(null);
+    setMediaFile(file);
+    setLoadedMediaFile(file);
+    setMediaUrl(URL.createObjectURL(file));
+    setMediaDurationMs(0);
+    setFrameTimes([]);
+    setPlayheadMs(0);
+    // Unless the user keeps it, an attached audio track belongs to the old video and goes with it.
+    if (!keepAudioTrack) setAudioTrackFile(null);
+    // A dummy video's track is silence, so there is no waveform worth decoding.
+    await showWaveformOf(dummyVideo?.file === file ? null : file);
+  };
+
+  /** Attaches an audio file to play alongside the video. Without a video, it opens as the media. */
+  const openAudioTrack = async (file: File | null) => {
+    if (!file) return;
+    if (!mediaFile) {
+      await openMedia(file);
+      return;
+    }
+    setAudioTrackFile(file);
+    // The attached track is the sound the listener hears, so its waveform wins even over a dummy video.
+    await showWaveformOf(file);
+  };
+
+  /** Detaches the audio track and goes back to the video's own waveform. */
+  const closeAudioTrack = () => {
+    if (!audioTrackFile) return;
+    setAudioTrackFile(null);
+    void showWaveformOf(
+      mediaFile && dummyVideo?.file !== mediaFile ? mediaFile : null,
+    );
+  };
+
+  /** Closes the video. An attached audio track takes its place as the media, so it is not lost. */
+  const closeVideo = () => {
+    if (audioTrackFile) {
+      // The track becomes the media, so it must not also stay attached as a separate track.
+      setAudioTrackFile(null);
+      void openMedia(audioTrackFile);
+      return;
+    }
+    loadId.current++;
+    playUntilMs.current = null;
+    loopStartMs.current = null;
+    frameCursorMs.current = null;
+    setMediaFile(null);
+    setLoadedMediaFile(null);
+    setMediaUrl(null);
+    setDummyVideo(null);
+    setVideoResolution(null);
+    setMediaDurationMs(0);
+    setFrameTimes([]);
+    setPlayheadMs(0);
+    setPeaks(null);
+    setWaveform(null);
+    setSpectrum(null);
+    notifications.hide("waveform");
   };
 
   const seek = (ms: number) => {
@@ -212,6 +296,21 @@ export const useMediaPlayback = () => {
     void openMedia(pendingMedia);
   }, [pendingMedia]);
 
+  // Attaches an audio file picked in the File menu.
+  useEffect(() => {
+    if (!pendingAudio) return;
+    setPendingAudio(null);
+    void openAudioTrack(pendingAudio);
+  }, [pendingAudio]);
+
+  // Closes the video or the attached audio track when the File menu asks.
+  useEffect(() => {
+    if (!closeRequest) return;
+    setCloseRequest(null);
+    if (closeRequest === "audio") closeAudioTrack();
+    else closeVideo();
+  }, [closeRequest]);
+
   // Seeks and plays asked for by dialogs such as Go To and the translation assistant.
   useEffect(() => {
     if (!mediaRequest) return;
@@ -224,11 +323,17 @@ export const useMediaPlayback = () => {
     mediaRef,
     mediaUrl,
     mediaFile,
+    audioRef,
+    audioUrl,
+    audioTrackFile,
     mediaDurationMs,
     peaks,
     spectrum,
     analysisRates,
     openMedia,
+    openAudioTrack,
+    closeAudioTrack,
+    closeVideo,
     seek,
     togglePlayback,
     playSubtitle,

@@ -89,6 +89,8 @@ import {
   newFileYCbCrMatrixAtom,
   previewHeightLimitAtom,
   resolutionMismatchAtom,
+  audioSourceAtom,
+  keepAudioTrackAtom,
   followingDurationAtom,
   playheadSelectionAtom,
   leadInAtom,
@@ -262,6 +264,8 @@ export const SettingsDialog = () => {
       store.set(defaultVideoZoomAtom, RESET);
       store.set(seekSelectedLineAtom, RESET);
       store.set(resolutionMismatchAtom, RESET);
+      store.set(audioSourceAtom, RESET);
+      store.set(keepAudioTrackAtom, RESET);
       store.set(hardwareDecodingAtom, RESET);
       store.set(defaultVolumeAtom, RESET);
       store.set(defaultMutedAtom, RESET);

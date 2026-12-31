@@ -28,7 +28,11 @@ import {
 import { scriptAtom } from "@/modules/ass/state/script";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
 import { frameTimesAtom } from "@/modules/media/state/frameTimes";
-import { videoResolutionAtom, loadedMediaFileAtom } from "@/modules/media/state/media";
+import {
+  audioTrackFileAtom,
+  loadedMediaFileAtom,
+  videoResolutionAtom,
+} from "@/modules/media/state/media";
 import { decodeMonoSamples } from "@/modules/media/utils/media";
 import { waveformAtom } from "@/modules/media/state/waveform";
 import { dialogAtom, selectedIdsAtom } from "@/state/ui";
@@ -85,9 +89,7 @@ const messageOf = (error: unknown) =>
 
 const newSourceId = () => crypto.randomUUID();
 
-const describeChanges = (
-  result: Extract<Finished, { cancelled: false }>,
-) => {
+const describeChanges = (result: Extract<Finished, { cancelled: false }>) => {
   const { changed, added, removed, headerChanged } = result.summary;
   const parts = [
     `${changed} line${changed === 1 ? "" : "s"} changed`,
@@ -120,7 +122,11 @@ const DialogForm = ({
     const label = typeof control.label === "string" ? control.label : undefined;
     switch (control.class) {
       case "label":
-        return <Text key={index} size="sm">{label}</Text>;
+        return (
+          <Text key={index} size="sm">
+            {label}
+          </Text>
+        );
       case "edit":
         return (
           <TextInput
@@ -257,7 +263,9 @@ const pickDesktopFile = async (
         : dialog.default_file,
       filters,
     });
-    return path ? { answer: { value: path }, files: {} } : { answer: {}, files: {} };
+    return path
+      ? { answer: { value: path }, files: {} }
+      : { answer: {}, files: {} };
   }
   const picked = await open({
     title: dialog.title,
@@ -381,6 +389,7 @@ export const MacrosDialog = () => {
   const frameTimes = useAtomValue(frameTimesAtom);
   const videoResolution = useAtomValue(videoResolutionAtom);
   const loadedMediaFile = useAtomValue(loadedMediaFileAtom);
+  const audioTrackFile = useAtomValue(audioTrackFileAtom);
   const waveform = useAtomValue(waveformAtom);
   const setDialog = useSetAtom(dialogAtom);
 
@@ -496,9 +505,11 @@ export const MacrosDialog = () => {
         files: state.files,
       });
       // Decoding is costly, so the PCM is only read for macros that call audio_samples.
+      // An attached audio track is the sound the listener hears, so it wins over the video's audio.
+      const audioSource = audioTrackFile ?? loadedMediaFile;
       const samples =
-        loadedMediaFile && source.code.includes("audio_samples")
-          ? await decodeMonoSamples(loadedMediaFile).catch(() => null)
+        audioSource && source.code.includes("audio_samples")
+          ? await decodeMonoSamples(audioSource).catch(() => null)
           : null;
       const json = await runLuaMacro({
         code: source.code,
@@ -808,7 +819,10 @@ export const MacrosDialog = () => {
         >
           Run
         </Button>
-        <Button disabled={!preview || preview.result.cancelled} onClick={() => void apply()}>
+        <Button
+          disabled={!preview || preview.result.cancelled}
+          onClick={() => void apply()}
+        >
           Apply
         </Button>
       </DialogFooter>

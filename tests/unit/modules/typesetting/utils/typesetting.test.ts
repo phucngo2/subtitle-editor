@@ -3,7 +3,9 @@ import {
   boxOrigin,
   defaultAnchor,
   readAlignment,
+  readClipInverse,
   readTypesettingTags,
+  setClipInverse,
   writeTypesettingTags,
 } from "@/modules/typesetting/utils/typesetting";
 
@@ -24,6 +26,41 @@ describe("readTypesettingTags", () => {
 
   it("ignores tag-like text outside override blocks", () => {
     expect(readTypesettingTags("\\pos(1,2) visible").pos).toBeNull();
+  });
+
+  it("reads an \\iclip rectangle and reports it as inverse", () => {
+    const text = "{\\iclip(1,2,3,4)}Hi";
+    expect(readTypesettingTags(text).clip).toEqual({
+      x1: 1,
+      y1: 2,
+      x2: 3,
+      y2: 4,
+    });
+    expect(readClipInverse(text)).toBe(true);
+    expect(readClipInverse("{\\clip(1,2,3,4)}Hi")).toBe(false);
+  });
+});
+
+describe("rectangle clip editing", () => {
+  it("keeps \\iclip when the rectangle is moved", () => {
+    expect(
+      writeTypesettingTags("{\\iclip(1,2,3,4)}Hi", {
+        clip: { x1: 5, y1: 6, x2: 7, y2: 8 },
+      }),
+    ).toBe("{\\iclip(5,6,7,8)}Hi");
+  });
+
+  it("switches between \\clip and \\iclip without changing the rectangle", () => {
+    expect(setClipInverse("{\\clip(1,2,3,4)}Hi", true)).toBe(
+      "{\\iclip(1,2,3,4)}Hi",
+    );
+    expect(setClipInverse("{\\iclip(1,2,3,4)}Hi", false)).toBe(
+      "{\\clip(1,2,3,4)}Hi",
+    );
+  });
+
+  it("leaves text without a rectangle clip unchanged", () => {
+    expect(setClipInverse("{\\pos(1,2)}Hi", true)).toBe("{\\pos(1,2)}Hi");
   });
 });
 

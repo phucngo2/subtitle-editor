@@ -20,6 +20,8 @@ import {
   defaultAnchor,
   readAlignment,
   readTypesettingTags,
+  readClipInverse,
+  setClipInverse,
   visibleText,
   writeTypesettingTags,
   type ClipRect,
@@ -707,6 +709,17 @@ export const TypesettingOverlay = ({
               Clear move
             </Button>
           </>
+        )}
+        {tool === "drag" && readTypesettingTags(item.text).clip && (
+          <Button
+            size="xs"
+            variant="default"
+            onClick={() =>
+              onCommit(setClipInverse(item.text, !readClipInverse(item.text)))
+            }
+          >
+            {readClipInverse(item.text) ? "Use \\clip" : "Use \\iclip"}
+          </Button>
         )}
         {(tool === "vectorClip" || tool === "drawing") && (
           <>

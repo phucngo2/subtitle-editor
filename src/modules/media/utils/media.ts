@@ -160,6 +160,23 @@ const resampleToInt16 = (
   return output;
 };
 
+/** Reads the native sample rate and channel count, unlike decodeMonoSamples which mixes to mono 8 kHz. */
+export const probeAudioFormat = async (
+  file: File,
+): Promise<{ sampleRate: number; channels: number; durationMs: number }> => {
+  const context = new AudioContext();
+  try {
+    const buffer = await context.decodeAudioData(await file.arrayBuffer());
+    return {
+      sampleRate: buffer.sampleRate,
+      channels: buffer.numberOfChannels,
+      durationMs: buffer.duration * 1000,
+    };
+  } finally {
+    await context.close();
+  }
+};
+
 /** Decodes the audio track of a video or audio file with Web Audio. */
 export const decodeWaveform = async (
   file: File,

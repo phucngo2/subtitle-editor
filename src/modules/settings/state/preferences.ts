@@ -193,6 +193,18 @@ export const resolutionMismatchAtom = preference<ResolutionMismatchMode>(
   (value): value is ResolutionMismatchMode =>
     value === "leave" || value === "ask" || value === "resample",
 );
+/** "video" plays and draws the waveform from the video's own sound; "manual" asks for an audio file. */
+export type AudioSourceMode = "video" | "manual";
+export const audioSourceAtom = preference<AudioSourceMode>(
+  "audio.source",
+  "video",
+  (value): value is AudioSourceMode => value === "video" || value === "manual",
+);
+/** Whether an attached audio track stays attached when a new video opens. */
+export const keepAudioTrackAtom = booleanPreference(
+  "audio.keepOnNewVideo",
+  false,
+);
 export const waveformDensityAtom = preference<number>(
   "advanced.waveformDensity",
   100,

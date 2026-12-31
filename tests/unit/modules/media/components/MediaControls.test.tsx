@@ -22,8 +22,12 @@ const renderControls = (
   const { store = createStore(), ...propOverrides } = overrides;
   const video = document.createElement("video");
   const videoRef: RefObject<HTMLVideoElement | null> = { current: video };
+  const audio = document.createElement("audio");
+  const audioRef: RefObject<HTMLAudioElement | null> = { current: audio };
   const props = {
     videoRef,
+    audioRef,
+    audioSource: null,
     source: "blob:media",
     durationMs: 10000,
     canPlayCurrent: true,
@@ -46,7 +50,7 @@ const renderControls = (
       </MantineProvider>
     </Provider>,
   );
-  return { ...props, video, store };
+  return { ...props, video, audio, store };
 };
 
 // Mantine Slider puts its label on the thumb only via a prop this component does not set,
@@ -141,6 +145,15 @@ describe("MediaControls", () => {
 
     expect(video.muted).toBe(true);
     expect(screen.getByRole("button", { name: "Unmute" })).toBeTruthy();
+  });
+
+  it("keeps the video silent and drives the attached audio track instead", () => {
+    const { video, audio } = renderControls({ audioSource: "blob:track" });
+
+    expect(video.muted).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+    expect(audio.muted).toBe(true);
+    expect(video.muted).toBe(true);
   });
 
   it("applies the chosen playback speed to the video", async () => {

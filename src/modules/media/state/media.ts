@@ -6,6 +6,18 @@ export const pendingMediaFileAtom = atom<File | null>(null);
 /** Media file currently loaded in the editor, or null. Macros decode its audio on demand. */
 export const loadedMediaFileAtom = atom<File | null>(null);
 
+/**
+ * A separate audio file played alongside the video, or null. The video stays the clock for picture
+ * and playhead; the audio file is what the listener hears and what the waveform shows.
+ */
+export const audioTrackFileAtom = atom<File | null>(null);
+
+/** Audio file chosen in the File dialog. The player attaches it and clears this atom. */
+export const pendingAudioFileAtom = atom<File | null>(null);
+
+/** Asks the player to close the video or the attached audio track. The player clears it once handled. */
+export const mediaCloseRequestAtom = atom<"video" | "audio" | null>(null);
+
 /** Pixel size of the loaded video, or null for audio-only or no media. */
 export const videoResolutionAtom = atom<{ x: number; y: number } | null>(null);
 

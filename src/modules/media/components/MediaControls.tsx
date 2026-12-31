@@ -33,6 +33,9 @@ import { PLAYBACK_RATES } from "@/modules/media/config/media";
 
 type MediaControlsProps = {
   videoRef: RefObject<HTMLVideoElement | null>;
+  /** The attached audio track, if any. While it is set, the video stays muted and the track carries the sound. */
+  audioRef: RefObject<HTMLAudioElement | null>;
+  audioSource: string | null;
   /** Object URL of the loaded media; a new value means a new file was loaded. */
   source: string;
   durationMs: number;
@@ -51,6 +54,8 @@ type MediaControlsProps = {
 
 export const MediaControls = ({
   videoRef,
+  audioRef,
+  audioSource,
   source,
   durationMs,
   canPlayCurrent,
@@ -91,18 +96,29 @@ export const MediaControls = ({
   }, [videoRef, source]);
 
   // A new source resets playbackRate, so the chosen values are applied again after each load.
+  // With an attached track, the track carries the sound and the video is kept silent.
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    const audio = audioRef.current;
     const apply = () => {
       video.volume = volume;
-      video.muted = muted;
+      video.muted = muted || audioSource !== null;
       video.playbackRate = rate;
+      if (audio) {
+        audio.volume = volume;
+        audio.muted = muted;
+        audio.playbackRate = rate;
+      }
     };
     apply();
     video.addEventListener("loadedmetadata", apply);
-    return () => video.removeEventListener("loadedmetadata", apply);
-  }, [videoRef, source, volume, muted, rate]);
+    audio?.addEventListener("loadedmetadata", apply);
+    return () => {
+      video.removeEventListener("loadedmetadata", apply);
+      audio?.removeEventListener("loadedmetadata", apply);
+    };
+  }, [videoRef, audioRef, audioSource, source, volume, muted, rate]);
 
   const shownMs = scrubMs ?? currentMs;
   const hotkey = useHotkeyLabels();

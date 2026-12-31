@@ -23,7 +23,7 @@ const TAG_SOURCE: Record<keyof TypesettingTags, string> = {
   frz: String.raw`\\frz${NUM}`,
   fscx: String.raw`\\fscx${NUM}`,
   fscy: String.raw`\\fscy${NUM}`,
-  clip: String.raw`\\clip\(\s*${NUM}\s*,\s*${NUM}\s*,\s*${NUM}\s*,\s*${NUM}\s*\)`,
+  clip: String.raw`\\i?clip\(\s*${NUM}\s*,\s*${NUM}\s*,\s*${NUM}\s*,\s*${NUM}\s*\)`,
 };
 
 const BLOCK = /\{[^}]*\}/g;
@@ -40,14 +40,28 @@ const serializeTag = (
       const p = value as Point;
       return `\\${key}(${formatNumber(p.x)},${formatNumber(p.y)})`;
     }
-    case "clip": {
-      const c = value as ClipRect;
-      return `\\clip(${formatNumber(c.x1)},${formatNumber(c.y1)},${formatNumber(c.x2)},${formatNumber(c.y2)})`;
-    }
+    case "clip":
+      return serializeClip(value as ClipRect, false);
     default:
       return `\\${key}${formatNumber(value as number)}`;
   }
 };
+
+/** `\iclip` hides the inside of the rectangle instead of the outside. */
+const serializeClip = (c: ClipRect, inverse: boolean): string =>
+  `\\${inverse ? "iclip" : "clip"}(${formatNumber(c.x1)},${formatNumber(c.y1)},${formatNumber(c.x2)},${formatNumber(c.y2)})`;
+
+/** True when the rectangle clip is written as `\iclip`. False when there is no rectangle clip. */
+export const readClipInverse = (text: string): boolean =>
+  listOverrideTags(text).some((tag) => /^\\iclip\(/.test(tag));
+
+/** Switches the rectangle clip between `\clip` and `\iclip`. Text without a rectangle clip is returned unchanged. */
+export const setClipInverse = (text: string, inverse: boolean): string =>
+  hasTypesettingTag(text, "clip")
+    ? mapOverrideTags(text, (tag) =>
+        tag.replace(/^\\i?clip\(/, inverse ? "\\iclip(" : "\\clip("),
+      )
+    : text;
 
 /** True when the tag appears in any override block of `text`. */
 export const hasTypesettingTag = (
@@ -100,7 +114,11 @@ export const writeTypesettingTags = (
   for (const key of Object.keys(tags) as (keyof TypesettingTags)[]) {
     const value = tags[key];
     if (value === null || value === undefined) continue;
-    const tag = serializeTag(key, value);
+    // An edited rectangle keeps the \clip or \iclip form it already has.
+    const tag =
+      key === "clip"
+        ? serializeClip(value as ClipRect, readClipInverse(result))
+        : serializeTag(key, value);
     if (hasTypesettingTag(result, key)) {
       const pattern = new RegExp(`^${TAG_SOURCE[key]}`);
       result = mapOverrideTags(result, (existing) =>

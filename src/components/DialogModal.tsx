@@ -23,6 +23,7 @@ import { GapDialog } from "@/modules/tools/components/GapDialog";
 import { SelectByStyleDialog } from "@/modules/tools/components/SelectByStyleDialog";
 import { AdvancedSelectDialog } from "@/modules/tools/components/AdvancedSelectDialog";
 import { TagEditorDialog } from "@/modules/tools/components/TagEditorDialog";
+import { MediaPropertiesDialog } from "@/modules/media/components/MediaPropertiesDialog";
 import { ScriptPropertiesDialog } from "@/modules/ass/components/ScriptPropertiesDialog";
 import { FrameTimesDialog } from "@/modules/media/components/FrameTimesDialog";
 import { KeyframesDialog } from "@/modules/media/components/KeyframesDialog";
@@ -58,6 +59,7 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   advancedSelect: <AdvancedSelectDialog />,
   tags: <TagEditorDialog />,
   scriptProperties: <ScriptPropertiesDialog />,
+  mediaProperties: <MediaPropertiesDialog />,
   keyframes: <KeyframesDialog />,
   frameTimes: <FrameTimesDialog />,
   snapshotAudio: <SnapshotAudioDialog />,

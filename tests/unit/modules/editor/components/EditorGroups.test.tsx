@@ -20,11 +20,14 @@ import type { MediaPlayback } from "@/modules/media/hooks/useMediaPlayback";
 import type { SubtitleEditing } from "@/modules/editor/hooks/useSubtitleEditing";
 import type { KaraokeTap } from "@/modules/karaoke/hooks/useKaraokeTap";
 import type { Timeline } from "@/modules/timeline/hooks/useTimeline";
-import { createEmptyScript, createSubtitleItem } from "@/modules/ass/utils/ass";
+import { createSubtitleItem, createEmptyScript } from "@/modules/ass/utils/ass";
+import { pendingAudioFileAtom } from "@/modules/media/state/media";
 import {
+  audioSourceAtom,
   resolutionMismatchAtom,
   seekSelectedLineAtom,
 } from "@/modules/settings/state/preferences";
+import { MEDIA_ACCEPT } from "@/modules/ass/utils/pickFile";
 
 // Child components are replaced with stubs that record their props, so each test checks what a group forwards.
 const probes = vi.hoisted(() => ({
@@ -34,6 +37,7 @@ const probes = vi.hoisted(() => ({
   panel: vi.fn(),
   list: vi.fn(),
 }));
+const pickFileMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/modules/media/components/MediaControls", () => ({
   MediaControls: (props: unknown) => {
@@ -46,6 +50,10 @@ vi.mock("@/modules/typesetting/components/SubtitlePreview", () => ({
     probes.preview(props);
     return <div>Preview stub</div>;
   },
+}));
+vi.mock("@/modules/ass/utils/pickFile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/ass/utils/pickFile")>()),
+  pickFile: pickFileMock,
 }));
 vi.mock("@/modules/timeline/components/Waveform", () => ({
   Waveform: (props: unknown) => {
@@ -272,6 +280,42 @@ describe("editor layout groups", () => {
       act(() => store.set(undoAtom));
       expect(store.get(scriptAtom)).toBe(original);
       localStorage.removeItem("video.resolutionMismatch");
+    });
+
+    it("asks for an audio file for a new video when audio source is manual", async () => {
+      const store = createStore();
+      store.set(audioSourceAtom, "manual");
+      const chosen = new File(["a"], "voice.mp3", { type: "audio/mpeg" });
+      pickFileMock.mockResolvedValueOnce(chosen);
+      const media = makeMedia({
+        mediaUrl: "blob:clip",
+        mediaFile: new File(["x"], "clip.mp4", { type: "video/mp4" }),
+      });
+      render(
+        withProviders(
+          <MediaPlayerGroup media={media} editing={makeEditing()} />,
+          store,
+        ),
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Choose audio file" }),
+      );
+      await waitFor(() => expect(store.get(pendingAudioFileAtom)).toBe(chosen));
+      expect(pickFileMock).toHaveBeenCalledWith(MEDIA_ACCEPT);
+      localStorage.removeItem("audio.source");
+    });
+
+    it("does not ask for an audio file in the default video mode", () => {
+      const media = makeMedia({
+        mediaUrl: "blob:clip",
+        mediaFile: new File(["x"], "clip.mp4", { type: "video/mp4" }),
+      });
+      render(
+        withProviders(
+          <MediaPlayerGroup media={media} editing={makeEditing()} />,
+        ),
+      );
+      expect(screen.queryByText("Load audio file")).toBeNull();
     });
 
     it("does not play or pause on video clicks while visual typesetting is on", () => {

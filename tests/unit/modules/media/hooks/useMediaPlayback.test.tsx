@@ -1,17 +1,20 @@
 import { notifications } from "@mantine/notifications";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMediaPlayback } from "@/modules/media/hooks/useMediaPlayback";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
 import {
+  audioTrackFileAtom,
+  loadedMediaFileAtom,
   pendingMediaFileAtom,
   videoResolutionAtom,
   videoZoomAtom,
 } from "@/modules/media/state/media";
 import {
   defaultVideoZoomAtom,
+  keepAudioTrackAtom,
   spectrumQualityAtom,
   waveformDensityAtom,
 } from "@/modules/settings/state/preferences";
@@ -103,6 +106,33 @@ describe("useMediaPlayback loading", () => {
 
     expect(URL.createObjectURL).not.toHaveBeenCalled();
     expect(result.current.mediaUrl).toBeNull();
+  });
+
+  it("detaches the audio track when a new video opens by default", async () => {
+    store.set(audioTrackFileAtom, new File(["a"], "voice.mp3"));
+    const { result } = setup();
+    await loadFile(result, new File(["y"], "next.mp4"));
+    expect(store.get(audioTrackFileAtom)).toBeNull();
+  });
+
+  it("keeps the audio track when the keep setting is on", async () => {
+    store.set(keepAudioTrackAtom, true);
+    const track = new File(["a"], "voice.mp3");
+    store.set(audioTrackFileAtom, track);
+    const { result } = setup();
+    await loadFile(result, new File(["y"], "next.mp4"));
+    expect(store.get(audioTrackFileAtom)).toBe(track);
+    localStorage.removeItem("audio.keepOnNewVideo");
+  });
+
+  it("promotes an attached track to the media on close without keeping a duplicate", async () => {
+    const track = new File(["a"], "voice.mp3");
+    const { result } = setup();
+    await loadFile(result);
+    act(() => store.set(audioTrackFileAtom, track));
+    act(() => result.current.closeVideo());
+    await waitFor(() => expect(store.get(loadedMediaFileAtom)).toBe(track));
+    expect(store.get(audioTrackFileAtom)).toBeNull();
   });
 
   it("applies the default zoom and clears stale resolution when opening media", async () => {
