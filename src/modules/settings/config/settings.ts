@@ -111,6 +111,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       "Shift+Enter inserts",
       "ASS tag syntax highlighting",
       "Contextual ASS tag help",
+      "Confirm before deleting subtitles",
     ],
   },
   {
@@ -175,6 +176,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     settings: [
       "Seek to selected line",
       "Default video zoom",
+      "Default playback volume",
+      "Start muted",
       "Script and video resolution mismatch",
       "Hardware-accelerated decoding",
     ],

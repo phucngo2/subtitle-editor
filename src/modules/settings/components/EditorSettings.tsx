@@ -9,6 +9,7 @@ import { SubtitleStatsSettings } from "./SubtitleStatsSettings";
 import { PreferenceNumber } from "./PreferenceNumber";
 import { SettingsGroup } from "./SettingsGroup";
 import {
+  confirmDeleteAtom,
   inheritActorAtom,
   inheritEffectAtom,
   inheritStyleAtom,
@@ -28,6 +29,7 @@ export const EditorSettings = () => {
   const [inheritStyle, setInheritStyle] = useAtom(inheritStyleAtom);
   const [inheritActor, setInheritActor] = useAtom(inheritActorAtom);
   const [inheritEffect, setInheritEffect] = useAtom(inheritEffectAtom);
+  const [confirmDelete, setConfirmDelete] = useAtom(confirmDeleteAtom);
   return (
     <Stack gap="md">
       <SettingsCard
@@ -138,6 +140,19 @@ export const EditorSettings = () => {
               aria-label="Contextual ASS tag help"
               checked={tagHelp}
               onChange={(event) => setTagHelp(event.currentTarget.checked)}
+            />
+          }
+        />
+        <SettingsGroup
+          title="Confirm before deleting subtitles"
+          description="Ask before the Delete key or the Delete button removes the selected subtitles. Cut does not ask."
+          action={
+            <Switch
+              aria-label="Confirm before deleting subtitles"
+              checked={confirmDelete}
+              onChange={(event) =>
+                setConfirmDelete(event.currentTarget.checked)
+              }
             />
           }
         />

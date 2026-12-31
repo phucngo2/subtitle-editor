@@ -7,7 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MediaControls } from "@/modules/media/components/MediaControls";
 import { theme } from "@/config/theme";
 import { setPlayheadMs } from "@/modules/timeline/state/playhead";
-import { playheadSelectionAtom } from "@/modules/settings/state/preferences";
+import {
+  defaultMutedAtom,
+  defaultVolumeAtom,
+  playheadSelectionAtom,
+} from "@/modules/settings/state/preferences";
 import { formatAssTimeMs } from "@/modules/ass/utils/ass";
 
 const renderControls = (
@@ -64,6 +68,21 @@ describe("MediaControls", () => {
 
   afterEach(() => {
     setPlayheadMs(0);
+  });
+
+  it("starts with the default volume and mute state from settings", () => {
+    const store = createStore();
+    store.set(defaultVolumeAtom, 40);
+    store.set(defaultMutedAtom, true);
+    const { video } = renderControls({ store });
+
+    expect(video.volume).toBe(0.4);
+    expect(video.muted).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Unmute" }));
+
+    expect(video.muted).toBe(false);
+    expect(store.get(defaultMutedAtom)).toBe(true);
   });
 
   it("shows the playhead and total duration as timecodes", () => {

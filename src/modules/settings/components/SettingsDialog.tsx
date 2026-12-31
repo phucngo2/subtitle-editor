@@ -63,6 +63,9 @@ import {
   autosaveEnabledAtom,
   autosaveIntervalAtom,
   defaultVideoZoomAtom,
+  defaultMutedAtom,
+  defaultVolumeAtom,
+  confirmDeleteAtom,
   exportBomAtom,
   exportConfirmOverwriteAtom,
   exportFileNamePatternAtom,
@@ -189,6 +192,7 @@ export const SettingsDialog = () => {
       store.set(inheritStyleAtom, RESET);
       store.set(inheritActorAtom, RESET);
       store.set(inheritEffectAtom, RESET);
+      store.set(confirmDeleteAtom, RESET);
     },
     export: () => {
       store.set(newFileAssVersionAtom, RESET);
@@ -245,6 +249,8 @@ export const SettingsDialog = () => {
       store.set(seekSelectedLineAtom, RESET);
       store.set(resolutionMismatchAtom, RESET);
       store.set(hardwareDecodingAtom, RESET);
+      store.set(defaultVolumeAtom, RESET);
+      store.set(defaultMutedAtom, RESET);
     },
     karaoke: () => {
       store.set(showKaraokeControlsAtom, RESET);

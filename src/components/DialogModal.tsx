@@ -30,6 +30,7 @@ import { SnapshotAudioDialog } from "@/modules/media/components/SnapshotAudioDia
 import { GoToDialog } from "@/modules/tools/components/GoToDialog";
 import { TranslationAssistantDialog } from "@/modules/tools/components/TranslationAssistantDialog";
 import { FontsCheckerDialog } from "@/modules/styles/components/FontsCheckerDialog";
+import { FontCollectorDialog } from "@/modules/styles/components/FontCollectorDialog";
 import { DummyVideoDialog } from "@/modules/media/components/DummyVideoDialog";
 import { KaraokeEffectsDialog } from "@/modules/karaoke/components/KaraokeEffectsDialog";
 import { KaraokeBulkDialog } from "@/modules/karaoke/components/KaraokeBulkDialog";
@@ -63,6 +64,7 @@ const DIALOG_CONTENT: Record<DialogId, ReactNode> = {
   goTo: <GoToDialog />,
   translation: <TranslationAssistantDialog />,
   fontsCheck: <FontsCheckerDialog />,
+  fontCollector: <FontCollectorDialog />,
   dummyVideo: <DummyVideoDialog />,
   karaokeEffects: <KaraokeEffectsDialog />,
   karaokeBulk: <KaraokeBulkDialog />,

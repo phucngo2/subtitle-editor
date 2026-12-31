@@ -13,6 +13,7 @@ import type { SubtitleItem } from "@/modules/ass/utils/types";
 import { notify } from "@/helpers/notify";
 import { subtitlesToClipboard } from "@/modules/subtitles/utils/subtitles";
 import {
+  confirmDeleteAtom,
   followingDurationAtom,
   inheritStyleAtom,
   newSubtitleActorAtom,
@@ -66,6 +67,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   clipboard.writeText.mockResolvedValue(undefined);
   clipboard.readText.mockResolvedValue("");
+  vi.spyOn(window, "confirm").mockReturnValue(true);
   Object.defineProperty(navigator, "clipboard", {
     value: clipboard,
     configurable: true,
@@ -253,16 +255,33 @@ describe("useSubtitleEditing editing", () => {
     expect(ids()).toEqual(["b", "c", "a"]);
   });
 
-  it("deletes the selection and clears it", () => {
+  it("deletes the selection and clears it", async () => {
     const { result } = setup([a, b, c], ["a", "b"]);
-    act(() => result.current.deleteSelection());
+    await act(() => result.current.deleteSelection());
     expect(ids()).toEqual(["c"]);
     expect(store.get(selectedIdsAtom)).toEqual([]);
   });
 
-  it("ignores delete when nothing is selected", () => {
+  it("keeps the selection when the delete confirmation is declined", async () => {
+    vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+    const { result } = setup([a, b, c], ["a"]);
+    await act(() => result.current.deleteSelection());
+    expect(ids()).toEqual(["a", "b", "c"]);
+  });
+
+  it("deletes without asking when the confirm setting is off", async () => {
+    const confirm = vi.spyOn(window, "confirm");
+    confirm.mockClear();
+    store.set(confirmDeleteAtom, false);
+    const { result } = setup([a, b, c], ["a"]);
+    await act(() => result.current.deleteSelection());
+    expect(confirm).not.toHaveBeenCalled();
+    expect(ids()).toEqual(["b", "c"]);
+  });
+
+  it("ignores delete when nothing is selected", async () => {
     const { result } = setup([a, b, c]);
-    act(() => result.current.deleteSelection());
+    await act(() => result.current.deleteSelection());
     expect(ids()).toEqual(["a", "b", "c"]);
   });
 });

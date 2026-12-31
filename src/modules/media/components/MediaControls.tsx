@@ -1,5 +1,5 @@
 import { ActionIcon, Group, Select, Slider, Text } from "@mantine/core";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import {
   Crosshair,
   FastForward,
@@ -21,6 +21,8 @@ import { useHotkeyLabels } from "@/modules/hotkeys/hooks/useHotkeyLabels";
 import { usePlayheadMs } from "@/modules/timeline/state/playhead";
 import { typesettingModeAtom } from "@/modules/typesetting/state/typesetting";
 import {
+  defaultMutedAtom,
+  defaultVolumeAtom,
   loopSelectionAtom,
   playheadSelectionAtom,
 } from "@/modules/settings/state/preferences";
@@ -65,8 +67,11 @@ export const MediaControls = ({
 }: MediaControlsProps) => {
   const currentMs = usePlayheadMs();
   const [playing, setPlaying] = useState(false);
-  const [volume, setVolume] = useState(1);
-  const [muted, setMuted] = useState(false);
+  // The settings only seed the player on mount; changes made here stay local.
+  const defaultVolume = useAtomValue(defaultVolumeAtom);
+  const defaultMuted = useAtomValue(defaultMutedAtom);
+  const [volume, setVolume] = useState(defaultVolume / 100);
+  const [muted, setMuted] = useState(defaultMuted);
   const [rate, setRate] = useState(1);
   // The seek slider shows the drag position until release, so the thumb follows the pointer.
   const [scrubMs, setScrubMs] = useState<number | null>(null);

@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 import { VIDEO_ZOOM_OPTIONS } from "@/modules/media/config/media";
 import { getHardwareDecoders } from "@/modules/media/utils/ffmpeg";
 import {
+  defaultMutedAtom,
   defaultVideoZoomAtom,
+  defaultVolumeAtom,
   hardwareDecodingAtom,
   resolutionMismatchAtom,
   seekSelectedLineAtom,
 } from "@/modules/settings/state/preferences";
+import { PreferenceNumber } from "./PreferenceNumber";
 import { SettingsCard } from "./SettingsCard";
 import { SettingsGroup } from "./SettingsGroup";
 
@@ -17,6 +20,7 @@ export const VideoSettings = () => {
   const [seek, setSeek] = useAtom(seekSelectedLineAtom);
   const [mismatch, setMismatch] = useAtom(resolutionMismatchAtom);
   const [hardware, setHardware] = useAtom(hardwareDecodingAtom);
+  const [muted, setMuted] = useAtom(defaultMutedAtom);
   const [decoders, setDecoders] = useState<string[]>([]);
   useEffect(() => {
     void getHardwareDecoders().then(setDecoders);
@@ -32,6 +36,25 @@ export const VideoSettings = () => {
               aria-label="Seek to selected line"
               checked={seek}
               onChange={(event) => setSeek(event.currentTarget.checked)}
+            />
+          }
+        />
+        <PreferenceNumber
+          atom={defaultVolumeAtom}
+          label="Default playback volume"
+          description="Volume used when the player starts. Changing the volume in the player does not change this setting."
+          min={0}
+          max={100}
+          suffix="%"
+        />
+        <SettingsGroup
+          title="Start muted"
+          description="Mute the player when it starts. Muting in the player does not change this setting."
+          action={
+            <Switch
+              aria-label="Start muted"
+              checked={muted}
+              onChange={(event) => setMuted(event.currentTarget.checked)}
             />
           }
         />

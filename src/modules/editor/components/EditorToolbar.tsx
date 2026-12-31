@@ -202,7 +202,7 @@ export const EditorToolbar = ({
             variant="filled"
             color="red"
             disabled={editing.selectedIds.length === 0}
-            onClick={editing.deleteSelection}
+            onClick={() => void editing.deleteSelection()}
           />
         </>
       )}

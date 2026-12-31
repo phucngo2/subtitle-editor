@@ -2,6 +2,8 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
 import { editScriptAtom, scriptAtom } from "@/modules/ass/state/script";
 import { frameRateAtom } from "@/modules/timeline/state/frameRate";
+import { confirmAction } from "@/modules/app/utils/confirm";
+import { confirmDeleteAtom } from "@/modules/settings/state/preferences";
 import { frameTimesAtom } from "@/modules/media/state/frameTimes";
 import { autoPlayOnCommitAtom } from "@/modules/timeline/state/timelineDisplay";
 import {
@@ -73,6 +75,7 @@ export const useSubtitleEditing = ({
   const frameRate = useAtomValue(frameRateAtom);
   const frameTimes = useAtomValue(frameTimesAtom);
   const autoPlayOnCommit = useAtomValue(autoPlayOnCommitAtom);
+  const confirmDelete = useAtomValue(confirmDeleteAtom);
   const subtitleDuration = useAtomValue(subtitleDurationAtom);
   const followingDuration = useAtomValue(followingDurationAtom);
   const inheritStyle = useAtomValue(inheritStyleAtom);
@@ -294,10 +297,24 @@ export const useSubtitleEditing = ({
     if (activeId !== null) insertSubtitleBefore(activeId);
   };
 
-  const deleteSelection = () => {
+  const removeSelection = () => {
     if (selectedSet.size === 0) return;
     setScript((s) => ({ ...s, events: removeEvents(s.events, selectedSet) }));
     setSelectedIds([]);
+  };
+
+  /** Deletes the selected subtitles, asking first when the confirm setting is on. */
+  const deleteSelection = async () => {
+    if (selectedSet.size === 0) return;
+    if (
+      confirmDelete &&
+      !(await confirmAction(
+        `Delete ${selectedSet.size} subtitle(s)?`,
+        "Delete subtitles?",
+      ))
+    )
+      return;
+    removeSelection();
   };
 
   const copySelection = async (): Promise<boolean> => {
@@ -314,7 +331,7 @@ export const useSubtitleEditing = ({
   };
 
   const cutSelection = async () => {
-    if (await copySelection()) deleteSelection();
+    if (await copySelection()) removeSelection();
   };
 
   const readClipboardText = async (): Promise<string | null> => {

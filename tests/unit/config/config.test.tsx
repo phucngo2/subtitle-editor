@@ -16,6 +16,7 @@ describe("navigation config", () => {
       "colorPicker",
       "effects",
       "find",
+      "fontCollector",
       "fontsCheck",
       "gaps",
       "goTo",

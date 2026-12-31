@@ -23,6 +23,7 @@ mod integration_tests;
 
 pub fn run() {
     let builder = tauri::Builder::default()
+        .manage(commands::fonts::SystemFonts::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -39,6 +40,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             greet,
+            commands::fonts::scan_system_fonts,
+            commands::fonts::read_system_font,
             commands::update::fetch_latest_version,
             commands::keyframes::detect_keyframes,
             commands::frames::detect_frame_times,

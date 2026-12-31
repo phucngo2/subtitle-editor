@@ -172,6 +172,14 @@ export const seekSelectedLineAtom = booleanPreference(
   "video.seekSelectedLine",
   false,
 );
+/** Starting volume of the media player, as a whole percentage. */
+export const defaultVolumeAtom = numberPreference(
+  "video.defaultVolume",
+  100,
+  0,
+  100,
+);
+export const defaultMutedAtom = booleanPreference("video.defaultMuted", false);
 export type ResolutionMismatchMode = "leave" | "ask" | "resample";
 export const resolutionMismatchAtom = preference<ResolutionMismatchMode>(
   "video.resolutionMismatch",
@@ -239,6 +247,10 @@ export const inheritStyleAtom = booleanPreference("editor.inheritStyle", true);
 export const inheritActorAtom = booleanPreference("editor.inheritActor", true);
 export const inheritEffectAtom = booleanPreference(
   "editor.inheritEffect",
+  true,
+);
+export const confirmDeleteAtom = booleanPreference(
+  "editor.confirmDelete",
   true,
 );
 

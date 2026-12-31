@@ -8,5 +8,6 @@ export const pickFile = (accept: string): Promise<File | null> =>
     input.type = "file";
     input.accept = accept;
     input.onchange = () => resolve(input.files?.[0] ?? null);
+    input.oncancel = () => resolve(null);
     input.click();
   });

@@ -12,6 +12,7 @@ import {
   KeyRound,
   Languages,
   ListFilter,
+  Package,
   Palette,
   Pipette,
   Replace,
@@ -50,6 +51,7 @@ export type DialogId =
   | "goTo"
   | "translation"
   | "fontsCheck"
+  | "fontCollector"
   | "dummyVideo"
   | "karaokeEffects"
   | "karaokeBulk"
@@ -147,6 +149,7 @@ export const TOOL_GROUPS: MenuGroup[] = [
       { id: "stylingAssistant", label: "Styling Assistant", icon: Palette },
       { id: "resample", label: "Resolution Resampler", icon: Scaling },
       { id: "fontsCheck", label: "Fonts Checker", icon: Type },
+      { id: "fontCollector", label: "Font Collector", icon: Package },
     ],
   },
   {
